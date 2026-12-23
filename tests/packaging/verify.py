@@ -98,10 +98,17 @@ def native_sdk_scenario(directory, registry_cp):
         owners.update({f"urn:fixture:{domain}:{name}": domain for name in resources})
         run(os.environ["SDK_CHECK_CP"].split(os.pathsep), ROOT / "examples/provider-sdk/RegisterProvider.java",
             "--write-native", domain, str(domain != "auto").lower(), composition, installation / (domain + ".nq"))
+    prefix = prefix.replace("    authorization:", "      web-public-client-id: studio-review\n"
+                            "      required-scopes: [openid]\n    authorization:")
     grant = runtime_grant(grant)
     grants = "  security:" + prefix + "".join("        " + d + ":" + grant.replace("native", d) for d in providers)
     grants += "        reader:" + grant.replace("native", "reader").replace('"registration:submit", ', '')
     grants += "      operators:\n        reviewer:\n          permissions: ['registry:validate','registry:approve','registry:publish','registry:reject']\n"
+    grants += "          resources: " + json.dumps(list(owners)) + "\n"
+    grants += "        application-publisher:\n          permissions: ['registry:publish']\n"
+    grants += "          resources: " + json.dumps(list(owners)) + "\n"
+    grants += "      human-operators:\n        independent-reviewer:\n"
+    grants += "          permissions: ['registry:read','registry:approve']\n"
     grants += "          resources: " + json.dumps(list(owners)) + "\n"
     grants += ("      automatic-application-v1: {enabled: true, provider: auto, composition: '" + composition +
                "', resources: ['urn:fixture:auto:app','urn:fixture:auto:app1']}\n")

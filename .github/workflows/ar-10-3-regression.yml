@@ -1,4 +1,4 @@
-name: AR.10.3 packaged SDK comparison
+name: AR.10.3 validate SDK rehearsal against both versions
 on:
   push:
     branches: [ar-10-3]
@@ -6,55 +6,71 @@ on:
 permissions:
   contents: read
 jobs:
-  parity:
+  rehearsal:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [before, after]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: b39bf195dbbd226d287d68dd970f251ecc786a60
-          path: before
+          ref: 9c1d3cb9848117293aa1bc05fab7c1b52fd6e625
+          path: candidate
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - if: matrix.version == 'before'
+        uses: actions/checkout@v4
         with:
-          ref: 58ac2f899d68ec862fbd5c3cd19d71ca8dd89a7a
-          path: after
+          ref: b39bf195dbbd226d287d68dd970f251ecc786a60
+          path: baseline
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '27'
-      - name: Build both inputs with packaged harness classpaths
+      - name: Build packages and supply identical rehearsal inputs
+        shell: bash
+        env:
+          VERSION: ${{ matrix.version }}
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = "9c1d3cb9848117293aa1bc05fab7c1b52fd6e625"
+          if [ "$VERSION" = before ]; then
+            test "$(git -C baseline rev-parse HEAD)" = "b39bf195dbbd226d287d68dd970f251ecc786a60"
+            cp candidate/tests/packaging/{verify.py,RegistryCheck.java} baseline/tests/packaging/
+            cd baseline
+          else
+            cd candidate
+          fi
+          echo "ROOT_DIR=$PWD" >> "$GITHUB_ENV"
+          git --no-optional-locks ls-files -s -z | sha256sum > "$RUNNER_TEMP/index.sha"
+          mvn -B -ntp clean verify '-Dtest=SemanticEngineTest,CatalogRegistryTest,RegistryTest#ambiguousStructuredSelectorIsRejected' -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E '^\[ERROR\]' "$RUNNER_TEMP/build.log" | tail -15; exit 1; }
+          grep -E 'BUILD SUCCESS|Tests run: .* -- in' "$RUNNER_TEMP/build.log"
+      - name: Verify packaged SDK
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C before rev-parse HEAD)" = "b39bf195dbbd226d287d68dd970f251ecc786a60"
-          test "$(git -C after rev-parse HEAD)" = "58ac2f899d68ec862fbd5c3cd19d71ca8dd89a7a"
-          for src in before after; do
-            git -C "$src" --no-optional-locks ls-files -s -z | sha256sum > "$RUNNER_TEMP/$src.sha"
-            (cd "$src" && mvn -B -ntp clean verify '-Dtest=SemanticEngineTest,CatalogRegistryTest' -Dsurefire.failIfNoSpecifiedTests=false) > "$RUNNER_TEMP/$src.log" 2>&1 || { grep -E '^\[ERROR\]' "$RUNNER_TEMP/$src.log" | tail -15; exit 1; }
-            grep -E 'BUILD SUCCESS|Tests run: .* -- in .*RegistryTest' "$RUNNER_TEMP/$src.log"
-          done
-      - name: Independently run both SDK fixtures
+          cd "$ROOT_DIR"
+          python -B tests/packaging/verify.py --sdk-native-only > "$RUNNER_TEMP/sdk.log" 2>&1 || { grep -E '^(Exception in thread|Caused by:|[[:space:]]+at (org.karabakom|RegistryCheck|RegistrationCheck)|.*Error:|.*\.py", line|AssertionError)' "$RUNNER_TEMP/sdk.log" | cut -c1-160 | tail -28; exit 1; }
+          echo SDK_PASS
+      - name: Recheck four origins with final package fixtures
+        if: always() && matrix.version == 'after'
         shell: bash
         run: |
           set -euo pipefail
-          result=0
-          for src in before after; do
-            echo "Testing $src"
-            (cd "$src" && python -B tests/packaging/verify.py --sdk-native-only) > "$RUNNER_TEMP/$src-sdk.log" 2>&1 && echo "PASS $src" || {
-              result=1
-              grep -E '^(Exception in thread|Caused by:|[[:space:]]+at org.karabakom|.*Error:|.*\.py", line|AssertionError)' "$RUNNER_TEMP/$src-sdk.log" | cut -c1-160 | tail -22 || true
-            }
-          done
-          exit "$result"
-      - name: Check both trees
+          cd "$ROOT_DIR"
+          python -B tests/packaging/verify-four-origin-canonical.py > "$RUNNER_TEMP/origins.log" 2>&1 || { grep -E '^(Exception in thread|Caused by:|[[:space:]]+at org.karabakom|.*Error:|.*\.py", line)' "$RUNNER_TEMP/origins.log" | cut -c1-160 | tail -18; exit 1; }
+          echo FOUR_ORIGIN_PASS
+      - name: Check index and fixtures
         if: always()
         shell: bash
         run: |
           set -euo pipefail
-          for src in before after; do
-            git -C "$src" --no-optional-locks ls-files -s -z | sha256sum -c "$RUNNER_TEMP/$src.sha"
-            git -C "$src" --no-optional-locks diff --exit-code --stat
-            git -C "$src" --no-optional-locks diff --cached --exit-code --stat
+          cd "$ROOT_DIR"
+          git --no-optional-locks ls-files -s -z | sha256sum -c "$RUNNER_TEMP/index.sha"
+          git --no-optional-locks diff --exit-code --stat -- . ':!tests/packaging/verify.py' ':!tests/packaging/RegistryCheck.java'
+          git --no-optional-locks diff --cached --exit-code --stat
+          for p in tests/packaging/verify.py tests/packaging/RegistryCheck.java; do
+            git -C "$GITHUB_WORKSPACE/candidate" show "HEAD:$p" | cmp - "$p"
           done

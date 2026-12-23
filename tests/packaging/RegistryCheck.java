@@ -27,15 +27,14 @@ class RegistryCheck {
         throw new AssertionError("Unexpected successful transition");
     }
 
-    private static String human(RSAKey key) throws Exception {
+    private static String human(RSAKey key, boolean studioClient) throws Exception {
         var now=java.time.Instant.now();
-        boolean combined = "1".equals(System.getenv("R13B_COMBINED"));
-        String client = combined ? "studio-review" : "reviewer";
+        String client = studioClient ? "studio-review" : "reviewer";
         var claims=new JWTClaimsSet.Builder().issuer("https://identity.example.org/machines")
                 .audience("karabakom").subject("independent-reviewer")
                 .claim("client_id",client).claim("azp",client)
                 .claim("gty","authorization_code").claim("scope",
-                        combined ? "openid registry:read registry:approve" : "registry:read registry:approve")
+                        studioClient ? "openid registry:read registry:approve" : "registry:read registry:approve")
                 .issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(600))).build();
         var jwt=new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256)
                 .type(new JOSEObjectType("at+jwt")).keyID(key.getKeyID()).build(),claims);
@@ -218,7 +217,7 @@ class RegistryCheck {
                         var machine=service.authenticate(token(key,"reviewer","registry:read registry:approve"),correlation);
                         denied(() -> registry.confirmNative(machine,entry.getValue(),q.id(),
                                 JsonParser.parseString(q.evidence()).getAsJsonObject().get("digest").getAsString(),correlation));
-                        var reviewer=service.authenticate(human(key),correlation);
+                        var reviewer=service.authenticate(human(key, "1".equals(System.getenv("R13B_COMBINED"))), correlation);
                         var result=(RegistryJournal.Decision)registry.confirmNative(reviewer,entry.getValue(),q.id(),
                                 JsonParser.parseString(q.evidence()).getAsJsonObject().get("digest").getAsString(),correlation);
                         if (!"PUBLISHED".equals(result.state()) || result.base().equals(result.snapshot()))
@@ -250,7 +249,20 @@ class RegistryCheck {
                     if (!(automatic ? "APPROVED" : "VALIDATED").equals(decision.state()))
                         throw new AssertionError("Unexpected governance decision "+decision.state());
                     if (args[1].equals("stage-publish")) {
-                        if (!automatic) registry.execute(caller,Operation.APPROVE,id,decision.plan(),correlation);
+                        if (!automatic) {
+                            try {
+                                registry.execute(caller, Operation.APPROVE, id, decision.plan(), correlation);
+                                throw new AssertionError("Machine approved a semantic packet");
+                            } catch (SecurityException denied) {
+                                if (!"HUMAN_CONFIRMATION_REQUIRED".equals(denied.getMessage())) throw denied;
+                            }
+                            var reviewer = service.authenticate(human(key, true), correlation);
+                            var published = (RegistryJournal.Decision) registry.execute(reviewer,
+                                    Operation.APPROVE, id, decision.plan(), correlation);
+                            if (!"PUBLISHED".equals(published.state()))
+                                throw new AssertionError("Human approval did not invoke the application publisher");
+                        }
+                        // Replaying the same plan must remain safe after governed publication.
                         registry.execute(caller,Operation.PUBLISH,id,decision.plan(),correlation);
                     }
                 }
