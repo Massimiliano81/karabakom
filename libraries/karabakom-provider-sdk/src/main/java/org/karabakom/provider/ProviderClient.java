@@ -25,7 +25,7 @@ public final class ProviderClient implements AutoCloseable {
             "SOURCE_CONFLICT","STALE_REVISION","ATTEMPT_USED","NORMALIZATION_REJECTED",
             "BUSY","DNS_DENIED","DNS_FAILURE","TLS_FAILURE","TIMEOUT","UPSTREAM_STATUS",
             "CREDENTIAL_MISSING","CREDENTIAL_INVALID","ACQUISITION_FAILED","UNSUPPORTED_PROTOCOL",
-            "INVALID_CATALOG","INCOMPLETE_CATALOG");
+            "INVALID_CATALOG","INCOMPLETE_CATALOG","REFRESH_REQUIRED","INVALID_CURSOR");
     private static final String INSTANCES = "/api/v1/runtime/instances";
     private final ProviderConfiguration config;
     private final AccessTokenProvider tokens;
@@ -77,6 +77,110 @@ public final class ProviderClient implements AutoCloseable {
         var result = receipt(exchange(COLLECTION + "/" + Objects.requireNonNull(id), null));
         if (!result.registrationId().equals(id)) throw new ProviderException(0,"RECEIPT_MISMATCH");
         return result;
+    }
+
+    /** A recorded assessment, never proof of publication. A missing outcome conveys no readiness. */
+    public record Offering(String offeringId, String selector, String revisionId, int bindings,
+            String assessmentId, boolean reused, String outcome, String reason, UUID reviewId) {
+        public Offering {
+            if (!offeringId.matches("[0-9a-f]{64}") || !revisionId.matches("[0-9a-f]{64}")
+                    || selector.isBlank() || bindings < 1
+                    || assessmentId != null && !assessmentId.matches("[0-9a-f]{64}")
+                    || outcome != null && !Set.of("TRIAGE","ACCEPTANCE").contains(outcome)
+                    || reviewId != null && !"ACCEPTANCE".equals(outcome)
+                    || "ACCEPTANCE".equals(outcome) && (assessmentId == null || reason != null))
+                throw new IllegalArgumentException();
+        }
+    }
+
+    /** One immutable page. Continue with nextOfferings or restart after REFRESH_REQUIRED. */
+    public record OfferingPage(UUID registrationId, String providerId, UUID generation, int total,
+            int offset, List<Offering> items, Integer nextOffset) {
+        public OfferingPage {
+            Objects.requireNonNull(registrationId);
+            Objects.requireNonNull(generation);
+            items = List.copyOf(items);
+            if (providerId.isBlank() || total < 1 || total > 1024 || offset < 0 || offset >= total
+                    || offset % 25 != 0 || items.size() != Math.min(25,total-offset)
+                    || !Objects.equals(nextOffset,offset+25 < total ? Integer.valueOf(offset+25) : null))
+                throw new IllegalArgumentException();
+            for (int i = 1; i < items.size(); i++)
+                if (items.get(i-1).offeringId().compareTo(items.get(i).offeringId()) >= 0)
+                    throw new IllegalArgumentException();
+        }
+    }
+
+    public OfferingPage offerings(UUID registration) throws IOException, InterruptedException {
+        return readOfferings(Objects.requireNonNull(registration),null);
+    }
+
+    public OfferingPage nextOfferings(OfferingPage previous) throws IOException, InterruptedException {
+        if (previous.nextOffset() == null) throw new IllegalArgumentException();
+        return readOfferings(previous.registrationId(),previous);
+    }
+
+    private OfferingPage readOfferings(UUID id, OfferingPage previous) throws IOException, InterruptedException {
+        int offset = previous == null ? 0 : previous.nextOffset();
+        String suffix = previous == null ? "" : "/" + previous.generation() + "/" + offset;
+        var body = Wire.json(exchange(COLLECTION + "/" + id + "/offerings" + suffix,null));
+        try {
+            var items = new ArrayList<Offering>();
+            for (var element : body.getAsJsonArray("items")) {
+                var item = element.getAsJsonObject();
+                if (!item.getAsJsonPrimitive("reused").isBoolean()) throw new IllegalArgumentException();
+                items.add(new Offering(Wire.string(item,"offeringId"),Wire.string(item,"selector"),
+                        Wire.string(item,"revisionId"),integer(item,"bindings"),optional(item,"assessmentId"),
+                        item.get("reused").getAsBoolean(),optional(item,"outcome"),optional(item,"reason"),
+                        item.has("reviewId") ? identifier(item,"reviewId") : null));
+            }
+            var page = new OfferingPage(identifier(body,"registrationId"),Wire.string(body,"providerId"),
+                    identifier(body,"generation"),integer(body,"total"),offset,items,
+                    body.has("nextOffset") ? integer(body,"nextOffset") : null);
+            if (!id.equals(page.registrationId()) || previous != null &&
+                    (!previous.generation().equals(page.generation()) || !previous.providerId().equals(page.providerId())
+                    || previous.total() != page.total()
+                    || previous.items().getLast().offeringId().compareTo(items.getFirst().offeringId()) >= 0))
+                throw new IllegalArgumentException();
+            return page;
+        } catch (RuntimeException invalid) { throw new ProviderException(200,"INVALID_RESPONSE"); }
+    }
+
+    private static int integer(com.google.gson.JsonObject body, String key) {
+        var value = body.getAsJsonPrimitive(key);
+        if (!value.isNumber()) throw new IllegalArgumentException();
+        return value.getAsBigDecimal().intValueExact();
+    }
+
+    private static UUID identifier(com.google.gson.JsonObject body, String key) {
+        String value = Wire.string(body,key);
+        var id = UUID.fromString(value);
+        if (!id.toString().equals(value)) throw new IllegalArgumentException();
+        return id;
+    }
+
+    private static String optional(com.google.gson.JsonObject body, String key) {
+        return body.has(key) ? Wire.string(body,key) : null;
+    }
+
+    /** A successor only records resubmission. Inspect its own receipt separately. */
+    public record Remediation(UUID request, String reason, String state, UUID successor) {
+        @Override public String toString() { return "Remediation[" + state + "]"; }
+    }
+
+    public Remediation remediation(OfferingPage page, String offeringId) throws IOException, InterruptedException {
+        if (page.items().stream().noneMatch(item -> item.offeringId().equals(offeringId)))
+            throw new IllegalArgumentException();
+        var body = Wire.json(exchange(COLLECTION + "/" + page.registrationId() + "/remediation/"
+                + page.generation() + "/" + page.offset() + "/" + offeringId,null));
+        try {
+            String state = Wire.string(body,"state");
+            String reason = Wire.string(body,"reason");
+            UUID successor = body.has("successor") ? identifier(body,"successor") : null;
+            if (reason.isBlank() || reason.length() > 512 || page.registrationId().equals(successor)
+                    || !(successor == null ? "WAITING_FOR_RESUBMISSION" : "RESUBMITTED").equals(state))
+                throw new IllegalArgumentException();
+            return new Remediation(identifier(body,"request"),reason,state,successor);
+        } catch (RuntimeException invalid) { throw new ProviderException(200,"INVALID_RESPONSE"); }
     }
 
     private RegistrationReceipt receipt(HttpResponse<byte[]> response) throws ProviderException {

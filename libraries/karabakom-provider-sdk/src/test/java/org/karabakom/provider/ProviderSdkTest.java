@@ -195,6 +195,55 @@ class ProviderSdkTest {
         }
         assertEquals(0,hits.get());
     }
+    @Test void offeringPagesPinGenerationAndRemediation() throws Exception {
+        var generation = UUID.randomUUID();
+        var page = new JsonObject();
+        page.addProperty("registrationId",ID.toString());
+        page.addProperty("generation",generation.toString());
+        page.addProperty("providerId","issuer-owner");
+        page.addProperty("total",26);
+        page.addProperty("nextOffset",25);
+        var items = new com.google.gson.JsonArray();
+        for (int i=0; i<26; i++) {
+            var item = new JsonObject();
+            item.addProperty("offeringId","%064x".formatted(i));
+            item.addProperty("selector","tool-" + i);
+            item.addProperty("revisionId","b".repeat(64));
+            item.addProperty("bindings",1);
+            item.addProperty("reused",true);
+            item.addProperty("outcome","TRIAGE");
+            item.addProperty("reason","INCOMPLETE_TARGET_COVERAGE");
+            items.add(item);
+        }
+        var last = items.remove(25);
+        page.add("items",items);
+        String path = "/api/v1/registrations/" + ID;
+        try (var client = client()) {
+            handler = e -> reply(e,e.getRequestURI().getPath().equals(path+"/offerings") ? 200 : 400,page.toString());
+            var first = client.offerings(ID);
+            assertEquals(25,first.items().size());
+            assertThrows(IllegalArgumentException.class,() -> client.remediation(first,"../other"));
+            assertEquals(1,hits.get());
+            var tail = new com.google.gson.JsonArray();
+            tail.add(last);
+            page.add("items",tail);
+            page.remove("nextOffset");
+            handler = e -> reply(e,e.getRequestURI().getPath().equals(path+"/offerings/"+generation+"/25") ? 200 : 400,page.toString());
+            var second = client.nextOfferings(first);
+            assertNull(second.nextOffset());
+            assertThrows(IllegalArgumentException.class,() -> client.nextOfferings(second));
+            page.addProperty("generation",UUID.randomUUID().toString());
+            assertThrows(ProviderException.class,() -> client.nextOfferings(first));
+            String key = second.items().getFirst().offeringId();
+            String body = """
+                    {"request":"%s","reason":"update source","state":"WAITING_FOR_RESUBMISSION"}
+                    """.formatted(UUID.randomUUID());
+            handler = e -> reply(e,e.getRequestURI().getPath().equals(path+"/remediation/"+generation+"/25/"+key) ? 200 : 400,body);
+            assertEquals("update source",client.remediation(second,key).reason());
+            handler = e -> reply(e,200,body.replace("WAITING_FOR_RESUBMISSION","RESUBMITTED"));
+            assertThrows(ProviderException.class,() -> client.remediation(second,key));
+        }
+    }
     @Test void workflowStatesAndReceiptLink() throws Exception {
         try (var client = client()) {
             for (var state : RegistrationReceipt.Status.values()) {
