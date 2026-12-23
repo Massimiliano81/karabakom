@@ -2,13 +2,13 @@
 
 ## AR.10.9 — AI semantic qualification
 
-**AR.10.9.C experiment accepted on 23 December 2026.** [Private Luna results](docs/analysis/ar-10-9-ai-qualification.md#ar109c--private-luna-panel) show 144/144 structurally valid replies and 7/108 correct complete positives at raw 0.95. [AR.10.9.D](docs/analysis/ar-10-9-ai-qualification.md#ar109d--optional-second-model) is optional and has not run. [K.10 recommendation](docs/analysis/ar-10-9-ai-qualification.md#k10-readiness-recommendation) is to keep production AI disabled pending further evidence and a maintainer decision.
+**AR.10.9.E completed on 23 December 2026.** [First-release decision](docs/analysis/ar-10-9-ai-qualification.md#ar109e--first-release-decision) — keep English-3 as the deterministic matcher and production AI locked. The maintainer deferred the optional second-model trial. K remains open and D34.2 remains blocked. AR.10.10 is next for separate authorization.
+
+**AR.10.9.C experiment accepted on 23 December 2026.** [Private Luna results](docs/analysis/ar-10-9-ai-qualification.md#ar109c--private-luna-panel) show 144/144 structurally valid replies and 7/108 correct complete positives at raw 0.95. [AR.10.9.D](docs/analysis/ar-10-9-ai-qualification.md#ar109d--optional-second-model) was deferred without a second live trial.
 
 **AR.10.9.B offline checks passed.** [Wrong semantic proposals](docs/analysis/ar-10-9-ai-qualification.md#ar109b--wrong-semantic-proposals) remained private across four origins with automatic approvals enabled in the test installations.
 
 **AR.10.9.A implemented.** [Target-specific response validation](docs/analysis/ar-10-9-ai-qualification.md#ar109a--structured-responses) uses template `contextual-4`.
-
-**In progress.** [Qualification evidence and limits](docs/analysis/ar-10-9-ai-qualification.md). Bound AI matches remain private without independent calibration. Production AI stays locked. K.10 is pending.
 
 **AR.10.8 and the interactive design approved by the maintainer on 23 December 2026.** [AR.10.8 evidence](docs/analysis/ar-10-8-offering-triage.md) covers [Triage commands](docs/registration-api.md#offering-triage-commands), resubmission, enterprise synonym impact and versioned manual corrections. Preserve the accepted prototype as the functional and visual reference for AR.10.10. Authenticated Web and Desktop qualification remains separate.
 
@@ -26,7 +26,7 @@
 
 **AR.10.1 approved by the maintainer on 23 December 2026.** [ADR 0037](docs/adr/0037-offering-qualification-lifecycle.md) records the approved target architecture and D48.1–D48.29. [AR.10.0.C](docs/analysis/ar-10-0-baseline.md) passed ordinary regression with documented limits. The original AR.10.0.B NOT PASS remains historical. Keep the tag fixed. Carry forward immediate-body MCP refusal behavior and Windows TLS timing for release qualification.
 
-AR.10.9 includes authorization for isolated Luna testing with synthetic data on the private workstation. The earlier private trial produced rejected answers. [Repeat execution](docs/analysis/ar-10-9-ai-qualification.md#private-panel-execution) with the new schema completed under the same synthetic-only scope. No data deletion, production AI or release authority follows. Earlier R1–R3 and D34 entries retain their recorded scope. Use the approved offering design for planning. Existing runtime contracts remain in force until replaced and qualified.
+AR.10.9.C used isolated Luna testing with synthetic data on the private workstation. The earlier private trial produced rejected answers. [Repeat execution](docs/analysis/ar-10-9-ai-qualification.md#private-panel-execution) with the new schema completed under the same synthetic-only scope. No data deletion, production AI or release authority follows. Earlier R1–R3 and D34 entries retain their recorded scope. Use the approved offering design for planning. Existing runtime contracts remain in force until replaced and qualified.
 
 | Planned increment | Deliverable and exit criterion |
 | --- | --- |
@@ -37,8 +37,8 @@ AR.10.9 includes authorization for isolated Luna testing with synthetic data on 
 | AR.10.6 | Approved. Independent compiled proposals, human confirmation, explicit replacement and coexistence, recovery, withdrawal and discovery checks. |
 | AR.10.7 | Approved. Governed automatic decisions, independent-review precedence, transactional audit and policy transitions. AI remains disabled. |
 | AR.10.8 | Approved. Offering-scoped resubmission, governed synonym preview and revision, independent review of manual corrections and reconciliation. See the evidence for limits. |
-| AR.10.9 | In progress. Reconcile K.6, qualify K.7 adapter, K.8 lifecycle and K.9 calibration, then seek K.10 decision. Calibration evidence precedes any automatic AI approval. Keep separate live-test authorization. |
-| AR.10.10 | Deliver reviewed Studio and SDK projections, Acceptance, Triage, administration and history. Requalify bounded reads and Web/Desktop parity. |
+| AR.10.9 | First-release decision complete. Production AI excluded. Retain K.7–K.9 evidence gaps and require a new explicit activation decision before enabling assistance. |
+| AR.10.10 | Use the deterministic workflow with production AI locked. Deliver reviewed Studio and SDK projections, Acceptance, Triage, administration and history. Requalify bounded reads and Web/Desktop parity. |
 | AR.10.11 | Retire proven obsolete paths, fixtures and guidance after replacement coverage. Preserve historical evidence. |
 | AR.10.12 | Integrated four-origin qualification, policy races, recovery, performance, discovery and maintainer demo. Return to the remaining first-release obligations. |
 
@@ -460,7 +460,7 @@ approval and predecessor acceptance. H requires verified Luna access under E,
 I requires qualified infrastructure and the C baseline, J requires a favorable
 benchmark decision and separately approved usage controls. K must qualify
 provider-free operation too. A negative result returns to the maintainer for
-replanning. D34.2 follows K disposition, then D34.3–D34.12 retain their order,
+replanning. D34.2 follows explicit K acceptance, then D34.3–D34.12 retain their order,
 licensing gates and first-release obligations before R1.6. This sequencing
 creates no AI runtime dependency for ontology management or discovery.
 
@@ -500,7 +500,7 @@ dependencies and historical publication traceability.
 | D34.1.J.2 | Unified Artificial Intelligence administration accepted by the maintainer within the documented and qualified scope, including the final visual and functional refinements to Providers and Usage. All outstanding integrated requirements remain in force. |
 | D34.1.J.2.A | AI usage authorization and automation assessment accepted by the maintainer. Alternative B approved. |
 | D34.1.J.2.B | Reusable authorization and simplified Usage authorized for implementation and qualification under [ADR 0036](docs/adr/0036-assisted-registration.md#d341j2-administration-ai-usage). Accepted by the maintainer within the documented and qualified scope, including final visual and functional refinements. Production locked. The administrator authorizes the permitted scope of AI usage. Karabakom automatically manages individual eligible requests. An independent human reviewer confirms the semantic correctness of the complete registration proposal. |
-| D34.1.K | [Integrated qualification and release gates](docs/adr/0036-assisted-registration.md#d341k-integrated-qualification-and-release-gates) authorized. Qualification submitted for explicit maintainer acceptance with open blockers. Production locked. D34.2 has not started. |
+| D34.1.K | [Integrated qualification and release gates](docs/adr/0036-assisted-registration.md#d341k-integrated-qualification-and-release-gates) authorized. Qualification remains open after AR.10.9.E. Production AI locked. D34.2 has not started. |
 | D34.1.K.1.B | Experimental qualification accepted within its documented scope. B2 (English-3, standard ontologies and authorized Enterprise Catalog candidates) is the preferred initial production strategy. F2 remains experimental and deferred. |
 | D34.1.K.2 | Semantic errors and contradiction detection accepted as an architectural and experimental assessment. [ADR 0036](docs/adr/0036-assisted-registration.md#d341k2a-deterministic-contradiction-detection) records the permanent semantic integrity principle. |
 | D34.1.K.2.A | Alternative B accepted within its qualified scope. Corrected English-3 is the production reference. |
@@ -512,7 +512,7 @@ dependencies and historical publication traceability.
 | D34.1.K.7 | Governed production AI adapter integration. Address K.5 stock adapter limits, structured semantic replies, per-association confidence, malformed and incomplete responses, transport authorization, bounded inference and optional operation. |
 | D34.1.K.8 | Integrated lifecycle qualification with separately authorized live Luna inference across Native, OpenAPI, MCP and A2A. Exercise real Triage, human correction, Acceptance, explicit confirmation, governed test publication, equivalent reuse, withdrawal, reacquisition and deterministic discovery. |
 | D34.1.K.9 | Repeat the independent semantic benchmark comparing English-3, historical B2, Luna K.5 and integrated behavior. Measure calibration, readiness, Triage, Acceptance precision, false high confidence, correction rates, review effort, complete registration correctness, exact and broader discovery, consumption, latency and proposal variability. Compare thresholds and identify justified remediation. |
-| D34.1.K.10 | Final architecture, security, operations and documentation review. List remaining limits, recommend production readiness and obtain an explicit maintainer decision on optional production AI. Disabled by default. K remains OPEN and production AI LOCKED. D34.2 is blocked until explicit K acceptance. |
+| D34.1.K.10 | [AR.10.9.E](docs/analysis/ar-10-9-ai-qualification.md#ar109e--first-release-decision) records the first-release NO-GO for production AI. Full readiness review remains open pending qualification evidence. K remains OPEN and production AI LOCKED. D34.2 requires explicit K acceptance. |
 | D34.2 | Functional design and Studio prototype |
 | D34.3 | Ontology management backend |
 | D34.4 | External ontology import, source-language declarations and administrator confirmation |

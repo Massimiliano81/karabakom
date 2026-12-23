@@ -1,10 +1,23 @@
 # AR.10.9 — AI semantic qualification
 
-23 December 2026 · **Private experiment complete. K.10 remains open. Production AI stays disabled.**
+23 December 2026 · **First-release decision complete. Production AI excluded. K remains open.**
 
 [Roadmap](../../ROADMAP.md) · [Offering lifecycle](../adr/0037-offering-qualification-lifecycle.md) · [Provider settings](../administrative-ai-providers-api.md) · [Registration](../registration-api.md)
 
 The maintainer accepted AR.10.8 and the interactive design. Use that design for AR.10.10. Integrated Web and Desktop review is outstanding. Baseline [fc7a841a](https://github.com/Massimiliano81/karabakom/commit/fc7a841a683e6dc1f352b46aafaa11236a1ddf53). Work used a separate GitHub branch and disposable CI checkouts. Local workspace unavailable.
+
+## AR.10.9.E — First-release decision
+
+**23 December 2026 · Maintainer decision · NO-GO for production AI.** The first release retains English-3 for deterministic matching. AR.10.9.D is deferred. This closes the release scope decision only. The full K.10 readiness review and K acceptance remain open. D34.2 remains blocked.
+
+The live panel produced 144 structurally valid replies. At the raw 0.95 threshold, only 7 of 108 positive cases had all required choices correct and retained. M31 included a wrong capability at 0.95. At 0.97 no positive case remained complete. Neither threshold supplies the independent calibration required by [ADR 0037](../adr/0037-offering-qualification-lifecycle.md).
+
+- Keep [the server release switch](../../libraries/karabakom-server/src/main/java/org/karabakom/registration/AiProviders.java) disabled. Provider settings, a successful diagnostic and automatic approval policy cannot enable inference.
+- Preserve deterministic qualification, independent human confirmation by default and existing governed automatic approvals for eligible deterministic proposals. Keep uncalibrated AI contributions in private Triage. A steward may supply an independent correction under the existing review rules.
+- For AR.10.10, retain the approved Studio design and SDK scope. Show effective availability separately from configuration. Verify Acceptance, Triage, history and permissions with AI off on Web and Desktop. A configured provider must not be required for the deterministic workflow.
+- Before reconsidering activation, complete the outstanding adapter, lifecycle and calibration checks below, review security and operations again and obtain an explicit maintainer decision. Any new live trial requires its own scope and applicable sharing grants.
+
+This decision changes documentation only. It authorizes no model traffic, production activation, merge or release.
 
 ## AR.10.9.C — Private Luna panel
 
@@ -36,7 +49,7 @@ The 18 extra observations repeat nine cases twice. Selections changed for M02, M
 
 ## AR.10.9.D — Optional second model
 
-**Comparison protocol prepared. No second provider selected or contacted.** A second model can help distinguish provider-specific limitations from shared candidate or prompt limitations. It cannot replace calibration or integrated qualification. The recommendation for the current release is to defer this trial unless another model is under consideration.
+**Comparison protocol prepared. No second provider selected or contacted.** A second model can help distinguish provider-specific limitations from shared candidate or prompt limitations. It cannot replace calibration or integrated qualification. The maintainer deferred this trial in E.
 
 1. Identify the approved deployment, model revision, transport, sharing scope and cost limit before any request. Use a separate provider-specific test configuration. Preserve the Luna grant checks and the production lock.
 2. Freeze the same synthetic cases, candidate order, contextual-4 schema, budget and repeat schedule. Record any incompatibility. Reject unsupported schemas without silent fallback or retries to improve scores.
@@ -45,7 +58,7 @@ The 18 extra observations repeat nine cases twice. Selections changed for M02, M
 
 ## K.10 readiness recommendation
 
-**No production AI activation recommended. Maintainer decision pending.** Deterministic qualification and existing independent correction remain available. Retain private Triage for uncalibrated bound contributions. Human confirmation cannot bypass the calibration requirement in [ADR 0037](../adr/0037-offering-qualification-lifecycle.md).
+**Recommendation adopted for the first release in E.** Deterministic qualification and existing independent correction remain available. Retain private Triage for uncalibrated bound contributions. Human confirmation cannot bypass the calibration requirement in [ADR 0037](../adr/0037-offering-qualification-lifecycle.md).
 
 | Area | Evidence and release constraint |
 | --- | --- |
@@ -54,7 +67,7 @@ The 18 extra observations repeat nine cases twice. Selections changed for M02, M
 | Operations | Repeated choices varied and a high-score error occurred. Panel timing does not establish service capacity, recovery or a production cost bound. |
 | Documentation | Preserve the distinction between adapter validity, semantic correctness and governed publication. K.8 and K.9 evidence below remains outstanding. |
 
-A decision to defer optional AI would leave the AI qualification open. K acceptance and D34.2 remain blocked. No release or merge is implied.
+The remaining checks apply to any future proposal to enable production AI.
 
 ## AR.10.9.B — Wrong semantic proposals
 
@@ -147,4 +160,4 @@ The [runner](../../tests/ar10_9/panel.py) replays current English-3 selections a
 1. Obtain the historical outputs with provenance. The checkout lacks `tests/d34k2b/new.tsv`, `tests/d34k3/metrics/items.tsv`, `tests/d34k3/discovery.tsv` and `tests/d34k5/runs.tsv`. Keep historical harnesses pinned. The old K.5 script rewrites the codec and cannot establish stock adapter behavior.
 2. Preserve the C baseline. Any additional live comparison requires a separately scoped provider and trial authorization.
 3. Exercise scoped jobs, stale results, correction, independent review, test publication, reuse, withdrawal, reacquisition and deterministic discovery across the four origins. Do not treat isolated fixture publication as live approval.
-4. Compare the four arms on the same panel. Separate calibration fitting from holdout evaluation. Report threshold coverage, confidence errors, Acceptance precision, corrections, review effort, complete registration, exact and broader discovery, cost, latency and variation. Require a versioned applicable calibration for every indispensable AI contribution. Keep K.10, D34.2 and automatic AI approval closed pending evidence and maintainer decision.
+4. Compare the four arms on the same panel. Separate calibration fitting from holdout evaluation. Report threshold coverage, confidence errors, Acceptance precision, corrections, review effort, complete registration, exact and broader discovery, cost, latency and variation. Require a versioned applicable calibration for every indispensable AI contribution. Keep production AI locked pending the full K.10 review and a new explicit decision. D34.2 requires explicit K acceptance.
