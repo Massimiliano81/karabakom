@@ -411,6 +411,12 @@ public class RegistryTest {
                         assertEquals(97,original.stream().filter(m -> "ACCEPTANCE".equals(m.outcome())).count());
                         assertEquals(3,original.stream().filter(m -> "TRIAGE".equals(m.outcome())).count());
                         assertEquals(97,original.stream().filter(RegistryJournal.OfferingLink::reused).count());
+                        var queue = (Map<?,?>)registry.approvals(reviewer,Map.of("queue","triage"),correlation,new ProviderReadBudget());
+                        var row = ((List<?>)queue.get("items")).stream().map(v -> (Map<?,?>)v)
+                                .filter(v -> receipt.equals(v.get("registration"))).findFirst().orElseThrow();
+                        assertEquals(3,row.get("triageCount"));
+                        assertEquals(97,row.get("acceptanceCount"));
+                        assertEquals(true,row.get("canManageOfferings"));
                         var selected = page;
                         int position = 0;
                         while (selected.items().stream().noneMatch(m -> "TRIAGE".equals(m.outcome()))) {
@@ -517,6 +523,13 @@ public class RegistryTest {
                         assertThrows(SecurityException.class,() -> registry.confirmNative(reviewer,item.reviewId(),q.id(),digest,correlation));
                         var independent = service.authenticate(issueHuman(key,"reviewer","reviewer-one",
                                 "registry:read registry:approve"),correlation);
+                        var detailRequest = Map.of("registration",item.reviewId().toString(),
+                                "qualificationRevision",q.id().toString(),"associationDigest",digest,"section","proposal");
+                        var own = (Map<?,?>)registry.approvals(reviewer,detailRequest,correlation,new ProviderReadBudget());
+                        assertEquals(false,own.get("canApprove"));
+                        var other = (Map<?,?>)registry.approvals(independent,detailRequest,correlation,new ProviderReadBudget());
+                        assertEquals(true,other.get("canApprove"));
+                        assertEquals(1L,other.get("manualCount"));
                         registry.confirmNative(independent,item.reviewId(),q.id(),digest,correlation);
                         assertEquals("HUMAN",ref.get().confirmation(item.reviewId()).orElseThrow().audit().mode());
                     }

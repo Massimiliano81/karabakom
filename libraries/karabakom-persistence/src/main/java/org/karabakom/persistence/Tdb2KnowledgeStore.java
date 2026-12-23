@@ -6043,7 +6043,9 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                     if (after != null && id.compareTo(after) <= 0 || page.size() == limit && id.compareTo(page.last()) >= 0
                             || decision(id).filter(d -> Set.of("REJECTED","PUBLISHED").contains(d.state())).isPresent()
                             || confirmationInTransaction(id).isPresent()) continue;
-                    if (state != null && storedQualification(id).filter(q -> state.equals(q.state())).isEmpty())
+                    if (state != null && storedQualification(id).filter(q -> "TRIAGE_QUEUE".equals(state)
+                            ? "EXCEPTION_TRIAGE".equals(q.state()) || "OFFERING_RESULTS".equals(q.state())
+                            : state.equals(q.state())).isEmpty())
                         continue;
                     if (include.test(id)) {
                         page.add(id);

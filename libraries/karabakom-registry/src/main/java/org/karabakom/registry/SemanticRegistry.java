@@ -2064,6 +2064,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         result.put("registration",admitted.id());
         result.put("qualificationRevision",review.qualification().id());
         result.put("associationDigest",review.evidence().digest());
+        journal.reviewSelector(admitted.id()).ifPresent(selector -> result.put("offeringSelector",selector));
         var targets = review.evidence().identity().targets();
         long count = targets.stream().filter(target -> target.assistance() != null).count();
         if (count > 0) result.put("assisted",true);
@@ -2091,7 +2092,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
 
     private ExceptionReview exceptionReview(ResourceServer.Principal caller, UUID id, UUID correlation,
             ProviderReadBudget budget) {
-        var q = journal.qualification(id).filter(v -> "EXCEPTION_TRIAGE".equals(v.state())).orElseThrow();
+        var q = journal.qualification(id).filter(v -> Set.of("EXCEPTION_TRIAGE","OFFERING_RESULTS")
+                .contains(v.state())).orElseThrow();
         var admitted = inbox.envelope(id).orElseThrow();
         var scope = new HashSet<>(registrationResources(admitted, budget));
         if (scope.isEmpty() || caller.administrator()) throw new NoSuchElementException();
@@ -2105,7 +2107,10 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         var evidence = JsonParser.parseString(q.evidence()).getAsJsonObject();
         if (evidence.has("assistedScope"))
             for (var grant : evidence.getAsJsonArray("assistedScope")) scope.add(grant.getAsString());
-        String diagnostic = evidence.get("diagnostic").getAsString();
+        boolean mixed = "OFFERING_RESULTS".equals(q.state());
+        if (mixed && (!evidence.has("triage") || evidence.get("triage").getAsInt() <= 0))
+            throw new NoSuchElementException();
+        String diagnostic = mixed ? "OFFERING_TRIAGE" : evidence.get("diagnostic").getAsString();
         var codes = new ArrayList<String>();
         var issues = evidence.has("issues") ? evidence.getAsJsonArray("issues") : new com.google.gson.JsonArray();
         for (var element : issues) {
@@ -2131,6 +2136,18 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         else codes.add(diagnostic);
         summary.put("category",codes.getFirst());
         summary.put("severity","BLOCKING");
+        if (evidence.has("triage") && evidence.has("acceptance")) {
+            summary.put("triageCount",evidence.get("triage").getAsInt());
+            summary.put("acceptanceCount",evidence.get("acceptance").getAsInt());
+        }
+        if (caller.human()) {
+            try {
+                requireReviewer(caller.issuer(),caller.client(),caller.subject(),admitted,scope,List.of(),correlation,caller);
+                summary.put("canManageOfferings",true);
+            } catch (SecurityException denied) {
+                if ("AUDIT_UNAVAILABLE".equals(denied.getMessage())) throw denied;
+            }
+        }
         if (evidence.has("work")) {
             String work = evidence.get("work").getAsString();
             var worker = assistance;
@@ -2266,7 +2283,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     throw new IllegalArgumentException("INVALID_FILTER");
                 record Candidate(Map<String,Object> summary, Runnable release) {}
                 var selected = new TreeMap<UUID,Candidate>();
-                var ids = journal.pendingPage(triage ? "EXCEPTION_TRIAGE" : "PENDING_CONFIRMATION", after,size+1,id -> {
+                var ids = journal.pendingPage(triage ? "TRIAGE_QUEUE" : "PENDING_CONFIRMATION", after,size+1,id -> {
                     var entry = inbox.envelope(id).orElseThrow();
                     if (origin != null && !origin.equals(entry.origin())
                             || !entry.provider().toLowerCase(Locale.ROOT).contains(query)) return false;
@@ -2470,7 +2487,10 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         if (!Set.of("overview","proposal","changes","evidence","validation").contains(section))
             throw new IllegalArgumentException("INVALID_FILTER");
         boolean assisted = assisted(evidence);
-        boolean eligible = (!assisted || assistedReview) && permitted(review,Operation.APPROVE);
+        boolean eligible = (!assisted || assistedReview) && permitted(review,Operation.APPROVE)
+                && evidence.identity().targets().stream().map(AssociationTarget::manual).filter(Objects::nonNull)
+                .noneMatch(author -> security.sameActor(author.issuer(),author.client(),author.subject(),
+                        caller.issuer(),caller.client(),caller.subject()));
         boolean approve = !assisted && eligible;
         if (assisted) result.put("canConfirmAssisted",eligible);
         QualificationEvidence previous = null;
