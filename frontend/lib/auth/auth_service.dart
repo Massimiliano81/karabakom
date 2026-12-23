@@ -603,6 +603,10 @@ class AuthenticationService extends ChangeNotifier {
     if (!administrator ||
         _server == null ||
         !(path.startsWith('/api/v1/admin/identity-provider') ||
+            (path == '/api/v1/admin/automatic-approvals' &&
+                !administratorBootstrap &&
+                administratorNavigation.contains('administration') &&
+                (method == 'GET' || method == 'POST')) ||
             path == '/api/v1/admin/status' ||
             path == '/api/v1/admin/roles' ||
             path == '/api/v1/admin/users' ||
@@ -734,6 +738,11 @@ class AuthenticationService extends ChangeNotifier {
   }
 
   /// Use the same session and logout cancellation as other private Registry reads.
+  Future<http.Response> synonymRequest(Map<String, String> fields) {
+    if (administrator) throw const AuthenticationException(AuthFailure.forbidden);
+    return _registryRead('POST', '/api/v1/registry/synonyms', body: fields);
+  }
+
   Future<http.Response> approvalRequest(
     String route,
     Map<String, dynamic> body, {
@@ -742,7 +751,7 @@ class AuthenticationService extends ChangeNotifier {
     if (route != 'pending' &&
         route != 'triage' &&
         !RegExp(
-          r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(confirm|reject)$',
+          r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(confirm|reject|triage)$',
         ).hasMatch(route)) {
       throw const AuthenticationException(AuthFailure.forbidden);
     }

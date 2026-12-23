@@ -4593,6 +4593,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Latest settings loaded. Review before making changes.'**
   String get aiUpdatedUsage;
+
+  /// No description provided for @offManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual correction'**
+  String get offManual;
+
+  /// No description provided for @offIndependent.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual corrections require confirmation by an independent reviewer.'**
+  String get offIndependent;
+
+  /// No description provided for @offChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The record has changed or is unavailable. Refresh and check the latest receipt.'**
+  String get offChanged;
+
+  /// No description provided for @offAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic approvals'**
+  String get offAutomatic;
+
+  /// No description provided for @offPolicyInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow eligible deterministic proposals to proceed automatically. Leave off for human review.'**
+  String get offPolicyInfo;
+
+  /// No description provided for @offLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'AI assistance is disabled for this release.'**
+  String get offLocked;
+
+  /// No description provided for @offPolicyWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving will enable automatic approval for eligible new proposals.'**
+  String get offPolicyWarning;
+
+  /// No description provided for @offMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Approval method'**
+  String get offMode;
+
+  /// No description provided for @offReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded assessment'**
+  String get offReceipt;
+
+  /// No description provided for @offReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready for review'**
+  String get offReady;
+
+  /// No description provided for @offReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review offerings'**
+  String get offReview;
+
+  /// No description provided for @offFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify the outcome. Refresh before trying again.'**
+  String get offFailed;
+
+  /// No description provided for @offRetired.
+  ///
+  /// In en, this message translates to:
+  /// **'Retired correction'**
+  String get offRetired;
+
+  /// No description provided for @offReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for the decision'**
+  String get offReason;
+
+  /// No description provided for @offRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Request resubmission'**
+  String get offRequest;
+
+  /// No description provided for @offReassess.
+  ///
+  /// In en, this message translates to:
+  /// **'Reassess'**
+  String get offReassess;
+
+  /// No description provided for @offOverride.
+  ///
+  /// In en, this message translates to:
+  /// **'Save correction'**
+  String get offOverride;
+
+  /// No description provided for @offRetire.
+  ///
+  /// In en, this message translates to:
+  /// **'Retire correction'**
+  String get offRetire;
+
+  /// No description provided for @offConcept.
+  ///
+  /// In en, this message translates to:
+  /// **'Enterprise concept IRI'**
+  String get offConcept;
+
+  /// No description provided for @offEdition.
+  ///
+  /// In en, this message translates to:
+  /// **'Active edition IRI'**
+  String get offEdition;
+
+  /// No description provided for @offEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'These results describe the original assessment. Check publication history for the active version.'**
+  String get offEvidence;
+
+  /// No description provided for @offReused.
+  ///
+  /// In en, this message translates to:
+  /// **'Reused assessment'**
+  String get offReused;
+
+  /// No description provided for @offConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'The submitted meaning conflicts with a manual correction.'**
+  String get offConflict;
+
+  /// No description provided for @offSynonyms.
+  ///
+  /// In en, this message translates to:
+  /// **'Enterprise synonyms'**
+  String get offSynonyms;
+
+  /// No description provided for @offAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Synonym to add'**
+  String get offAdd;
+
+  /// No description provided for @offRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Synonym to remove'**
+  String get offRemove;
+
+  /// No description provided for @offImpact.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated impact on retained selectors. Reassess affected offerings after saving.'**
+  String get offImpact;
+
+  /// No description provided for @offExamined.
+  ///
+  /// In en, this message translates to:
+  /// **'Examined'**
+  String get offExamined;
+
+  /// No description provided for @offUnmatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Previously unmatched'**
+  String get offUnmatched;
+
+  /// No description provided for @offResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Newly resolved'**
+  String get offResolved;
+
+  /// No description provided for @offPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview impact'**
+  String get offPreview;
+
+  /// No description provided for @offApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply reviewed change'**
+  String get offApply;
 }
 
 class _AppLocalizationsDelegate

@@ -117,6 +117,7 @@ enum DetailField {
   affectedResource,
   affectedRevision,
   registrationId,
+  approvalMode,
   publicationId,
   successorPublication,
 }
@@ -438,6 +439,7 @@ class DetailRow {
           add(DetailField.affectedRevision, revision['revisionIri'] as String);
         }
         add(DetailField.registrationId, optional('registrationId'));
+        add(DetailField.approvalMode, optional('approvalMode'));
         for (final revision in revisions) {
           final name = revision['name'];
           if (name is Map<String, dynamic>) {

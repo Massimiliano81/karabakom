@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../auth/auth_service.dart';
 import '../l10n/app_localizations.dart';
 import 'validation_results.dart';
+import 'offering_triage.dart';
 
 typedef _Row = Map<String, dynamic>;
 
@@ -169,6 +170,7 @@ class _TriageState extends State<Triage> {
   }
 
   Map<String, String> get codes => {
+    'OFFERING_TRIAGE': s.offReview,
     'LOW_CONFIDENCE': s.reviewLowConfidence,
     'CONFIDENCE_UNAVAILABLE': s.reviewMissingConfidence,
     'AMBIGUOUS': s.triageAmbiguous,
@@ -569,6 +571,13 @@ class _TriageState extends State<Triage> {
       Text(
         '${source(row)} · ${DateFormat.yMMMd().add_jm().format(DateTime.parse(row['received']).toLocal())}',
       ),
+      if (row['triageCount'] != null) ...[
+        Text('${s.offReceipt} · ${row["acceptanceCount"]} ${s.offReady} · ${row["triageCount"]} ${s.triage}'),
+        if (row['canManageOfferings'] == true && detail != null)
+          OfferingTriage(key: ValueKey(row['registration']),
+            auth: widget.authentication, registration: row['registration'],
+            changed: () => load(reset: true)),
+      ],
       DefaultTabController(
         key: ValueKey(row['registration']),
         length: 2,
@@ -623,6 +632,9 @@ class _TriageState extends State<Triage> {
       Text(s.triageTitle, style: Theme.of(context).textTheme.headlineSmall),
       const SizedBox(height: 4),
       if (selected == null) Text(s.triageIntro),
+      if (head != null && widget.authentication.effectivePermissions.contains('registry:declaration'))
+        SynonymEditor(key: ValueKey(head), auth: widget.authentication, head: head!,
+          changed: () => load(reset: true)),
       const SizedBox(height: 12),
       if (selected == null || MediaQuery.sizeOf(context).width >= 820)
         Wrap(

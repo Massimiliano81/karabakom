@@ -1917,6 +1917,7 @@ String _fieldLabel(AppLocalizations s, DetailField field) => switch (field) {
   DetailField.affectedResource => s.detailAffectedResource,
   DetailField.affectedRevision => s.detailAffectedRevision,
   DetailField.registrationId => s.detailRegistrationId,
+  DetailField.approvalMode => s.offMode,
 };
 
 class _SectionTable extends StatefulWidget {

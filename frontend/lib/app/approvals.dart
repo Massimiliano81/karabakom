@@ -23,7 +23,10 @@ class _ApprovalsState extends State<Approvals> {
   final search = TextEditingController();
   final cursors = <String>[];
   String? origin, head, notice, matchSource, inspection;
-  int inspected = 0, assistedSeen = 0;
+  int inspected = 0, assistedSeen = 0, manualSeen = 0;
+
+  int _total(_Row row) => row['assistedCount'] + row['deterministicCount'] +
+      (row['manualCount'] ?? 0);
   late int generation;
   Timer? expiry;
   _Row? evidence;
@@ -32,7 +35,7 @@ class _ApprovalsState extends State<Approvals> {
   void _forget() {
     expiry?.cancel();
     inspection = null;
-    inspected = assistedSeen = 0;
+    inspected = assistedSeen = manualSeen = 0;
     evidence = null;
     baseline = null;
   }
@@ -49,7 +52,8 @@ class _ApprovalsState extends State<Approvals> {
           (row['predecessorRegistration'] is String &&
               row['predecessorPublication'] is String)) &&
       inspected > 0 &&
-      inspected == row['assistedCount'] + row['deterministicCount'] &&
+      inspected == _total(row) &&
+      manualSeen == (row['manualCount'] ?? 0) &&
       assistedSeen == row['assistedCount'] &&
       (assistedSeen == 0 || inspection != null);
 
@@ -61,7 +65,7 @@ class _ApprovalsState extends State<Approvals> {
     if (section != 'proposal' || offset != inspected) return;
     final items = (row['items'] as List).cast<_Row>();
     final ai = row['assistedCount'] as int;
-    final total = ai + (row['deterministicCount'] as int);
+    final total = _total(row);
     final next = offset + items.length;
     final receipt = row['inspection'];
     if (items.isEmpty ||
@@ -76,12 +80,14 @@ class _ApprovalsState extends State<Approvals> {
       final contract = current['contract'];
       if (contract['canonical'] is! String ||
           contract['edition'] is! String ||
-          !const ['ENGLISH_3', 'AI'].contains(current['matchingSource']) ||
+          !const ['ENGLISH_3', 'AI', 'MANUAL'].contains(current['matchingSource']) ||
+          (current['matchingSource'] == 'MANUAL') != (contract['overrideVersion'] is String) ||
           (current['matchingSource'] == 'AI') !=
               (contract['assistance'] != null)) {
         throw const FormatException();
       }
       if (current['matchingSource'] == 'AI') assistedSeen++;
+      if (current['matchingSource'] == 'MANUAL') manualSeen++;
     }
     inspected = next;
     if (ai > 0) {
@@ -239,7 +245,7 @@ class _ApprovalsState extends State<Approvals> {
         throw const FormatException();
       }
       if (item != null) {
-        for (final key in ['assistedCount', 'deterministicCount', 'effect']) {
+        for (final key in ['assistedCount', 'deterministicCount', 'manualCount', 'effect', 'offeringSelector']) {
           if (result[key] != item[key]) throw const FormatException();
         }
         final comparison = [
@@ -298,6 +304,7 @@ class _ApprovalsState extends State<Approvals> {
     };
     return [
       row['provider'],
+      if (row['offeringSelector'] != null) row['offeringSelector'],
       origin,
       if (row['revision'] != null) row['revision'],
     ].join(' · ');
@@ -482,6 +489,7 @@ class _ApprovalsState extends State<Approvals> {
               for (final (key, label) in [
                 ('', s.reviewAll),
                 ('AUTOMATIC', s.reviewAutomatic),
+                ('MANUAL', s.offManual),
                 ('ASSISTED', s.reviewAssisted),
                 ('MIXED', s.reviewMixed),
               ])
@@ -586,14 +594,16 @@ class _ApprovalsState extends State<Approvals> {
 
   String? _aggregate(_Row row) {
     final ai = row['assistedCount'], auto = row['deterministicCount'];
-    if (ai is! int ||
+    final manual = row['manualCount'] ?? 0;
+    if (manual is! int || manual < 0 || ai is! int ||
         auto is! int ||
         ai < 0 ||
         auto < 0 ||
-        ai + auto == 0 ||
+        ai + auto + manual == 0 ||
         (row.containsKey('assisted') && row['assisted'] != (ai > 0))) {
       return null;
     }
+    if (manual > 0) return 'MANUAL';
     return ai == 0
         ? 'ENGLISH_3'
         : auto == 0
@@ -603,6 +613,7 @@ class _ApprovalsState extends State<Approvals> {
 
   Widget _source(String? value) => Text(
     switch (value) {
+      'MANUAL' => s.offManual,
       'ENGLISH_3' => s.reviewAutomatic,
       'AI' => s.reviewAssisted,
       'MIXED' => s.reviewMixed,
@@ -739,7 +750,7 @@ class _ApprovalsState extends State<Approvals> {
             s.reviewWhy,
             item['matchingSource'] == 'ENGLISH_3'
                 ? s.reviewAutomaticWhy
-                : s.reviewNoEvidence,
+                : item['matchingSource'] == 'MANUAL' ? s.offIndependent : s.reviewNoEvidence,
           ),
         if (alternatives.isNotEmpty)
           _block(
@@ -919,10 +930,12 @@ class _ApprovalsState extends State<Approvals> {
               Text(
                 [
                   s.reviewTotal(
-                    proposal['assistedCount'] + proposal['deterministicCount'],
+                    _total(proposal),
                   ),
                   if (proposal['deterministicCount'] > 0)
                     s.reviewAutoCount(proposal['deterministicCount']),
+                  if ((proposal['manualCount'] ?? 0) > 0)
+                    '${s.offManual} · ${proposal["manualCount"]}',
                   if (proposal['assistedCount'] > 0)
                     s.reviewAiCount(proposal['assistedCount']),
                 ].join(' · '),

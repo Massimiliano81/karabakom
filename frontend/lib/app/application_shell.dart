@@ -8,6 +8,7 @@ import '../ai/api.dart';
 import '../ai/workspace.dart';
 import 'identity_provider_screen.dart';
 import 'users_roles_screen.dart';
+import 'approval_policy.dart';
 import 'registry_screen.dart';
 import 'registry_presentation.dart';
 
@@ -59,6 +60,8 @@ class _ApplicationShellState extends State<ApplicationShell> {
     final usersSelected = selected == 'users';
     final destination = selected == 'identity'
         ? s.identityProvider
+        : selected == 'policies'
+        ? s.policies
         : selected == 'users'
         ? s.usersAndRoles
         : canRegistry
@@ -218,7 +221,9 @@ class _ApplicationShellState extends State<ApplicationShell> {
                     selected: selected == 'ai',
                     onSelected: () => _select('ai'),
                   ),
-                item(s.policies, Icons.policy_outlined),
+                item(s.policies, Icons.policy_outlined,
+                    selected: selected == 'policies',
+                    onSelected: usersAvailable ? () => _select('policies') : null),
                 item(s.auditTrail, Icons.history_outlined),
               ]),
             ],
@@ -382,6 +387,8 @@ class _ApplicationShellState extends State<ApplicationShell> {
                         onSectors: (values) => setState(() => sectors = values),
                         authenticationService: widget.authenticationService,
                       )
+                    : selected == 'policies' && usersAvailable
+                    ? ApprovalPolicy(authentication: widget.authenticationService)
                     : selected == 'ai' &&
                           widget.authenticationService.canManageAiProviders
                     ? Material(
