@@ -1,0 +1,20 @@
+name: AR.10.10 focused verification
+on:
+  push:
+    branches: [ar-10-10-registry-ci]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: bce11a9728c3873387de91a0d9d9e4cbeec03ee6
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+      - run: mvn -B -ntp -pl libraries/karabakom-server -am clean test "-Dtest=RegistryTest#mixedOfferingQualification+independentOfferingPublication+automaticOfferingApproval,ProviderSdkTest" -Dsurefire.failIfNoSpecifiedTests=false
