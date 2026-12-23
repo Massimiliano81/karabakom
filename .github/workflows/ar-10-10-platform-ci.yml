@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: bca70c63c789fe531cc8d5de60688ce1eecfc188
+          ref: 16d7fff3f0dd8cafcaf33a82cb9f04e58239df98
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -58,7 +58,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: bca70c63c789fe531cc8d5de60688ce1eecfc188
+          ref: 16d7fff3f0dd8cafcaf33a82cb9f04e58239df98
           persist-credentials: false
       - working-directory: frontend
         shell: pwsh
