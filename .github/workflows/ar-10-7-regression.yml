@@ -1,4 +1,4 @@
-name: AR.10.7 automatic approval 5fb718ef
+name: AR.10.7 automatic approval b1c9eef5
 on:
   push:
     branches: [ar-10-7]
@@ -18,14 +18,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5fb718efa3b924e2a2075de9193176fd2df23e9c
+          ref: b1c9eef53a0ebe811961e70bd97342b66db2e991
           persist-credentials: false
       - name: Verify source and index
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "5fb718efa3b924e2a2075de9193176fd2df23e9c"
-          test "$(git rev-parse HEAD^{tree})" = "4b494a9afdb97812500679405a44139a054ec981"
+          test "$(git rev-parse HEAD)" = "b1c9eef53a0ebe811961e70bd97342b66db2e991"
+          test "$(git rev-parse HEAD^{tree})" = "d63c2ef122c0101582a3d8f602b763437b27e0b9"
           test -z "$(git --no-optional-locks status --porcelain)"
           git --no-optional-locks ls-files -s -z | sha256sum > "$RUNNER_TEMP/index.sha"
           cat "$RUNNER_TEMP/index.sha"
@@ -44,7 +44,7 @@ jobs:
           set -euo pipefail
           mvn -v
           export MAVEN_ARGS="-Dmaven.wagon.http.retryHandler.count=3"
-          mvn -B -ntp clean verify "-Dtest=SemanticEngineTest,CatalogRegistryTest,RegistryTest#automaticOfferingApproval+nativeOfferingClosure+mixedOfferingQualification+receiptReusesNinetyNineIndependentEnglishAssessmentsAcrossRestart+nativeHttpAdmissionReachesDurablePendingConfirmation+protocolNativePublication+externalProductionPublicationAndDiscovery,OfferingFingerprintTest,StoreTest#qualificationReplayAndConditionalAdvanceStayAtomicAcrossReopen" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/targeted.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|^java[.]|^org[.]|at org.karabakom|expected:|Tests run: .* -- in ' "$RUNNER_TEMP/targeted.txt" | tail -65; exit 1; }
+          mvn -B -ntp clean verify "-Dtest=AdministrativeHttpTest#interactiveAccountRestAssignmentAndRevocationStayEffectiveAfterRestart,SemanticEngineTest,CatalogRegistryTest,RegistryTest#automaticOfferingApproval+nativeOfferingClosure+mixedOfferingQualification+receiptReusesNinetyNineIndependentEnglishAssessmentsAcrossRestart+nativeHttpAdmissionReachesDurablePendingConfirmation+protocolNativePublication+externalProductionPublicationAndDiscovery,OfferingFingerprintTest,StoreTest#qualificationReplayAndConditionalAdvanceStayAtomicAcrossReopen" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/targeted.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|^java[.]|^org[.]|at org.karabakom|expected:|Tests run: .* -- in ' "$RUNNER_TEMP/targeted.txt" | tail -65; exit 1; }
           grep -E 'Tests run: .* -- in |BUILD SUCCESS' "$RUNNER_TEMP/targeted.txt"
       - name: Provide deterministic JVM-only names for disposable local TLS endpoints
         if: runner.os == 'Windows'
@@ -114,7 +114,7 @@ jobs:
         run: |
           set -euo pipefail
           git --no-optional-locks ls-files -s -z | sha256sum -c "$RUNNER_TEMP/index.sha"
-          test "$(git rev-parse HEAD)" = "5fb718efa3b924e2a2075de9193176fd2df23e9c"
+          test "$(git rev-parse HEAD)" = "b1c9eef53a0ebe811961e70bd97342b66db2e991"
           git --no-optional-locks diff --exit-code --stat
           git --no-optional-locks diff --cached --exit-code --stat
           git --no-optional-locks status --short
