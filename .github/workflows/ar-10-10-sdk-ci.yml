@@ -1,21 +1,22 @@
-name: AR.10.10 SDK qualification
+name: AR.10.10 Chrome workflow checks
 on:
   push:
     branches: [ar-10-10-sdk-ci]
 permissions:
   contents: read
 jobs:
-  replay:
+  browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 132acf13eeeadf27389ba528326fd96d35b12bf4
+          ref: b8670953a3116afc3bab27845e61232ca9a1c186
           persist-credentials: false
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '27'
-      - run: git ls-files | grep -Ei "prototype|ar.10.8|offering|approval|triage|l10n.yaml"
-      - run: mvn -B -ntp -pl libraries/karabakom-provider-sdk -am clean test -Dtest=ProviderSdkTest -Dsurefire.failIfNoSpecifiedTests=false
+      - working-directory: frontend
+        run: |
+          git clone -q --depth 1 --branch 3.44.8 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+          flutter pub get
+          flutter test --no-pub --platform chrome --reporter expanded test/offering_workflow_test.dart
+          git diff --check
