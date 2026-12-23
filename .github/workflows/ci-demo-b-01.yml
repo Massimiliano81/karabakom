@@ -1,0 +1,23 @@
+name: AR.10.10 focused verification
+on:
+  push:
+    branches: [ci-demo-b-01]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 89044a87562474081ef057b5ddd38e97b6c17aa5
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+      - run: mvn -B -ntp -pl libraries/karabakom-server -am package -Dtest=AiProvidersTest -Dsurefire.failIfNoSpecifiedTests=false
+      - run: |
+          sed -i '/var qualification = ((RegistryJournal)store).qualification(registration)/a            System.out.println("NATIVE_LINKS " + ((RegistryJournal)store).offeringPage(registration,null,0));' tests/packaging/D40NativeFixture.java
+          D40_INDUSTRIAL_CHECK=1 D40_INDUSTRIAL_SKIP_SUCCESSOR=1 python3 -B tests/packaging/verify-four-origin-canonical.py
