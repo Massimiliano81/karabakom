@@ -1,0 +1,48 @@
+name: AR.10.8 triage 5a802af0
+on:
+  push:
+    branches: [ar-10-8]
+    paths: ['.github/workflows/ar-10-8-regression.yml']
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {suite: java, os: ubuntu-24.04}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 5a802af01403b1ec52dcdbae153c2d74eea1e35f
+          persist-credentials: false
+      - name: Verify source and index
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "5a802af01403b1ec52dcdbae153c2d74eea1e35f"
+          test "$(git rev-parse HEAD^{tree})" = "5da869e5112c7baf96800e8822f3f058576b9277"
+          test -z "$(git --no-optional-locks status --porcelain)"
+          git --no-optional-locks ls-files -s -z | sha256sum > "$RUNNER_TEMP/index.sha"
+          cat "$RUNNER_TEMP/index.sha"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - if: matrix.suite == 'java'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+      - if: matrix.suite == 'java'
+        name: Prepare Maven dependencies and Surefire provider
+        shell: bash
+        run: |
+          set -euo pipefail
+          mvn -v
+          export MAVEN_ARGS="-Dmaven.wagon.http.retryHandler.count=3"
+          mvn -B -ntp clean verify "-Dtest=RegistryTest#mixedOfferingQualification" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/targeted.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|^java[.]|^org[.]|at org.karabakom|expected:|Tests run: .* -- in ' "$RUNNER_TEMP/targeted.txt" | tail -65; exit 1; }
+          grep -E 'Tests run: .* -- in |BUILD SUCCESS' "$RUNNER_TEMP/targeted.txt"
