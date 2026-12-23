@@ -1,4 +1,4 @@
-name: AR.10.6 offering qualification f2b211eb
+name: AR.10.6 offering qualification 0c9dd2c2
 on:
   push:
     branches: [ar-10-6]
@@ -17,14 +17,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: f2b211ebd6b0bebff18bd53b63f9ec14bcd7580e
+          ref: 0c9dd2c2ad46933793b0515ef622788bb286b8be
           persist-credentials: false
       - name: Verify source and index
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "f2b211ebd6b0bebff18bd53b63f9ec14bcd7580e"
-          test "$(git rev-parse HEAD^{tree})" = "7dee61d6dc1fe98f6bee15c7a860dc0e203748f8"
+          test "$(git rev-parse HEAD)" = "0c9dd2c2ad46933793b0515ef622788bb286b8be"
+          test "$(git rev-parse HEAD^{tree})" = "069aeea46ddfee97f519dc6ebe159353272b0be5"
           test -z "$(git --no-optional-locks status --porcelain)"
           git --no-optional-locks ls-files -s -z | sha256sum > "$RUNNER_TEMP/index.sha"
           cat "$RUNNER_TEMP/index.sha"
@@ -43,7 +43,7 @@ jobs:
           set -euo pipefail
           mvn -v
           export MAVEN_ARGS="-Dmaven.wagon.http.retryHandler.count=3"
-          mvn -B -ntp clean verify "-Dtest=RegistryTest#externalProductionPublicationAndDiscovery" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/targeted.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|^java[.]|^org[.]|at org.karabakom|expected:|Tests run: .* -- in ' "$RUNNER_TEMP/targeted.txt" | tail -65; exit 1; }
+          mvn -B -ntp clean verify "-Dtest=RegistryTest#nativeHttpAdmissionReachesDurablePendingConfirmation" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/targeted.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|^java[.]|^org[.]|at org.karabakom|expected:|Tests run: .* -- in ' "$RUNNER_TEMP/targeted.txt" | tail -65; exit 1; }
           grep -E 'Tests run: .* -- in |BUILD SUCCESS' "$RUNNER_TEMP/targeted.txt"
       - if: always()
         name: Recheck source and logical index
@@ -51,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           git --no-optional-locks ls-files -s -z | sha256sum -c "$RUNNER_TEMP/index.sha"
-          test "$(git rev-parse HEAD)" = "f2b211ebd6b0bebff18bd53b63f9ec14bcd7580e"
+          test "$(git rev-parse HEAD)" = "0c9dd2c2ad46933793b0515ef622788bb286b8be"
           git --no-optional-locks diff --exit-code --stat
           git --no-optional-locks diff --cached --exit-code --stat
           git --no-optional-locks status --short

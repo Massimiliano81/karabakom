@@ -829,51 +829,6 @@ public class RegistryTest {
                 """.formatted(skill,description);
         String revision = origin.equals("MCP") ? format.version() : "7";
         UUID attempt = UUID.randomUUID();
-        if (!minimal && !assisted) {
-            var json = com.google.gson.JsonParser.parseString(document).getAsJsonObject();
-            boolean mcp = origin.equals("MCP");
-            var page = mcp ? com.google.gson.JsonParser.parseString(json.get("page0").getAsString())
-                    .getAsJsonObject() : json;
-            var entries = mcp ? page.getAsJsonObject("result").getAsJsonArray("tools") : page.getAsJsonArray("skills");
-            var extra = entries.get(0).getAsJsonObject().deepCopy();
-            extra.addProperty("name","PaintGarage");
-            extra.addProperty("description","Paint a garage.");
-            if (!mcp) extra.addProperty("id","PaintGarage");
-            entries.add(extra);
-            if (mcp) json.addProperty("page0",page.toString());
-            try (var service = RegistrationService.open(directory)) {
-                var provider = service.authenticate(issue(key,"external",
-                        "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
-                var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
-                var id = service.submitTechnical(provider,source,attempt,revision,"two",
-                        json.toString().getBytes(StandardCharsets.UTF_8),UUID.randomUUID()).receipt().registrationId();
-                if (!mcp) retrySupplement(service,provider,origin,id,skill,supplement);
-                assertEquals("OFFERING_RESULTS",registry.qualifyTechnical(provider,id,UUID.randomUUID()));
-                var children = service.offerings(provider,id,null,0,UUID.randomUUID()).items();
-                assertEquals(2,children.size());
-                assertEquals(1,children.stream().filter(c -> "TRIAGE".equals(c.outcome())).count());
-                var child = children.stream().filter(c -> c.reviewId()!=null).findFirst().orElseThrow().reviewId();
-                var ref = new java.util.concurrent.atomic.AtomicReference<Tdb2KnowledgeStore>();
-                service.attach((RegistrationService.ManagementFactory)(security,store,owners)->{
-                    ref.set((Tdb2KnowledgeStore)store);return registry;
-                });
-                var q = ref.get().qualification(child).orElseThrow();
-                var evidence = com.google.gson.JsonParser.parseString(q.evidence()).getAsJsonObject();
-                var triples = evidence.getAsJsonObject("publication").get("triples").getAsString();
-                assertFalse(triples.contains("PaintGarage"));
-                var reviewer = service.authenticate(issueHuman(key,"reviewer","independent-reviewer",
-                        "registry:read registry:approve"),UUID.randomUUID());
-                var decision = (RegistryJournal.Decision)registry.confirmNative(reviewer,child,q.id(),
-                        evidence.get("digest").getAsString(),UUID.randomUUID());
-                assertEquals("PUBLISHED",decision.state());
-                var iri = triples.lines().filter(line -> line.contains("capability/realizesCapability"))
-                        .map(line -> line.substring(1,line.indexOf('>'))).findFirst().orElseThrow();
-                assertTrue(registry.nativePublicationEligible(iri,ref.get().current().id()));
-                assertTrue(ref.get().latest(id).isEmpty());
-            }
-            return;
-        }
-
         if (assisted) {
             var alternative = document.replace(skill,"ArrangeTasks").replace("Orchestrate internal work","Arrange tasks")
                     .replace(description,"Schedule work.");
@@ -2283,6 +2238,41 @@ public class RegistryTest {
                 StandardCharsets.UTF_8) + quad("urn:fixture:native:spec1",
                 "<http://www.w3.org/2000/01/rdf-schema#comment>",
                 "\"Example literal <" + ROOT + "governance/GovernancePolicy>\"")).getBytes(StandardCharsets.UTF_8);
+        if (!assisted) {
+            var original = new String(bytes,StandardCharsets.UTF_8);
+            var neighbour = original.replace(prefix,prefix+"second-")
+                    .replace("OrchestrateInternalWork","PaintGarage")
+                    .replace("Coordinate a governed internal work sequence.","Paint a garage.");
+            var combined = (original+"\n"+neighbour).getBytes(StandardCharsets.UTF_8);
+            try (var service = RegistrationService.open(directory)) {
+                var provider = service.authenticate(issue(key,"native","registration:submit registration:read"),UUID.randomUUID());
+                var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+                var id = service.submit(provider,"1",composition,"two",combined,UUID.randomUUID()).receipt().registrationId();
+                assertEquals("OFFERING_RESULTS",registry.qualifyNative(provider,id,UUID.randomUUID()));
+                var children = service.offerings(provider,id,null,0,UUID.randomUUID()).items();
+                assertEquals(2,children.size());
+                assertEquals(1,children.stream().filter(c -> "TRIAGE".equals(c.outcome())).count());
+                var child = children.stream().filter(c -> c.reviewId()!=null).findFirst().orElseThrow().reviewId();
+                var ref = new java.util.concurrent.atomic.AtomicReference<Tdb2KnowledgeStore>();
+                service.attach((RegistrationService.ManagementFactory)(security,store,owners)->{
+                    ref.set((Tdb2KnowledgeStore)store);return registry;
+                });
+                var q = ref.get().qualification(child).orElseThrow();
+                var evidence = com.google.gson.JsonParser.parseString(q.evidence()).getAsJsonObject();
+                var triples = evidence.getAsJsonObject("publication").get("triples").getAsString();
+                assertFalse(triples.contains("second-"));
+                var reviewer = service.authenticate(issueHuman(key,"reviewer","independent-reviewer",
+                        "registry:read registry:approve"),UUID.randomUUID());
+                var decision = (RegistryJournal.Decision)registry.confirmNative(reviewer,child,q.id(),
+                        evidence.get("digest").getAsString(),UUID.randomUUID());
+                assertEquals("PUBLISHED",decision.state());
+                assertTrue(triples.contains(prefix+"asset1>"));
+                assertTrue(triples.contains(prefix+"iface1>"));
+                assertTrue(registry.nativePublicationEligible(prefix+"offer1",ref.get().current().id()));
+                assertTrue(ref.get().latest(id).isEmpty());
+            }
+            return;
+        }
         if (assisted) {
             for (boolean nativeOrigin : List.of(false,true)) {
                 UUID id;
