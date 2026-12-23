@@ -25,7 +25,7 @@ def compile_trial(folder):
     setup = once(setup, '"test"', '"qwen4"')
     setup = once(setup, 'defaults.addProperty("seconds",10);', 'defaults.addProperty("concurrency",1);')
     setup = 'private static void configure(AiProviders providers, String base, Runnable admin) {\n        String pin = null;\n' + setup + '    }'
-    luna = (TESTS / 'd34k5/Luna.java').read_text(encoding='utf8')
+    luna = (TESTS / 'ar10_9/Luna.java').read_text(encoding='utf8')
     (folder / 'Luna.java').write_text(once(luna, '// CONFIGURE', setup), encoding='utf8')
     trial = (TESTS / 'd34k5/Trial.java').read_text(encoding='utf8')
     trial = once(trial, 'proof.selected().iri().substring(English.NS.length());',
@@ -86,7 +86,7 @@ def run(folder, live):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument('--live', action='store_true')
     args = parser.parse_args()
     if args.live and (os.environ.get('CI') or Path('luna-panel.json').exists()):
