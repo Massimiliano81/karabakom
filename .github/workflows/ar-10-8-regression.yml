@@ -1,4 +1,4 @@
-name: AR.10.8 triage 3822728c
+name: AR.10.8 triage b4969561
 on:
   push:
     branches: [ar-10-8]
@@ -18,14 +18,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 3822728c9baaea724e215d53e39eea931c2dc6c5
+          ref: b4969561b7af6811f8934dda576573112ed900a1
           persist-credentials: false
       - name: Verify source and index
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "3822728c9baaea724e215d53e39eea931c2dc6c5"
-          test "$(git rev-parse HEAD^{tree})" = "d71d2b77875640b1c962d77205c7e043460076de"
+          test "$(git rev-parse HEAD)" = "b4969561b7af6811f8934dda576573112ed900a1"
+          test "$(git rev-parse HEAD^{tree})" = "ba8871ff08164a8c01e9246f24decd7333a71d44"
           test -z "$(git --no-optional-locks status --porcelain)"
           git --no-optional-locks ls-files -s -z | sha256sum > "$RUNNER_TEMP/index.sha"
           cat "$RUNNER_TEMP/index.sha"
@@ -114,7 +114,7 @@ jobs:
         run: |
           set -euo pipefail
           git --no-optional-locks ls-files -s -z | sha256sum -c "$RUNNER_TEMP/index.sha"
-          test "$(git rev-parse HEAD)" = "3822728c9baaea724e215d53e39eea931c2dc6c5"
+          test "$(git rev-parse HEAD)" = "b4969561b7af6811f8934dda576573112ed900a1"
           git --no-optional-locks diff --exit-code --stat
           git --no-optional-locks diff --cached --exit-code --stat
           git --no-optional-locks status --short
