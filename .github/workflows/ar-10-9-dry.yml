@@ -1,0 +1,22 @@
+name: AR.10.9 isolated offline rehearsal
+on:
+  push:
+    branches: [ar-10-9-dry]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4088ec034aeabb328a35b79f331e30145eef0794
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+      - run: mvn -B -ntp -pl libraries/karabakom-server -am clean test -Dtest=AiProvidersTest -Dsurefire.failIfNoSpecifiedTests=false
+      - run: python3 -B tests/ar10_9/offline.py
+      - run: python3 -B tests/ar10_9/panel.py
