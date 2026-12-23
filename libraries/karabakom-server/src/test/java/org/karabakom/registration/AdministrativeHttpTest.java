@@ -97,6 +97,18 @@ public final class AdministrativeHttpTest {
                     ResourceServer.Operation.READ, Set.of("urn:test:asset"), UUID.randomUUID()));
             String adminSession = JsonParser.parseString(call(admin, "POST", "/api/v1/admin/login", secret, null).body())
                     .getAsJsonObject().get("session").getAsString();
+            admin.attach(org.karabakom.registry.SemanticRegistry.fromStorage(security,store,java.util.Map.of()));
+            String route = "/api/v1/admin/automatic-approvals";
+            assertEquals(401,call(admin,"GET",route,null,null).code);
+            var defaults = JsonParser.parseString(call(admin,"GET",route,null,adminSession).body()).getAsJsonObject();
+            assertFalse(defaults.get("automaticApprovals").getAsBoolean());
+            assertTrue(defaults.remove("independentManualReview").getAsBoolean());
+            defaults.addProperty("automaticApprovals","true");
+            assertEquals(400,callJson(admin,"POST",route,defaults.toString(),adminSession).code);
+            defaults.addProperty("automaticApprovals",true);
+            assertEquals(401,callJson(admin,"POST",route,defaults.toString(),null).code);
+            assertEquals(200,callJson(admin,"POST",route,defaults.toString(),adminSession).code);
+            assertEquals(409,callJson(admin,"POST",route,defaults.toString(),adminSession).code);
             assertEquals(200, callJson(admin, "PATCH", "/api/v1/admin/users/" + userId,
                     "{\"version\":0,\"roles\":[\"REGISTRY_OPERATOR\"],\"registryResources\":[\"urn:test:asset\"]}", adminSession).code);
             security.govern(caller, ResourceServer.Operation.READ, Set.of("urn:test:asset"), UUID.randomUUID());
@@ -106,6 +118,7 @@ public final class AdministrativeHttpTest {
                     ResourceServer.Operation.READ, Set.of("urn:test:asset"), UUID.randomUUID()));
         }
         try (var reopened = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.open(installation)) {
+            assertTrue(reopened.approvalPolicy().automaticApprovals());
             assertEquals(0, reopened.migrateHumanGrants(ProviderPolicy.require(directory.resolve("karabakom.yaml"))));
             assertEquals("PENDING", reopened.humanUser("https://issuer.example", "person-one").orElseThrow().state());
             var security = ResourceServer.open(directory.resolve("karabakom.yaml"));

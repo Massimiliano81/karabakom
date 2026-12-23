@@ -123,11 +123,38 @@ public interface RegistryJournal {
     void validateCompiled(UUID registration, UUID expectedHead, Model assertions,
             Map<String,Model> definitions, Runnable authorize);
 
-    /** Independent human decision on the complete exact association and its canonical packet. */
+    /** Prospective routing policy. Its revision is independent of semantic dependencies. */
+    record ApprovalPolicy(UUID revision, boolean automaticApprovals, boolean independentManualReview) {}
+    record ApprovalRoute(UUID revision, boolean automatic) {}
+    record ApprovalTask(UUID registration, UUID qualification, UUID revision) {}
+    record ApprovalAudit(String mode, UUID revision, UUID correlation, String reason,
+            List<String> resources, Intent intent) {
+        public ApprovalAudit { resources = List.copyOf(resources); }
+    }
+
+    ApprovalPolicy approvalPolicy();
+    ApprovalPolicy configureApprovals(UUID expected, boolean enabled, UUID correlation, Runnable authorize);
+    List<ApprovalTask> automaticTasks(int limit);
+    void deferToHuman(ApprovalTask task);
+
+    Confirmation confirmDecision(UUID registration, UUID qualification, String associationDigest,
+            String packetDigest, String composition, String policy, UUID expectedHead,
+            String reviewerIssuer, String reviewerClient, String reviewerSubject,
+            UUID predecessorRegistration, UUID predecessorPublication, ApprovalAudit audit,
+            Model assertions, Map<String,Model> definitions, Runnable authorize);
+
     record Confirmation(UUID id, UUID registration, UUID qualification, String associationDigest,
             String packetDigest, String composition, String policy, String publicationDigest, UUID base,
             String reviewerIssuer, String reviewerClient, String reviewerSubject, String time,
-            UUID replacesRegistration, UUID replacesPublication) {
+            UUID replacesRegistration, UUID replacesPublication, ApprovalAudit audit) {
+        public Confirmation(UUID id, UUID registration, UUID qualification, String associationDigest,
+                String packetDigest, String composition, String policy, String publicationDigest, UUID base,
+                String reviewerIssuer, String reviewerClient, String reviewerSubject, String time,
+                UUID replacesRegistration, UUID replacesPublication) {
+            this(id,registration,qualification,associationDigest,packetDigest,composition,policy,
+                    publicationDigest,base,reviewerIssuer,reviewerClient,reviewerSubject,time,
+                    replacesRegistration,replacesPublication,null);
+        }
         public Confirmation(UUID id, UUID registration, UUID qualification, String associationDigest,
                 String packetDigest, String composition, String policy, String publicationDigest, UUID base,
                 String reviewerIssuer, String reviewerClient, String reviewerSubject, String time) {

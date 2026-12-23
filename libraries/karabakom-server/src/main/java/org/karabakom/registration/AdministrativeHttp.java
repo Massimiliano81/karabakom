@@ -86,7 +86,12 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
         }
     }
 
-    void attach(org.karabakom.registry.SemanticRegistry registry) { if (ai != null) ai.attach(registry); }
+    private org.karabakom.registry.SemanticRegistry registry;
+
+    void attach(org.karabakom.registry.SemanticRegistry registry) {
+        this.registry = registry;
+        if (ai != null) ai.attach(registry);
+    }
 
     @Override public void close() throws IOException {
         synchronized (this) { sessions.clear(); Arrays.fill(sessionKey, (byte) 0); }
@@ -120,6 +125,37 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
             if (users != null && (route.equals("/api/v1/admin/users")
                     || route.startsWith("/api/v1/admin/users/") || route.equals("/api/v1/admin/roles"))) {
                 users.handle(exchange); return;
+            }
+            if (registry != null && route.equals("/api/v1/admin/automatic-approvals")
+                    && (method.equals("GET") || method.equals("POST"))) {
+                try {
+                    var policy = registry.approvalPolicy();
+                    if (method.equals("POST")) {
+                        var input = jsonBody(exchange);
+                        if (!input.keySet().equals(Set.of("revision","automaticApprovals"))
+                                || !input.get("automaticApprovals").isJsonPrimitive()
+                                || !input.getAsJsonPrimitive("automaticApprovals").isBoolean()
+                                || !input.get("revision").isJsonPrimitive()
+                                || !input.getAsJsonPrimitive("revision").isString())
+                            throw new IllegalArgumentException();
+                        var expected = java.util.UUID.fromString(input.get("revision").getAsString());
+                        policy = registry.configureApprovals(expected,input.get("automaticApprovals").getAsBoolean(),
+                                java.util.UUID.randomUUID(),() -> {
+                                    if (!validApplicationSession(token)) throw new SecurityException();
+                                });
+                        audit("APPROVAL_POLICY_SAVED");
+                    }
+                    reply(exchange,200,new com.google.gson.Gson().toJson(policy));
+                } catch (java.util.ConcurrentModificationException stale) {
+                    reply(exchange,409,"Configuration changed");
+                } catch (SecurityException denied) {
+                    reply(exchange,403,"Forbidden");
+                } catch (IllegalArgumentException invalid) {
+                    reply(exchange,400,"Invalid request");
+                } catch (RuntimeException unavailable) {
+                    reply(exchange,503,"Configuration operation unavailable");
+                }
+                return;
             }
             if (route.equals("/api/v1/admin/status") && method.equals("GET")) {
                 reply(exchange, 200, new com.google.gson.Gson().toJson(Map.of(

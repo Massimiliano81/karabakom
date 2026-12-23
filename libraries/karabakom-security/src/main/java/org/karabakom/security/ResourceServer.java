@@ -394,6 +394,7 @@ public final class ResourceServer {
 
     private Principal validateClaims(Map<String, Object> claims, Instant now, String machineAudience) {
         if (!policy.issuer().equals(claims.get("iss"))) throw new SecurityException("INVALID_ISSUER");
+        if ("application-approver".equals(claims.get("client_id"))) throw new SecurityException("RESOURCE_DENIED");
         var aud = claims.get("aud");
         if (machineAudience != null) {
             if (!(machineAudience.equals(aud) || List.of(machineAudience).equals(aud)))
@@ -558,6 +559,17 @@ public final class ResourceServer {
         if (!issuer.equals(otherIssuer)) return false;
         if (subject.equals(otherSubject)) return true;
         return !(policy.humanClient(client) && policy.humanClient(otherClient)) && client.equals(otherClient);
+    }
+
+    /** Internal only. No provider, interactive or publishing authority is inherited. */
+    public Principal applicationApprover() {
+        var client = "application-approver";
+        var grant = policy.operators().get(client);
+        var required = Set.of(Operation.READ.permission, Operation.APPROVE.permission);
+        if (grant == null || !grant.permissions().equals(required) || policy.humanClient(client)
+                || policy.providers().containsKey(client)) throw new SecurityException("RESOURCE_DENIED");
+        return new Principal("system-automatic-approval",client,null,null,clock.instant().plusSeconds(30),
+                required,false,false);
     }
 
     /** Issue a short-lived internal publisher identity only from an explicit local operator grant.
@@ -945,6 +957,8 @@ public final class ResourceServer {
     public void requireImportOperator(String issuer, String client, String subject, Operation operation,
             Set<String> resources, Map<String,String> generatedSources, String owner,
             Set<String> ownerClients, Set<String> ownerSubjects) {
+        if ("application-approver".equals(client)
+                && !applicationApprover().subject().equals(subject)) throw new SecurityException("RESOURCE_DENIED");
         var operator = retainedOperator(issuer,client,subject,operation.permission);
         var provider = policy.providers().get(client);
         boolean administrator = administratorIdentity(issuer,client,subject);

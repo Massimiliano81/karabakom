@@ -289,7 +289,11 @@ public class RegistryTest {
 
     @Test void independentOfferingPublication() throws Exception { offeringSet(true); }
 
-    private void offeringSet(boolean publish) throws Exception {
+    @Test void automaticOfferingApproval() throws Exception { offeringSet(false,true); }
+
+    private void offeringSet(boolean publish) throws Exception { offeringSet(publish,false); }
+
+    private void offeringSet(boolean publish, boolean automatic) throws Exception {
         var source = new ContractSource(UUID.randomUUID(), "local-offerings",
                 new IntegrationAdapter.Format("openapi", "application/json", "3.1.1"),
                 new IntegrationAdapter.Identity("openapi", "1"));
@@ -316,6 +320,9 @@ public class RegistryTest {
                 .replace("resources: ['urn:fixture:native:asset','urn:fixture:native:asset:v1']",
                 "resources: ['urn:fixture:openapi:source','" + grant + "','urn:karabakom:catalog:standard-read']")
                 .replace("      operators:\n","      operators:\n        application-publisher: {permissions: ['registry:publish'], resources: ['urn:fixture:openapi:source']}\n");
+        if (automatic) config = config.replace("      operators:\n","      operators:\n"
+                + "        application-approver: {permissions: ['registry:read','registry:approve'], resources: ["
+                + "'urn:fixture:openapi:source','" + grant + "','urn:karabakom:catalog:standard-read']}\n");
         Files.writeString(directory.resolve("keys.json"), new JWKSet(testKey.toPublicJWK()).toString());
         Files.writeString(directory.resolve("karabakom.yaml"), config);
         var installation = new Installation(directory);
@@ -353,7 +360,7 @@ public class RegistryTest {
             paths.add("/fixture" + i, path);
         }
         var active = new HashMap<String,UUID>();
-        for (int pass = 1; pass <= (publish ? 2 : 3); pass++) {
+        for (int pass = 1; pass <= (publish || automatic ? 2 : 3); pass++) {
             if (publish && pass == 2) paths.getAsJsonObject("/fixture37").getAsJsonObject("get")
                     .addProperty("description","Coordinate a governed internal work sequence. Updated.");
             if (!publish && pass == 2) for (int i : List.of(3,37,99)) {
@@ -365,8 +372,10 @@ public class RegistryTest {
             if (pass == 3) paths.getAsJsonObject("/fixture45").getAsJsonObject("get")
                     .addProperty("unsupportedExample", true);
             String version = Integer.toString(pass);
+            var submitted = paths.deepCopy();
+            if (automatic) for (int i = pass == 1 ? 2 : 7; i < 100; i++) submitted.remove("/fixture" + i);
             var bytes = ("{\"openapi\":\"3.1.1\",\"info\":{\"title\":\"Synthetic\",\"version\":\"" + version
-                    + "\"},\"servers\":[{\"url\":\"https://provider.example\"}],\"paths\":" + paths + "}")
+                    + "\"},\"servers\":[{\"url\":\"https://provider.example\"}],\"paths\":" + submitted + "}")
                     .getBytes(StandardCharsets.UTF_8);
             try (var service = RegistrationService.open(directory)) {
                 var correlation = UUID.randomUUID();
@@ -402,6 +411,57 @@ public class RegistryTest {
                     page = page.nextOffset() == null ? null : service.offerings(provider, receipt,
                             page.generation(), page.nextOffset(), correlation);
                 } while (page != null);
+                if (automatic) {
+                    var ref = new java.util.concurrent.atomic.AtomicReference<RegistryJournal>();
+                    service.attach((RegistrationService.ManagementFactory)(security,store,owners) -> {
+                        ref.set((RegistryJournal)store);
+                        return registry;
+                    });
+                    var journal = ref.get();
+                    var policy = registry.approvalPolicy();
+                    assertTrue(policy.independentManualReview());
+                    assertFalse(SemanticRegistry.automaticEvidence(false,true,true));
+                    assertFalse(SemanticRegistry.automaticEvidence(true,false,true));
+                    if (pass == 1) {
+                        assertFalse(policy.automaticApprovals());
+                        assertThrows(SecurityException.class, () -> registry.configureApprovals(policy.revision(),
+                                true,correlation,() -> { throw new SecurityException(); }));
+                        assertEquals(policy,registry.approvalPolicy());
+                        registry.configureApprovals(policy.revision(),true,correlation,() -> {});
+                        assertThrows(java.util.ConcurrentModificationException.class, () ->
+                                registry.configureApprovals(policy.revision(),false,correlation,() -> {}));
+                        assertEquals(0,registry.processApprovals(8));
+                    } else {
+                        assertTrue(policy.automaticApprovals());
+                        assertEquals(6,ready);
+                        assertEquals(1,triage);
+                        assertEquals(4,journal.automaticTasks(8).size());
+                        assertEquals(2,registry.processApprovals(2));
+                        int approved = 0;
+                        for (var item : reviews) {
+                            var id = item.reviewId();
+                            var decision = journal.confirmation(id);
+                            if (decision.isEmpty()) continue;
+                            approved++;
+                            var confirmation = decision.get();
+                            assertEquals("application-approver",confirmation.reviewerClient());
+                            assertEquals("AUTOMATIC",confirmation.audit().mode());
+                            assertEquals(policy.revision(),confirmation.audit().revision());
+                            assertNotNull(confirmation.audit().correlation());
+                            assertTrue(confirmation.audit().resources().contains("urn:fixture:openapi:source"));
+                            assertEquals("PUBLISHED",journal.latest(id).orElseThrow().state());
+                            active.put(item.offeringId(),id);
+                        }
+                        assertEquals(2,approved);
+                        var off = registry.configureApprovals(policy.revision(),false,correlation,() -> {});
+                        assertEquals(0,registry.processApprovals(8));
+                        registry.configureApprovals(off.revision(),true,correlation,() -> {});
+                        assertEquals(0,registry.processApprovals(8));
+                        for (var id : active.values())
+                            assertTrue(journal.activePredecessor(id,journal.latest(id).orElseThrow().id()));
+                    }
+                    continue;
+                }
                 if (publish) {
                     assertEquals(100,ready);
                     assertEquals(pass == 1 ? 0 : 99,hits);

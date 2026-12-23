@@ -2536,7 +2536,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         finally { assertions.close(); }
         scope.addAll(generated.keySet());
         return action -> {
-            if (!caller.human()) throw new SecurityException("RESOURCE_DENIED");
+            if (!caller.human() && !"application-approver".equals(caller.client()))
+                throw new SecurityException("RESOURCE_DENIED");
             security.govern(caller, Operation.READ, scope, generated, correlation);
             if (action != Operation.READ) {
                 if (caller.administrator()) throw new SecurityException("RESOURCE_DENIED");
@@ -2582,20 +2583,72 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             UUID qualificationRevision, String associationDigest, UUID predecessorRegistration,
             UUID predecessorPublication, UUID correlation) {
         return confirm(reviewer,registration,qualificationRevision,associationDigest,
-                predecessorRegistration,predecessorPublication,null,correlation);
+                predecessorRegistration,predecessorPublication,null,correlation,null);
     }
 
     @Override public synchronized Object confirmAssisted(ResourceServer.Principal reviewer, UUID registration,
             UUID qualificationRevision, String associationDigest, UUID predecessorRegistration,
             UUID predecessorPublication, UUID inspection, UUID correlation) {
         return confirm(reviewer,registration,qualificationRevision,associationDigest,
-                predecessorRegistration,predecessorPublication,Objects.requireNonNull(inspection),correlation);
+                predecessorRegistration,predecessorPublication,Objects.requireNonNull(inspection),correlation,null);
+    }
+
+    public RegistryJournal.ApprovalPolicy approvalPolicy() { return journal.approvalPolicy(); }
+
+    public RegistryJournal.ApprovalPolicy configureApprovals(UUID expected, boolean enabled,
+            UUID correlation, Runnable checkAdministrator) {
+        return journal.configureApprovals(expected,enabled,correlation,checkAdministrator);
+    }
+
+    // Require a one-to-one match with the positive English-3 decisions. A correction
+    // cannot supply a missing decision or substitute a different target.
+    private static boolean deterministicTargets(QualificationEvidence evidence) {
+        var remaining = new ArrayList<>(evidence.identity().targets());
+        if (remaining.isEmpty()) return false;
+        for (var assessment : evidence.assessments().values()) {
+            for (var decision : assessment.decisions()) {
+                if (decision.outcome() != org.karabakom.engine.matching.DeterministicMatching.Outcome.STRONG_EVIDENCE
+                        || decision.proposals().size() != 1 || !decision.rejected().isEmpty()) return false;
+                var candidate = decision.proposals().getFirst();
+                if (!remaining.remove(new AssociationTarget(decision.selector().category().name(),
+                        decision.selector().path(),candidate.concept(),candidate.edition()))) return false;
+            }
+        }
+        return remaining.isEmpty();
+    }
+
+    static boolean automaticEvidence(boolean assisted, boolean manual, boolean complete) {
+        return complete && !assisted && !manual;
+    }
+
+    public int processApprovals(int limit) {
+        int published = 0;
+        for (var task : journal.automaticTasks(limit)) {
+            try {
+                var id = task.registration();
+                var q = journal.qualification(id).orElseThrow();
+                if (!q.id().equals(task.qualification())) continue;
+                var evidence = new com.google.gson.Gson().fromJson(q.evidence(),QualificationEvidence.class);
+                var prior = journal.intent(id).filter(i -> "REPLACE".equals(i.effect())).orElse(null);
+                confirm(security.applicationApprover(),id,q.id(),evidence.digest(),
+                        prior == null ? null : prior.predecessorRegistration(),
+                        prior == null ? null : prior.predecessorPublication(),null,UUID.randomUUID(),task.revision());
+                published++;
+            } catch (RuntimeException unavailable) {
+                // A missing grant, stale proposal or absent intent must not block other offerings.
+                // A committed confirmation has already left the queue and is recoverable separately.
+                journal.deferToHuman(task);
+            }
+        }
+        return published;
     }
 
     private Object confirm(ResourceServer.Principal reviewer, UUID registration,
             UUID qualificationRevision, String associationDigest, UUID predecessorRegistration,
-            UUID predecessorPublication, UUID token, UUID correlation) {
-        if (!reviewer.human() || reviewer.administrator()) throw new SecurityException("HUMAN_CONFIRMATION_REQUIRED");
+            UUID predecessorPublication, UUID token, UUID correlation, UUID automaticRevision) {
+        boolean automatic = automaticRevision != null;
+        if (automatic ? !"application-approver".equals(reviewer.client())
+                : !reviewer.human() || reviewer.administrator()) throw new SecurityException("HUMAN_CONFIRMATION_REQUIRED");
         var admitted = inbox.envelope(registration).orElseThrow();
         var affected = registrationResources(admitted);
         requireReviewer(reviewer.issuer(), reviewer.client(), reviewer.subject(), admitted,
@@ -2620,6 +2673,9 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 try {
                     UUID evaluationHead = store.current().id();
                     var qualified = currentQualification(q, admitted, affected, evaluationHead, correlation);
+                    if (automatic && !automaticEvidence(assisted(qualified) || qualified.identity().authorityPin() != null,
+                            !deterministicTargets(qualified),qualified.publication() != null))
+                        throw new IllegalStateException("INDEPENDENT_REVIEW_REQUIRED");
                     if (assisted(qualified) != (token != null))
                         throw new IllegalStateException("ASSISTED_REVIEW_REQUIRED");
                     if (token != null) advanceInspection(token,inspection(reviewer,registration,
@@ -2645,14 +2701,18 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                                     reviewer.subject(), predecessorEnvelope, predecessorAffected, List.of(),
                                     correlation, reviewer);
                         };
-                        var confirmed = predecessorRegistration == null
-                                ? journal.confirmNative(registration, q.id(), qualified.digest(), admitted.digest(),
-                                        admitted.composition(), q.policy(), evaluationHead, reviewer.issuer(), reviewer.client(),
-                                        reviewer.subject(), publication.assertions(), publication.definitions(), authorize)
-                                : journal.confirmReplacing(registration, q.id(), qualified.digest(), admitted.digest(),
-                                        admitted.composition(), q.policy(), evaluationHead, reviewer.issuer(), reviewer.client(),
-                                        reviewer.subject(), predecessorRegistration, predecessorPublication,
-                                        publication.assertions(), publication.definitions(), authorize);
+                        var resources = new TreeSet<>(affected);
+                        resources.addAll(generated.keySet());
+                        resources.addAll(reviewerScope(qualified));
+                        resources.addAll(predecessorAffected);
+                        var audit = new RegistryJournal.ApprovalAudit(automatic ? "AUTOMATIC" : "HUMAN",
+                                automatic ? automaticRevision : journal.approvalPolicy().revision(),correlation,
+                                automatic ? "DETERMINISTIC_COMPLETE" : "INDEPENDENT_CONFIRMATION",
+                                List.copyOf(resources),journal.intent(registration).orElse(null));
+                        var confirmed = journal.confirmDecision(registration,q.id(),qualified.digest(),admitted.digest(),
+                                admitted.composition(),q.policy(),evaluationHead,reviewer.issuer(),reviewer.client(),
+                                reviewer.subject(),predecessorRegistration,predecessorPublication,audit,
+                                publication.assertions(),publication.definitions(),authorize);
                         return publishNative(admitted, q, qualified, confirmed, affected, correlation);
                     }
                 } catch (IllegalStateException raced) {
@@ -2665,7 +2725,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     private void requireReviewer(String issuer, String client, String subject,
             RegistrationInbox.Envelope admitted, Set<String> affected, List<String> scope, UUID correlation,
             ResourceServer.Principal active) {
-        if (active != null && !active.human()) throw new SecurityException("HUMAN_CONFIRMATION_REQUIRED");
+        if (active != null && !active.human() && !"application-approver".equals(active.client()))
+            throw new SecurityException("HUMAN_CONFIRMATION_REQUIRED");
         var jurisdiction = new HashSet<>(affected);
         jurisdiction.addAll(scope);
         security.requireImportOperator(issuer, client, subject, Operation.APPROVE,

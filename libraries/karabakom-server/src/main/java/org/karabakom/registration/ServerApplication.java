@@ -202,6 +202,19 @@ public final class ServerApplication {
                     .start(() -> backfillJournalEffects(store));
             var active = server;
             var activeWorkers = workers;
+            var approvals = management instanceof SemanticRegistry registry
+                    ? Thread.ofVirtual().name("karabakom-approvals").start(() -> {
+                        while (!Thread.currentThread().isInterrupted()) {
+                            try {
+                                Thread.sleep(2000);
+                                registry.processApprovals(8);
+                            } catch (InterruptedException stopped) {
+                                return;
+                            } catch (RuntimeException unavailable) {
+                                LoggerFactory.getLogger(ServerApplication.class).warn("Approval worker unavailable");
+                            }
+                        }
+                    }) : null;
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {
                 var sequenceEnded = new java.util.concurrent.atomic.AtomicBoolean();
                 CompletableFuture.delayedExecutor(120, TimeUnit.SECONDS).execute(() -> {
@@ -211,6 +224,11 @@ public final class ServerApplication {
                 try {
                 primary.beginShutdown();
                 if (backfill != null) backfill.interrupt();
+                if (approvals != null) {
+                    approvals.interrupt();
+                    try { approvals.join(); }
+                    catch (InterruptedException stopped) { Thread.currentThread().interrupt(); return; }
+                }
                 try { active.removeContext("/"); }
                 catch (RuntimeException failure) { LoggerFactory.getLogger(ServerApplication.class).error("REST admission close failed", failure); }
                 boolean companionStopped = true;

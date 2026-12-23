@@ -1815,11 +1815,85 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         }
     }
 
+    private ApprovalPolicy currentApprovals() {
+        var entry = inbox().getResource(INBOX + ":approvalPolicy").getProperty(field("revision"));
+        return entry == null ? new ApprovalPolicy(new UUID(0,0),false,true)
+                : JSON.fromJson(value(entry.getResource(),"record"),ApprovalPolicy.class);
+    }
+
+    @Override public ApprovalPolicy approvalPolicy() {
+        return transaction(false,this::currentApprovals);
+    }
+
+    @Override public ApprovalPolicy configureApprovals(UUID expected, boolean enabled, UUID correlation, Runnable authorize) {
+        return transaction(true, () -> {
+            var before = currentApprovals();
+            if (!before.revision().equals(expected)) throw new ConcurrentModificationException();
+            if (before.automaticApprovals() == enabled) { authorize.run(); return before; }
+            var next = new ApprovalPolicy(UUID.randomUUID(),enabled,true);
+            var entry = inbox().getResource(INBOX + ":approvalPolicy:" + next.revision());
+            entry.addProperty(field("record"),JSON.toJson(next))
+                    .addProperty(field("previous"),expected.toString())
+                    .addProperty(field("actor"),"local-administrator")
+                    .addProperty(field("correlation"),correlation.toString())
+                    .addProperty(field("time"),Instant.now().toString());
+            inbox().getResource(INBOX + ":approvalPolicy").removeAll(field("revision")).addProperty(field("revision"),entry);
+            authorize.run();
+            return next;
+        });
+    }
+
+    @Override public List<ApprovalTask> automaticTasks(int limit) {
+        if (limit < 1 || limit > 100) throw new IllegalArgumentException();
+        return transaction(false, () -> {
+            var policy = currentApprovals();
+            var tasks = new ArrayList<ApprovalTask>();
+            if (policy.automaticApprovals()) {
+                var entries = inbox().listResourcesWithProperty(field("automaticQueue"),policy.revision().toString());
+                try {
+                    while (entries.hasNext() && tasks.size() < limit) {
+                        var row = entries.next().getRequiredProperty(field("qualification")).getResource();
+                        tasks.add(JSON.fromJson(value(row,"approvalTask"),ApprovalTask.class));
+                    }
+                } finally { entries.close(); }
+            }
+            return List.copyOf(tasks);
+        });
+    }
+
+    @Override public void deferToHuman(ApprovalTask task) {
+        transaction(true, () -> {
+            var flow = workflow(task.registration());
+            var row = flow.getRequiredProperty(field("qualification")).getResource();
+            if (flow.hasProperty(field("automaticQueue"),task.revision().toString())
+                    && task.equals(JSON.fromJson(value(row,"approvalTask"),ApprovalTask.class))) {
+                flow.removeAll(field("automaticQueue"));
+                row.addProperty(field("fallback"),"INDEPENDENT_REVIEW");
+            }
+            return null;
+        });
+    }
+
     private void retainQualification(Qualification result, String storedEvidence) {
+        retainQualification(result,storedEvidence,null);
+    }
+
+    private void retainQualification(Qualification result, String storedEvidence, ApprovalRoute inherited) {
         var row = inbox().getResource(INBOX + ":qualification:" + result.id());
         row.addProperty(field("record"), JSON.toJson(new Qualification(result.id(),result.registration(),
                 result.packetDigest(),result.base(),result.policy(),result.state(),storedEvidence,result.time())));
-        workflow(result.registration()).removeAll(field("qualification")).addProperty(field("qualification"), row);
+        var flow = workflow(result.registration());
+        flow.removeAll(field("automaticQueue"));
+        if ("PENDING_CONFIRMATION".equals(result.state())) {
+            var policy = currentApprovals();
+            var route = inherited != null ? inherited : new ApprovalRoute(policy.revision(),policy.automaticApprovals());
+            row.addProperty(field("approvalRoute"),JSON.toJson(route));
+            if (route.automatic() && route.revision().equals(policy.revision()) && policy.automaticApprovals()) {
+                flow.addProperty(field("automaticQueue"),route.revision().toString());
+                row.addProperty(field("approvalTask"),JSON.toJson(new ApprovalTask(result.registration(),result.id(),route.revision())));
+            }
+        }
+        flow.removeAll(field("qualification")).addProperty(field("qualification"), row);
     }
 
     @Override public void validateCompiled(UUID registration, UUID expectedHead, Model assertions,
@@ -4980,6 +5054,16 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             String reviewerIssuer, String reviewerClient, String reviewerSubject,
             UUID predecessorRegistration, UUID predecessorPublication,
             Model assertions, Map<String,Model> definitions, Runnable authorize) {
+        return confirmDecision(registration,qualification,associationDigest,packetDigest,composition,policy,
+                expectedHead,reviewerIssuer,reviewerClient,reviewerSubject,predecessorRegistration,
+                predecessorPublication,null,assertions,definitions,authorize);
+    }
+
+    @Override public Confirmation confirmDecision(UUID registration, UUID qualification, String associationDigest,
+            String packetDigest, String composition, String policy, UUID expectedHead,
+            String reviewerIssuer, String reviewerClient, String reviewerSubject,
+            UUID predecessorRegistration, UUID predecessorPublication, ApprovalAudit audit,
+            Model assertions, Map<String,Model> definitions, Runnable authorize) {
         if (!associationDigest.matches("[0-9a-f]{64}")) throw new IllegalArgumentException("INVALID_ASSOCIATION");
         if ((predecessorRegistration == null) != (predecessorPublication == null))
             throw new IllegalArgumentException("INVALID_SUPERSESSION_INTENT");
@@ -5008,6 +5092,10 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 throw new IllegalStateException("QUALIFICATION_STALE");
             if (previous.isPresent() && previous.get().qualification().equals(qualification)
                     && previous.get().associationDigest().equals(associationDigest)) {
+                if (!previous.get().reviewerIssuer().equals(reviewerIssuer)
+                        || !previous.get().reviewerClient().equals(reviewerClient)
+                        || !previous.get().reviewerSubject().equals(reviewerSubject))
+                    throw new IllegalStateException("CONFIRMATION_CONFLICT");
                 if (!Objects.equals(previous.get().replacesRegistration(), predecessorRegistration)
                         || !Objects.equals(previous.get().replacesPublication(), predecessorPublication))
                     throw new IllegalStateException("CONFIRMATION_CONFLICT");
@@ -5048,10 +5136,20 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             var pins = requiredPins(snapshot, assertions);
             validateCandidate(assertions, union(snapshot.active(), pins));
             readTechnical(registration).ifPresent(entry -> sealSupplements(entry.registration(), q));
+            var live = currentApprovals();
+            if (audit != null && (!live.revision().equals(audit.revision())
+                    || !Objects.equals(declaration.orElse(null),audit.intent())))
+                throw new IllegalStateException("APPROVAL_POLICY_CHANGED");
+            boolean automatic = audit != null && "AUTOMATIC".equals(audit.mode());
+            if (automatic != "application-approver".equals(reviewerClient)
+                    || automatic && (!live.automaticApprovals()
+                    || !workflow(registration).hasProperty(field("automaticQueue"),live.revision().toString())))
+                throw new IllegalStateException("APPROVAL_POLICY_CHANGED");
+            workflow(registration).removeAll(field("automaticQueue"));
             var result = new Confirmation(UUID.randomUUID(), registration, qualification, associationDigest,
                     packetDigest, composition, policy, effectDigest(inputs), expectedHead,
                     reviewerIssuer, reviewerClient, reviewerSubject, Instant.now().toString(),
-                    predecessorRegistration, predecessorPublication);
+                    predecessorRegistration, predecessorPublication,audit);
             var row = inbox().getResource(INBOX + ":confirmation:" + result.id());
             row.addProperty(field("record"), JSON.toJson(result));
             workflow(registration).removeAll(field("confirmation")).addProperty(field("confirmation"), row);
@@ -5803,7 +5901,11 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             qualificationInTransaction(id).filter(q -> q.state().equals("PENDING_CONFIRMATION")).ifPresent(q -> {
                 var pinned = new Qualification(UUID.randomUUID(),id,q.packetDigest(),q.base(),q.policy(),
                         q.state(),q.evidence(),Instant.now().toString());
-                retainQualification(pinned, QualificationEvidenceCodec.encode(q.evidence()));
+                var route = workflow(id).getRequiredProperty(field("qualification")).getResource()
+                        .getProperty(field("approvalRoute"));
+                retainQualification(pinned, QualificationEvidenceCodec.encode(q.evidence()),
+                        route == null ? new ApprovalRoute(new UUID(0,0),false)
+                                : JSON.fromJson(route.getString(),ApprovalRoute.class));
             });
             workflow(id).addProperty(field("publicationIntent"), JSON.toJson(intent));
             authorize.run();
@@ -5858,6 +5960,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             if (previouslyRejected(q,new ProviderReadBudget())) throw new IllegalStateException("TERMINAL_REGISTRATION");
             if (needsIntent(id,new ProviderReadBudget())) throw new IllegalStateException("PUBLICATION_INTENT_REQUIRED");
             readTechnical(id).ifPresent(entry -> sealSupplements(entry.registration(), q));
+            workflow(id).removeAll(field("automaticQueue"));
             var result = append(id, "REJECTED", base, null, digest, actor, q.policy(), revision.toString(), () -> {});
             event(result.id()).addProperty(field("remediation"), reason);
             authorize.run();
