@@ -1,4 +1,4 @@
-name: AR.10.0.C Windows TLS check and reactor
+name: AR.10.0.C isolated local TLS name resolution
 on:
   push:
     branches: [ar-10-0-c]
@@ -51,10 +51,28 @@ jobs:
         run: |
           set -euo pipefail
           mvn -v
-          mvn -B -ntp clean verify -Dtest=SemanticEngineTest,AiTlsTest,SafeOidcDiscoveryTest,McpFoundationTest -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/targeted.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|Tests run: .* -- in ' "$RUNNER_TEMP/targeted.txt" | tail -65; exit 1; }
+          mvn -B -ntp clean verify -Dtest=SemanticEngineTest -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/targeted.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|Tests run: .* -- in ' "$RUNNER_TEMP/targeted.txt" | tail -65; exit 1; }
           grep -E 'Tests run: .* -- in |BUILD SUCCESS' "$RUNNER_TEMP/targeted.txt"
-      - if: matrix.suite == 'java'
-        name: Clean offline verification of all projects
+      - name: Provide deterministic JVM-only names for disposable local TLS endpoints
+        shell: pwsh
+        run: |
+          $file = Join-Path $env:RUNNER_TEMP 'test-hosts'
+          $rows = @('127.0.0.1 localhost','::1 localhost')
+          $index = 0
+          foreach ($address in (Get-NetIPAddress -AddressFamily IPv4)) {
+            if ($address.IPAddress -eq '127.0.0.1') { continue }
+            $index++
+            $rows += "$($address.IPAddress) runner-$index.invalid $([System.Net.Dns]::GetHostName())"
+          }
+          Set-Content -LiteralPath $file -Value $rows -Encoding ascii
+          "JAVA_TOOL_OPTIONS=-Djdk.net.hosts.file=$file" >> $env:GITHUB_ENV
+      - name: Check TLS assertions without external DNS
+        shell: bash
+        run: |
+          set -euo pipefail
+          mvn -o -B -ntp -pl libraries/karabakom-server -am test -Dtest=AiTlsTest,SafeOidcDiscoveryTest -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/tls.txt" 2>&1 || { grep -E '^\[ERROR\]|Tests run: .* -- in ' "$RUNNER_TEMP/tls.txt" | tail -35; exit 1; }
+          grep -E 'Tests run: .* -- in |BUILD SUCCESS' "$RUNNER_TEMP/tls.txt"
+      - name: Clean offline verification of all projects
         shell: bash
         run: |
           set -euo pipefail
