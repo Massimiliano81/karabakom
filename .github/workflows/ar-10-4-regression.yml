@@ -1,4 +1,4 @@
-name: AR.10.4 offering qualification 5485f97e
+name: AR.10.4 offering qualification 18484258
 on:
   push:
     branches: [ar-10-4]
@@ -17,14 +17,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5485f97e77c05e692483e3a4e7b3184e058b5ee5
+          ref: 1848425870055b6e4829ff36bfced5402c2c6267
           persist-credentials: false
       - name: Verify source and index
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "5485f97e77c05e692483e3a4e7b3184e058b5ee5"
-          test "$(git rev-parse HEAD^{tree})" = "937d1884574a0555a6e18f1d7d5884dec6f2dc88"
+          test "$(git rev-parse HEAD)" = "1848425870055b6e4829ff36bfced5402c2c6267"
+          test "$(git rev-parse HEAD^{tree})" = "ee96c299b47efcd8e2bf8daef557ec4bdbda8d3f"
           test -z "$(git --no-optional-locks status --porcelain)"
           git --no-optional-locks ls-files -s -z | sha256sum > "$RUNNER_TEMP/index.sha"
           cat "$RUNNER_TEMP/index.sha"
@@ -65,7 +65,7 @@ jobs:
         run: |
           set -euo pipefail
           git --no-optional-locks ls-files -s -z | sha256sum -c "$RUNNER_TEMP/index.sha"
-          test "$(git rev-parse HEAD)" = "5485f97e77c05e692483e3a4e7b3184e058b5ee5"
+          test "$(git rev-parse HEAD)" = "1848425870055b6e4829ff36bfced5402c2c6267"
           git --no-optional-locks diff --exit-code --stat
           git --no-optional-locks diff --cached --exit-code --stat
           git --no-optional-locks status --short

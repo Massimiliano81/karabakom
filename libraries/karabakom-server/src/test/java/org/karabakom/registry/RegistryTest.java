@@ -339,7 +339,7 @@ public class RegistryTest {
         var paths = new com.google.gson.JsonObject();
         for (int i = 0; i < 100; i++) {
             var operation = new com.google.gson.JsonObject();
-            operation.addProperty("operationId", "Orchestrate" + "-".repeat(1 + i/10) + "Internal" + "-".repeat(1 + i%10) + "Work");
+            operation.addProperty("operationId", "Orchestrate" + (i/10 < 5 ? "-" : "_").repeat(1 + (i/10)%5) + "Internal" + (i%10 < 5 ? "-" : "_").repeat(1 + i%5) + "Work");
             operation.addProperty("summary", "Orchestrate internal work");
             operation.addProperty("description", "Coordinate a governed internal work sequence.");
             operation.add("responses", com.google.gson.JsonParser.parseString("{\"204\":{\"description\":\"Done\"}}"));
@@ -368,6 +368,10 @@ public class RegistryTest {
                 var registry = (SemanticRegistry) service.attach(SemanticRegistry::new);
                 var state = registry.qualifyTechnical(provider, receipt, correlation);
                 System.out.println("PROBE pass=" + pass + " state=" + state);
+                var ref = new java.util.concurrent.atomic.AtomicReference<RegistryJournal>();
+                service.attach((RegistrationService.ManagementFactory)(security,store,owners)->{ref.set((RegistryJournal)store);return registry;});
+                var ev = com.google.gson.JsonParser.parseString(ref.get().qualification(receipt).orElseThrow().evidence()).getAsJsonObject();
+                System.out.println("PROBE diagnostic="+ev.get("diagnostic")+" target="+ev.get("target"));
                 var page = service.offerings(provider, receipt, null, 0, correlation);
                 if (pass == 1) {
                     first = receipt;
