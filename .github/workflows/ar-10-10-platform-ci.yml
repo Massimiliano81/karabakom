@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 206e827cdd111751781a5917718b7014cc0512c7
+          ref: 2bc3703dec7d3a8eab1452cf7fa55474d5153101
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -23,7 +23,7 @@ jobs:
           export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
           flutter pub get
           flutter gen-l10n
-          dart format lib/app/{approval_policy,offering_triage,application_shell,approvals,triage,provider_detail_models}.dart lib/auth/auth_service.dart test/offering_workflow_test.dart
+          ls "$RUNNER_TEMP/flutter/bin/cache/artifacts/material_fonts"
           git diff -U1 -- lib test > /tmp/changes
           python3 -c 'import json; [print("FORMAT10"+json.dumps(line)) for line in open("/tmp/changes").read().splitlines()]'
           flutter analyze --no-pub > /tmp/analysis.log 2>&1 || cat /tmp/analysis.log
@@ -36,7 +36,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 206e827cdd111751781a5917718b7014cc0512c7
+          ref: 2bc3703dec7d3a8eab1452cf7fa55474d5153101
           persist-credentials: false
       - working-directory: frontend
         shell: pwsh
