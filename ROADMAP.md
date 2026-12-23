@@ -2,11 +2,13 @@
 
 ## AR.10.9 — AI semantic qualification
 
-**AR.10.9.B offline checks passed.** [Wrong semantic proposals](docs/analysis/ar-10-9-ai-qualification.md#ar109b--wrong-semantic-proposals) remained private across four origins with automatic approvals enabled in the test installations. Next is AR.10.9.C, the private contextual-4 panel.
+**AR.10.9.C experiment accepted on 23 December 2026.** [Private Luna results](docs/analysis/ar-10-9-ai-qualification.md#ar109c--private-luna-panel) show 144/144 structurally valid replies and 7/108 correct complete positives at raw 0.95. [AR.10.9.D](docs/analysis/ar-10-9-ai-qualification.md#ar109d--optional-second-model) is optional and has not run. [K.10 recommendation](docs/analysis/ar-10-9-ai-qualification.md#k10-readiness-recommendation) is to keep production AI disabled pending further evidence and a maintainer decision.
+
+**AR.10.9.B offline checks passed.** [Wrong semantic proposals](docs/analysis/ar-10-9-ai-qualification.md#ar109b--wrong-semantic-proposals) remained private across four origins with automatic approvals enabled in the test installations.
 
 **AR.10.9.A implemented.** [Target-specific response validation](docs/analysis/ar-10-9-ai-qualification.md#ar109a--structured-responses) uses template `contextual-4`.
 
-**In progress.** [Offline qualification and limits](docs/analysis/ar-10-9-ai-qualification.md). Bound AI matches remain private without independent calibration. Production AI stays locked. K.10 is pending.
+**In progress.** [Qualification evidence and limits](docs/analysis/ar-10-9-ai-qualification.md). Bound AI matches remain private without independent calibration. Production AI stays locked. K.10 is pending.
 
 **AR.10.8 and the interactive design approved by the maintainer on 23 December 2026.** [AR.10.8 evidence](docs/analysis/ar-10-8-offering-triage.md) covers [Triage commands](docs/registration-api.md#offering-triage-commands), resubmission, enterprise synonym impact and versioned manual corrections. Preserve the accepted prototype as the functional and visual reference for AR.10.10. Authenticated Web and Desktop qualification remains separate.
 
@@ -24,7 +26,7 @@
 
 **AR.10.1 approved by the maintainer on 23 December 2026.** [ADR 0037](docs/adr/0037-offering-qualification-lifecycle.md) records the approved target architecture and D48.1–D48.29. [AR.10.0.C](docs/analysis/ar-10-0-baseline.md) passed ordinary regression with documented limits. The original AR.10.0.B NOT PASS remains historical. Keep the tag fixed. Carry forward immediate-body MCP refusal behavior and Windows TLS timing for release qualification.
 
-AR.10.9 includes authorization for isolated Luna testing with synthetic data on the private workstation. The earlier private trial produced rejected answers. [Repeat execution](docs/analysis/ar-10-9-ai-qualification.md#private-panel-execution) with the new schema is pending. No data deletion, production AI or release authority follows. Earlier R1–R3 and D34 entries retain their recorded scope. Use the approved offering design for planning. Existing runtime contracts remain in force until replaced and qualified.
+AR.10.9 includes authorization for isolated Luna testing with synthetic data on the private workstation. The earlier private trial produced rejected answers. [Repeat execution](docs/analysis/ar-10-9-ai-qualification.md#private-panel-execution) with the new schema completed under the same synthetic-only scope. No data deletion, production AI or release authority follows. Earlier R1–R3 and D34 entries retain their recorded scope. Use the approved offering design for planning. Existing runtime contracts remain in force until replaced and qualified.
 
 | Planned increment | Deliverable and exit criterion |
 | --- | --- |

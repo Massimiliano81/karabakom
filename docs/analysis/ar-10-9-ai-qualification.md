@@ -1,10 +1,60 @@
 # AR.10.9 — AI semantic qualification
 
-23 December 2026 · **Partial offline evidence. K.10 remains open. Production AI stays disabled.**
+23 December 2026 · **Private experiment complete. K.10 remains open. Production AI stays disabled.**
 
 [Roadmap](../../ROADMAP.md) · [Offering lifecycle](../adr/0037-offering-qualification-lifecycle.md) · [Provider settings](../administrative-ai-providers-api.md) · [Registration](../registration-api.md)
 
 The maintainer accepted AR.10.8 and the interactive design. Use that design for AR.10.10. Integrated Web and Desktop review is outstanding. Baseline [fc7a841a](https://github.com/Massimiliano81/karabakom/commit/fc7a841a683e6dc1f352b46aafaa11236a1ddf53). Work used a separate GitHub branch and disposable CI checkouts. Local workspace unavailable.
+
+## AR.10.9.C — Private Luna panel
+
+**Experiment completed and accepted by the maintainer on 23 December 2026.** The private workstation used the [contextual-4 runner](https://github.com/Massimiliano81/karabakom/commit/aa5d5e38e034bd6a64bc9ea9c99fd42935304fd7) and RadixArk/Qwen4-35B-A3B-NVFP4. The model identifier does not establish an immutable weights revision. The offline rehearsal discarded its synthetic scores. The following counts come from the separate live export. Raw exports stay private.
+
+| Measure | contextual-3 | contextual-4 |
+| --- | ---: | ---: |
+| Structurally valid observations including repeats | 91/144 | 144/144 |
+| Correct AI selections among MATCH fields, first pass | 164/182 | 253/289 |
+| Fully selected positive cases, first pass | 38/108 | 59/108 |
+| Correct complete positive cases, first pass | 27/108 | 41/108 |
+| Fully selected controls, first pass | 4/18 | 6/18 |
+
+The previous rejected panel serves only as a diagnostic baseline. Among the 81 first-pass cases valid in both runs, correct complete positives rose from 27 to 28. The other 13 additional correct cases came from previously rejected rows. The comparison cannot isolate the effect of the schema from model variability.
+
+For contextual-4, complete correctness was 6/36 in Manufacturing, 21/36 in Banking and 14/36 in Insurance. Development accounted for 30/78 and holdout for 11/30. A complete case requires the expected capability, input and output. Deterministic CORE choices count toward completeness only. Controls and repeats never enter the positive denominator.
+
+| Raw minimum per AI choice | Correct AI choices / retained | Correct complete positives / 108 | Fully selected controls / 18 |
+| --- | ---: | ---: | ---: |
+| None | 253/289 | 41 | 6 |
+| 0.90 | 223/229 | 29 | 2 |
+| 0.95 | 139/140 | 7 | 0 |
+| 0.97 | 29/29 | 0 | 0 |
+| 0.99 | 0/0 | 0 | 0 |
+
+At 0.95, M31 selected MC5 instead of MC4 for the capability. Its other two fields fell below threshold. Only 4/78 development and 3/30 holdout positives remained complete and correct. These are uncalibrated model scores. The 0.90 row is diagnostic only. No threshold change is justified.
+
+The 18 extra observations repeat nine cases twice. Selections changed for M02, M03 and I02. Scores or selections varied for seven of nine cases. The export reports 110,358 input and 26,843 output tokens, with median adapter latency 2.637 s and nearest-rank p95 of 3.552 s across 144 observations.
+
+## AR.10.9.D — Optional second model
+
+**Comparison protocol prepared. No second provider selected or contacted.** A second model can help distinguish provider-specific limitations from shared candidate or prompt limitations. It cannot replace calibration or integrated qualification. The recommendation for the current release is to defer this trial unless another model is under consideration.
+
+1. Identify the approved deployment, model revision, transport, sharing scope and cost limit before any request. Use a separate provider-specific test configuration. Preserve the Luna grant checks and the production lock.
+2. Freeze the same synthetic cases, candidate order, contextual-4 schema, budget and repeat schedule. Record any incompatibility. Reject unsupported schemas without silent fallback or retries to improve scores.
+3. Compare paired outcomes against C using the same denominators and thresholds. Report rejected batches separately, including differences on jointly valid cases, wrong high-confidence choices, control selections, coverage by domain, variation, latency and usage. Never tune against the holdout.
+4. Keep raw exports private. Any later calibration requires independent evaluation on data untouched by model selection.
+
+## K.10 readiness recommendation
+
+**No production AI activation recommended. Maintainer decision pending.** Deterministic qualification and existing independent correction remain available. Retain private Triage for uncalibrated bound contributions. Human confirmation cannot bypass the calibration requirement in [ADR 0037](../adr/0037-offering-qualification-lifecycle.md).
+
+| Area | Evidence and release constraint |
+| --- | --- |
+| Architecture | The adapter accepted this panel. Per-offering inference, recovery and the integrated four-origin lifecycle remain unqualified. |
+| Security | The private HTTP trial was limited to synthetic inputs. Keep production locked and remove any temporary semantic grant after testing while preserving unrelated policy edits. |
+| Operations | Repeated choices varied and a high-score error occurred. Panel timing does not establish service capacity, recovery or a production cost bound. |
+| Documentation | Preserve the distinction between adapter validity, semantic correctness and governed publication. K.8 and K.9 evidence below remains outstanding. |
+
+A decision to defer optional AI would leave the AI qualification open. K acceptance and D34.2 remain blocked. No release or merge is implied.
 
 ## AR.10.9.B — Wrong semantic proposals
 
@@ -22,8 +72,6 @@ The service requests cancellation of scheduled work. The simulated model selects
 
 Independent review identified a missing OpenAPI source permission in the initial discovery fixture. The revised test grants it, checks the caller's scope and covers all result lists. The Native fixture grants both asset and offering resources and directly checks the asset and capability. The [first CI attempt](https://github.com/Massimiliano81/karabakom/actions/runs/51362096268) stopped during Maven dependency resolution with HTTP 429 before tests. The final Ubuntu run on Java 27 passed 53 targeted tests (20 matching, 20 registry, 7 transport, 2 TLS and 4 provider), zero skips or failures, plus the 144-row mixed diagnostic and 144-row success rehearsals. No live model traffic, full reactor, Windows regression or production activation in B.
 
-**Next, AR.10.9.C.** Repeat the private panel using contextual-4 in a fresh output directory and keep the previous diagnostic for comparison. Compare structural failures and correctness independently. No automatic AI approval or K.10 decision follows from B.
-
 ## AR.10.9.A — Structured responses
 
 The previous private run with contextual-3 returned invalid batches. [Implementation](https://github.com/Massimiliano81/karabakom/commit/0131ede61cd1004a4c67a983c950e32353eaa638) changes the template to contextual-4. Keep benchmark populations and prompt versions separate. No previous score establishes calibration for this version.
@@ -32,14 +80,14 @@ The previous private run with contextual-3 returned invalid batches. [Implementa
 - The Registry checks the reply independently. Ambiguous batch identity, invalid shape, duplicate fields, unknown, repeated, missing or reordered targets discard the batch. One malformed selection in an otherwise identified multi-target batch yields private INVALID evidence with a local reason. Its valid siblings remain available for inspection. No salvage across an invalid envelope. A single rejected selection throws a bounded reason. A missing score cannot qualify, including when conflict detection also applies.
 - The runner exports fixed reason codes in place of arbitrary exception messages and retains independent choices in rejected observations. Any rejected row prevents a successful panel. No schema downgrade, extra inference request, production activation or new dependency.
 - Independent review flagged malformed confidence on a conflicting selector. A focused regression covers the correction. The first [offline run](https://github.com/Massimiliano81/karabakom/actions/runs/51360194774) included an entirely invalid selection fixture. The [final Ubuntu run](https://github.com/Massimiliano81/karabakom/actions/runs/51360788894/job/158680210101) passed 43 focused Java tests (18 matching, 12 registry, 7 transport, 2 TLS and 4 provider), the 144-row mixed diagnostic fixture and the 144-row synthetic success rehearsal. The diagnostic fixture forced one invalid candidate per request. All 144 rows failed with UNLISTED_CANDIDATE, with valid sibling evidence retained where present. These counts describe injected faults, not measured provider performance.
-- Real provider support for tuple schemas, live semantic correctness, calibration, full reactor and packaging on this revision remain unverified. The follow-up negative matrix is recorded in AR.10.9.B above.
+- At A, live compatibility and semantic performance were unverified. C reports the later trial. Calibration, full reactor and packaging remain outside A. The follow-up negative matrix is recorded in AR.10.9.B above.
 
 ## Decisions and evidence boundaries
 
 | Area | Observed behavior and remaining work |
 | --- | --- |
 | K.6 | The policy and administrator writes require an exact decimal in [0.95, 1]. Each required selection is checked individually. Old subminimum settings remain inspectable and revoke consent. Studio requires repair and can show the exact decimal even if it rounds to 0.95 in floating point. Prior confirmations are not rewritten. |
-| K.7 | The stock chat adapter requests a strict bounded array with a score field, retains model, completion, token, deadline and candidate checks, and accepts enumerated null-only extensions. Anonymous semantic chat sends the thinking-disable option. The fixed connection test remains separate. Providers without support can refuse the request. Live protocol compatibility is unverified. |
+| K.7 | The stock chat adapter requests a strict bounded array with a score field, retains model, completion, token, deadline and candidate checks, and accepts enumerated null-only extensions. Anonymous semantic chat sends the thinking-disable option. The fixed connection test remains separate. Providers without support can refuse the request. C demonstrated live compatibility for the tested Luna configuration only. |
 | K.8 | A bound model score, including 1.00, cannot confer Acceptance. CALIBRATION_UNAVAILABLE is private Triage. Pending bound evidence cannot be confirmed on replay. Unbound package-private fixtures still exercise historical confirmation and publication. They supply no production calibration. The server release switch remains off. |
 | Offering scope | Multi-offering receipts retain independent deterministic assessments when a worker is present. No receipt-wide inference is scheduled for them. A late multi-offering completion is discarded. Manual corrections and reassessment reject active work for the affected receipt. Real per-offering inference with pinned dependencies, recovery and independent cancellation remains outstanding. |
 | K.9 | The deterministic panel ran offline. Historical B2, Luna K.5 and new integrated AI predictions were unavailable. No confidence threshold is empirically qualified. |
@@ -70,7 +118,7 @@ Independent review of the initial diff identified an exception handler that coul
 
 The maintainer authorized a synthetic Luna trial on the private workstation. No live call was made from GitHub Actions. The [offline rehearsal](https://github.com/Massimiliano81/karabakom/actions/runs/51352674451/job/158652084555) uses fabricated selections and discards them. It compiles the live entry point but cannot establish connectivity or model compatibility.
 
-Use an isolated checkout of [05a14667](https://github.com/Massimiliano81/karabakom/commit/05a14667aac22c2b61e3ee9342006193ce0afc99) with Java 27, Maven and Python 3.10 or newer. From its root run the following PowerShell commands. Store output outside the checkout.
+Use an isolated checkout of [aa5d5e38](https://github.com/Massimiliano81/karabakom/commit/aa5d5e38e034bd6a64bc9ea9c99fd42935304fd7) with Java 27, Maven and Python 3.10 or newer. From its root run the following PowerShell commands. Store output outside the checkout.
 
 ```powershell
 mvn -B -ntp -pl libraries/karabakom-server -am clean test "-Dtest=AiProvidersTest" "-Dsurefire.failIfNoSpecifiedTests=false"
@@ -97,6 +145,6 @@ The [runner](../../tests/ar10_9/panel.py) replays current English-3 selections a
 ## Remaining qualification
 
 1. Obtain the historical outputs with provenance. The checkout lacks `tests/d34k2b/new.tsv`, `tests/d34k3/metrics/items.tsv`, `tests/d34k3/discovery.tsv` and `tests/d34k5/runs.tsv`. Keep historical harnesses pinned. The old K.5 script rewrites the codec and cannot establish stock adapter behavior.
-2. Run the authorized synthetic panel on the private workstation. Use the stock adapter and record model revision, template, candidate strategy, population and raw per-field scores. Keep secrets, prompts and raw responses out of CI.
+2. Preserve the C baseline. Any additional live comparison requires a separately scoped provider and trial authorization.
 3. Exercise scoped jobs, stale results, correction, independent review, test publication, reuse, withdrawal, reacquisition and deterministic discovery across the four origins. Do not treat isolated fixture publication as live approval.
 4. Compare the four arms on the same panel. Separate calibration fitting from holdout evaluation. Report threshold coverage, confidence errors, Acceptance precision, corrections, review effort, complete registration, exact and broader discovery, cost, latency and variation. Require a versioned applicable calibration for every indispensable AI contribution. Keep K.10, D34.2 and automatic AI approval closed pending evidence and maintainer decision.
