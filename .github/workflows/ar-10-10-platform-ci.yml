@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2987dacbe94bd65e4864ab254727ab7789599864
+          ref: bca70c63c789fe531cc8d5de60688ce1eecfc188
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -24,14 +24,7 @@ jobs:
           flutter pub get
           flutter gen-l10n
           ls "$RUNNER_TEMP/flutter/bin/cache/artifacts/material_fonts"
-          python3 - <<'PY'
-          import json, pathlib
-          for name in ['app_localizations.dart','app_localizations_it.dart']:
-              s=pathlib.Path('lib/l10n/'+name).read_text()
-              for i in range(0,len(s),1200): print('L10NFILE',name,json.dumps(s[i:i+1200]))
-          PY
-          git diff -U1 -- lib/app test > /tmp/changes
-          python3 -c 'import json; [print("FORMAT10"+json.dumps(line)) for line in open("/tmp/changes").read().splitlines()]'
+          git diff --exit-code -- lib/l10n
           flutter analyze --no-pub > /tmp/analysis.log 2>&1 || cat /tmp/analysis.log
           flutter test --no-pub --reporter expanded test/offering_workflow_test.dart test/auth_service_test.dart test/registry_models_test.dart test/registry_screen_test.dart test/studio_app_test.dart test/login_test.dart
           flutter test --no-pub --platform chrome --reporter expanded test/offering_workflow_test.dart
@@ -65,7 +58,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2987dacbe94bd65e4864ab254727ab7789599864
+          ref: bca70c63c789fe531cc8d5de60688ce1eecfc188
           persist-credentials: false
       - working-directory: frontend
         shell: pwsh
