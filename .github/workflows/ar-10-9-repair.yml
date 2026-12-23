@@ -1,0 +1,36 @@
+name: AR.10.9 benchmark and Studio checks
+on:
+  push:
+    branches: [ar-10-9-repair]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1da86cbd1d6cc5c0f0d806391d6bc6fcbad287bd
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+      - run: mvn -B -ntp -pl libraries/karabakom-server -am clean test -Dtest=AiProvidersTest,AiTlsTest,AiTransportTest -Dsurefire.failIfNoSpecifiedTests=false
+      - run: python3 -B tests/ar10_9/offline.py
+  studio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1da86cbd1d6cc5c0f0d806391d6bc6fcbad287bd
+          persist-credentials: false
+      - name: Check Usage
+        working-directory: frontend
+        run: |
+          git clone -q --depth 1 --branch 3.44.8 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+          flutter pub get
+          flutter test --no-pub test/ai_usage_test.dart test/ai_workspace_test.dart test/ai_api_test.dart
