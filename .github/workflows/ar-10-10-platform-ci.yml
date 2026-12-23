@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2bc3703dec7d3a8eab1452cf7fa55474d5153101
+          ref: f90dc21de4e97cd39abfddd49b5fdaa500010e92
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -27,16 +27,38 @@ jobs:
           git diff -U1 -- lib test > /tmp/changes
           python3 -c 'import json; [print("FORMAT10"+json.dumps(line)) for line in open("/tmp/changes").read().splitlines()]'
           flutter analyze --no-pub > /tmp/analysis.log 2>&1 || cat /tmp/analysis.log
-          flutter test --no-pub --reporter expanded test/offering_workflow_test.dart test/auth_service_test.dart test/registry_models_test.dart test/registry_screen_test.dart test/studio_app_test.dart test/registry_desktop_test.dart
+          flutter test --no-pub --reporter expanded test/offering_workflow_test.dart test/auth_service_test.dart test/registry_models_test.dart test/registry_screen_test.dart test/studio_app_test.dart
           flutter build web --release --no-pub --base-href /studio/
           grep -q 'No issues found' /tmp/analysis.log
+      - uses: actions/checkout@v4
+        with:
+          ref: 44f5ae388620d2432cbbac4376fc61bf49b4afcd
+          persist-credentials: false
+          path: reference
+      - run: |
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+          cp frontend/test/studio_fonts.dart reference/frontend/test/
+          for d in reference/frontend frontend; do
+            (cd "$d" && flutter pub get && flutter test --no-pub --update-goldens --reporter expanded test/registry_desktop_test.dart)
+          done
+          python3 -m pip install pillow -q
+          python3 - <<'PY'
+          from PIL import Image,ImageChops
+          for size in ['wide','narrow']:
+              path='frontend/test/goldens/registry-'+size+'.png'
+              a=Image.open('reference/'+path).convert('RGB')
+              b=Image.open(path).convert('RGB')
+              bounds=ImageChops.difference(a,b).getbbox()
+              print('REGISTRY_DIFF',size,bounds)
+              assert not bounds or (size=='wide' and bounds[2]<260 and bounds[3]-bounds[1]<50)
+          PY
   windows:
     runs-on: windows-2022
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2bc3703dec7d3a8eab1452cf7fa55474d5153101
+          ref: f90dc21de4e97cd39abfddd49b5fdaa500010e92
           persist-credentials: false
       - working-directory: frontend
         shell: pwsh
@@ -50,3 +72,4 @@ jobs:
           flutter build windows --release --no-pub
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Get-ChildItem build/windows/x64/runner/Release/*.exe
+          flutter test --no-pub --reporter expanded test/registry_desktop_test.dart
