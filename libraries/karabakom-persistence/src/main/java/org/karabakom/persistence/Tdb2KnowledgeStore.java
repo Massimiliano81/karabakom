@@ -1729,10 +1729,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
 
     @Override public Qualification advanceQualification(UUID expected, UUID registration, String packetDigest,
             UUID base, String policy, String state, String evidence, Runnable authorize) {
-        if (!Set.of("PENDING_CONFIRMATION", "EXCEPTION_TRIAGE").contains(state)
-                || evidence == null)
-            throw new IllegalArgumentException("INVALID_QUALIFICATION");
-        String storedEvidence = QualificationEvidenceCodec.encode(evidence);
+        var write = new QualificationWrite(expected, registration, packetDigest, base, policy, state, evidence);
+        String storedEvidence = write.encodeEvidence();
         return transaction(true, () -> {
             var pending = readPending(registration);
             var technical = readTechnical(registration);
@@ -1746,21 +1744,14 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             if (!retainedDigest.equals(packetDigest)) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
             requireNotRejected(registration);
             var prior = qualificationInTransaction(registration);
-            if (expected != null && prior.filter(q -> q.id().equals(expected)
-                    && q.state().equals("EXCEPTION_TRIAGE") && q.base().equals(base)
-                    && q.policy().equals(policy)).isEmpty())
-                throw new IllegalStateException("QUALIFICATION_STALE");
-            if (prior.isPresent() && prior.get().packetDigest().equals(packetDigest)
-                    && prior.get().base().equals(base) && prior.get().policy().equals(policy)
-                    && prior.get().state().equals(state) && prior.get().evidence().equals(evidence)) {
+            if (write.replay(prior)) {
                 authorize.run();
                 return prior.get();
             }
             if (confirmationInTransaction(registration).isPresent())
                 throw new IllegalStateException("TERMINAL_REGISTRATION");
             requireBase(base);
-            var result = new Qualification(UUID.randomUUID(), registration, packetDigest, base, policy,
-                    state, evidence, Instant.now().toString());
+            var result = write.newRevision();
             retainQualification(result,storedEvidence);
             authorize.run();
             return result;

@@ -1345,7 +1345,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             // Preserve possible delivery through policy changes, evidence limits and
             // intermediate deterministic proposals. Only the exact worker may settle it.
             boolean uncertain = completion == null && previous.isPresent()
-                    && unknownDelivery(previous.get().evidence());
+                    && QualificationWork.unknownDelivery(previous.get().evidence());
             if (completion == null && previous.isPresent() && state.equals("EXCEPTION_TRIAGE")
                     && previous.get().state().equals(state) && previous.get().packetDigest().equals(originalDigest)
                     && previous.get().base().equals(base) && previous.get().policy().equals(qualificationPolicy)) {
@@ -1357,7 +1357,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             boolean schedule = !uncertain && assistance != null && assistance.enabled() && completion == null
                     && diagnostic.equals("UNRESOLVED_SEMANTIC_TARGET") && evidence.size() == bindings.size()
                     && evidence.values().stream().flatMap(a -> a.decisions().stream()).anyMatch(SemanticCandidates::eligible);
-            if (state.equals("EXCEPTION_TRIAGE") && retained.length() <= 131072) {
+            if (state.equals("EXCEPTION_TRIAGE") && retained.length() <= QualificationWork.TRIAGE_LIMIT) {
                 var failure = JsonParser.parseString(retained).getAsJsonObject();
                 if (schedule || completion != null) {
                     String fingerprint = contractPin(evidence.values().stream().map(a -> a.contract()).toList());
@@ -1392,7 +1392,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         QualificationChecks.failed(diagnostic,issues,firstContractMissing)));
                 // Preserve the full diagnostic inventory at the existing storage boundary.
                 String detailed = failure.toString();
-                if (detailed.length() <= 131072) retained = detailed;
+                if (detailed.length() <= QualificationWork.TRIAGE_LIMIT) retained = detailed;
             }
             if (uncertain) {
                 var carried = JsonParser.parseString(retained).getAsJsonObject();
@@ -1400,16 +1400,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 carried.addProperty("contractPin",contractPin(evidence.values().stream().map(a -> a.contract()).toList()));
                 retained = carried.toString();
             }
-            if (retained.length() > 1048576 || state.equals("EXCEPTION_TRIAGE") && retained.length() > 131072) {
-                state = "EXCEPTION_TRIAGE";
-                schedule = false;
-                var limit = new JsonObject();
-                limit.addProperty("diagnostic","EVIDENCE_LIMIT");
-                limit.addProperty("requiredChars",retained.length());
-                limit.addProperty("maxChars",retained.length() > 1048576 ? 1048576 : 131072);
-                if (uncertain) limit.addProperty("work","DELIVERY_UNKNOWN");
-                retained = limit.toString();
-            }
+            var work = QualificationWork.bounded(state, retained, schedule, uncertain);
             authorize.run();
             Runnable verify = () -> {
                 authorize.run();
@@ -1420,22 +1411,20 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 }
             };
             if (completion != null && !assistance.current()) throw new IllegalStateException("QUALIFICATION_STALE");
-            var recorded = completion == null
-                    ? journal.recordQualification(receipt,originalDigest,base,qualificationPolicy,state,retained,verify)
-                    : journal.advanceQualification(completion.revision(),receipt,originalDigest,base,
-                            qualificationPolicy,state,retained,verify);
+            var recorded = work.write(journal, receipt, originalDigest, base, qualificationPolicy,
+                    completion == null ? null : completion.revision(), verify);
             if (completion == null && assistance != null && previous.isPresent()
                     && !previous.get().id().equals(recorded.id())) assistance.cancel(receipt);
-            if (schedule) {
+            if (work.schedule()) {
                 schedule(provider,recorded,Map.copyOf(evidence),correlation,verify);
             }
-            if (state.equals("PENDING_CONFIRMATION")) {
+            if (work.state().equals("PENDING_CONFIRMATION")) {
                 if (journal.previouslyRejected(recorded, new ProviderReadBudget())) return "REJECTED_DUPLICATE";
-                var qualified = new com.google.gson.Gson().fromJson(retained, QualificationEvidence.class);
+                var qualified = new com.google.gson.Gson().fromJson(work.evidence(), QualificationEvidence.class);
                 if (reuseTechnicalPublication(admitted, qualified, authorize, correlation))
                     return "PUBLISHED";
             }
-            return state;
+            return work.state();
     }
 
     private static String grant(SemanticCandidates.Candidate candidate) {
@@ -1497,23 +1486,10 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         }, () -> progress(claim.get(),"INFRASTRUCTURE_FAILURE",verify));
     }
 
-    private static boolean unknownDelivery(String retained) {
-        var data = JsonParser.parseString(retained).getAsJsonObject();
-        return data.has("work") && Set.of("DISPATCHED","DELIVERY_UNKNOWN").contains(data.get("work").getAsString());
-    }
-
     // Serialize the short durable transition with intake, never the transport call.
     private synchronized RegistryJournal.Qualification progress(RegistryJournal.Qualification previous, String status,
             Runnable verify) {
-        var data = JsonParser.parseString(previous.evidence()).getAsJsonObject();
-        if ("METADATA_RESTRICTED".equals(data.get("work").getAsString())) return previous;
-        if (status.equals("INFRASTRUCTURE_FAILURE") && data.get("work").getAsString().equals("DISPATCHED")) {
-            data.addProperty("failure",status);
-            status = "DELIVERY_UNKNOWN";
-        }
-        data.addProperty("work",status);
-        return journal.advanceQualification(previous.id(),previous.registration(),previous.packetDigest(),
-                previous.base(),previous.policy(),"EXCEPTION_TRIAGE",data.toString(),verify);
+        return QualificationWork.progress(journal, previous, status, verify);
     }
 
     private boolean reuseTechnicalPublication(RegistrationInbox.Envelope admitted,
