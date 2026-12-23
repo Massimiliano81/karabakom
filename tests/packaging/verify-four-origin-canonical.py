@@ -227,6 +227,8 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
         run("D40IndustrialFixture", "verify-field-owner-denial", installation)
         run("D40IndustrialFixture", "verify-discovery-before", installation)
         if os.getenv("D40_INDUSTRIAL_SKIP_SUCCESSOR") == "1":
+            if os.getenv("STUDIO_DEMO_QUEUES") == "1":
+                run("D40IndustrialFixture", "studio-queues", installation, HERE / "d40-industrial")
             print("D40_INDUSTRIAL_CAPTURE_FIXTURE publishedOrigins=4 successor=deferred", flush=True)
             sys.exit(0)
         run("D40IndustrialFixture", "publish-successor", installation, HERE / "d40-industrial")

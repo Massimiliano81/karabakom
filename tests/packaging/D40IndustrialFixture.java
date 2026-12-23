@@ -1023,7 +1023,38 @@ public final class D40IndustrialFixture {
         }
     }
 
+    private static void studioQueues(Path dir, Path sources) throws Exception {
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        var doc = com.google.gson.JsonParser.parseString(Files.readString(
+                sources.resolve("maintenance-management-openapi-v2.json"))).getAsJsonObject();
+        var operation = doc.getAsJsonObject("paths").getAsJsonObject("/maintenance/work-orders/{workOrderId}")
+                .getAsJsonObject("get");
+        operation.addProperty("operationId","locateFixture");
+        operation.remove("summary");
+        operation.addProperty("description","Locate fixture");
+        UUID receipt;
+        try (var service = RegistrationService.open(dir)) {
+            var provider = service.authenticate(RegistrationCheck.token(key,"maintenance-management-api-client",
+                    "maintenance-management-api","registration:submit registration:read integration:write integration:read"),
+                    UUID.randomUUID());
+            receipt = service.submitTechnical(provider,source("openapi"),UUID.randomUUID(),"2.2.0","studio-mixed",
+                    doc.toString().getBytes(StandardCharsets.UTF_8),UUID.randomUUID()).receipt().registrationId();
+            var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+            registry.qualifyTechnical(provider,receipt,UUID.randomUUID());
+        }
+        try (var store = Tdb2KnowledgeStore.openOwned(new Installation(dir))) {
+            var journal = (RegistryJournal)store;
+            var page = journal.offeringPage(receipt,null,0);
+            if (page.total()!=2 || page.items().stream().filter(o -> "TRIAGE".equals(o.outcome())).count()!=1
+                    || page.items().stream().filter(o -> "ACCEPTANCE".equals(o.outcome()) && o.reviewId()!=null
+                    && "PENDING_CONFIRMATION".equals(journal.qualification(o.reviewId()).orElseThrow().state())).count()!=1)
+                throw new AssertionError("Unexpected Studio queues "+page);
+            System.out.println("STUDIO_QUEUES pending=1 triage=1 receipt="+receipt);
+        }
+    }
+
     public static void main(String[] args) throws Exception {
+        if (args[0].equals("studio-queues")) { studioQueues(Path.of(args[1]),Path.of(args[2])); return; }
         var dir = Path.of(args[1]);
         var sources = args.length > 2 ? Path.of(args[2]) : null;
         if (args[0].equals("prepare")) prepare(dir,sources);
