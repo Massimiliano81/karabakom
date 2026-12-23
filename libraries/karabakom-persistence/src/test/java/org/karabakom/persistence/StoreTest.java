@@ -1005,6 +1005,54 @@ class StoreTest {
         });
     }
 
+    @Test void qualificationReplayAndConditionalAdvanceStayAtomicAcrossReopen() throws Exception {
+        var installation = install();
+        var definition = ModelFactory.createDefaultModel();
+        definition.createResource("urn:test:item").addProperty(RDFS.label, "synthetic");
+        RegistryJournal.Qualification committed;
+        var digest = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+        try (var store = Tdb2KnowledgeStore.create(installation)) {
+            var base = store.current();
+            var inbox = (RegistrationInbox) store;
+            var journal = (RegistryJournal) store;
+            var packet = new RegistrationInbox.Packet("issuer", "client", "subject", "provider", "1",
+                    base.metadata().composition(), "key", "fingerprint", digest, "", UUID.randomUUID(), base.id());
+            var id = inbox.admit(packet, definition, () -> {}).pending().id();
+            var checks = new java.util.concurrent.atomic.AtomicInteger();
+            var first = journal.recordQualification(id, digest, base.id(), "policy", "EXCEPTION_TRIAGE",
+                    "{}", checks::incrementAndGet);
+            assertEquals(1, checks.get());
+            assertEquals(first, journal.recordQualification(id, digest, base.id(), "policy",
+                    "EXCEPTION_TRIAGE", "{}", checks::incrementAndGet));
+            assertEquals(2, checks.get());
+            Runnable denied = () -> { throw new SecurityException("revoked"); };
+            assertThrows(SecurityException.class, () -> journal.recordQualification(id, digest, base.id(),
+                    "policy", "EXCEPTION_TRIAGE", "{}", denied));
+            var stale = assertThrows(IllegalStateException.class, () -> journal.advanceQualification(
+                    first.id(), id, digest, base.id(), "changed", "PENDING_CONFIRMATION", "{}", denied));
+            assertEquals("QUALIFICATION_STALE", stale.getMessage());
+            var evidence = "{\"data\":\"" + "x".repeat(140_000) + "\"}";
+            assertThrows(SecurityException.class, () -> journal.advanceQualification(first.id(), id,
+                    digest, base.id(), "policy", "PENDING_CONFIRMATION", evidence, denied));
+            assertEquals(first, journal.qualification(id).orElseThrow());
+            committed = journal.advanceQualification(first.id(), id, digest, base.id(), "policy",
+                    "PENDING_CONFIRMATION", evidence, checks::incrementAndGet);
+            assertEquals(3, checks.get());
+            assertNotEquals(first.id(), committed.id());
+            assertEquals(evidence, committed.evidence());
+            var replay = assertThrows(IllegalStateException.class, () -> journal.advanceQualification(
+                    first.id(), id, digest, base.id(), "policy", "PENDING_CONFIRMATION", evidence, denied));
+            assertEquals("QUALIFICATION_STALE", replay.getMessage());
+        } finally {
+            definition.close();
+        }
+        try (var store = Tdb2KnowledgeStore.open(installation)) {
+            var journal = (RegistryJournal) store;
+            assertEquals(committed, journal.qualification(committed.registration()).orElseThrow());
+            assertEquals(committed.base(), store.current().id());
+        }
+    }
+
     @Test void concurrentPublicationExposesOnlyCommittedHeadAndReceipt() throws Exception {
         var installation = install();
         var definition = ModelFactory.createDefaultModel();
