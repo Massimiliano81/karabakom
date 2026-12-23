@@ -180,7 +180,7 @@ public class RegistryTest {
         for (var item : result.getAsJsonArray("items")) {
             var fields = item.getAsJsonObject();
             assertTrue(fields.has("offeringId") && fields.has("revisionId"));
-            assertTrue(Set.of("selector", "bindings", "offeringId", "revisionId", "assessmentId", "reused")
+            assertTrue(Set.of("selector", "bindings", "offeringId", "revisionId", "assessmentId", "reused", "outcome", "reason")
                     .containsAll(fields.keySet()));
         }
         var denied = client.send(HttpRequest.newBuilder(uri).header("Authorization",
@@ -281,6 +281,127 @@ public class RegistryTest {
                 assertThrows(NoSuchElementException.class, () -> service.offerings(other, receipt, null, 0, correlation));
                 if (pass == 2) assertTrue(service.offerings(provider, first, null, 0, correlation).items()
                         .stream().allMatch(item -> original.get(item.offeringId()).equals(item)));
+            }
+        }
+    }
+
+    @Test void mixedOfferingQualification() throws Exception {
+        var source = new ContractSource(UUID.randomUUID(), "local-offerings",
+                new IntegrationAdapter.Format("openapi", "application/json", "3.1.1"),
+                new IntegrationAdapter.Identity("openapi", "1"));
+        String pin = SemanticRegistry.digest(new com.google.gson.Gson().toJson(source).getBytes(StandardCharsets.UTF_8));
+        String config = YAML.replace("      operators:\n",
+                "      operators:\n        application-assessor: {permissions: ['registry:read','registry:validate'], "
+                + "resources: ['urn:fixture:openapi:source','urn:karabakom:catalog:standard-read']}\n")
+                .replace("      providers:\n", "      providers:\n"
+                + "        api: {principal: api, enabled: true, permissions: ['registration:submit','registration:read',"
+                + "'integration:write','integration:read'], allowed-resource-namespaces: ['urn:fixture:openapi:']}\n")
+                .replace("    assignments: {", "    import-sources: {'urn:fixture:openapi:source': '" + source.id() + "'}\n"
+                + "    import-configurations: {'" + source.id() + "': '" + pin + "'}\n"
+                + "    assignments: {'urn:fixture:openapi:source': api, ");
+        String namespace = "urn:fixture:work:";
+        String grant = EnterpriseSemanticCatalog.namespaceGrant(namespace);
+        config = config.replace("      operators:\n","      operators:\n"
+                + "        steward: {permissions: ['registry:read','registry:declaration'], resources: ['"
+                + grant + "','urn:karabakom:catalog:standard-read']}\n"
+                + "        application-uniqueness: {permissions: ['registry:read'], resources: ['"
+                + grant + "','urn:karabakom:catalog:standard-read']}\n")
+                .replace("resources: ['urn:fixture:openapi:source','urn:karabakom:catalog:standard-read']",
+                        "resources: ['urn:fixture:openapi:source','urn:karabakom:catalog:standard-read','" + grant + "']");
+        Files.writeString(directory.resolve("keys.json"), new JWKSet(testKey.toPublicJWK()).toString());
+        Files.writeString(directory.resolve("karabakom.yaml"), config);
+        var installation = new Installation(directory);
+        installation.apply();
+        var key = testKey;
+        var definition = new EnterpriseSemanticCatalog.Definition(namespace, "OrchestrateInternalWork",
+                EnterpriseSemanticCatalog.Kind.CAPABILITY, "Orchestrate internal work",
+                "Coordinate a governed internal work sequence.", null, null);
+        try (var store = Tdb2KnowledgeStore.create(installation)) {
+
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
+            var steward = security.authenticate(issue(key,"steward","registry:read registry:declaration"),
+                    UUID.randomUUID());
+            var catalog = new EnterpriseSemanticCatalog(store, security);
+            var base = store.current().id();
+            var novelty = new EnterpriseSemanticCatalog.NoveltyEvidence(base, definition,
+                    "Coordinate governed internal work.", "Produce the requested coordinated outcome.",
+                    "Enterprise internal work context.", "Distinct governed sequence of work.",
+                    Set.of(), Set.of(), Set.of());
+            catalog.resolve(steward, base, definition, new EnterpriseSemanticCatalog.Adjudication(
+                    EnterpriseSemanticCatalog.MeaningDecision.ESTABLISHED_NEW_MEANING,
+                    null, null, Set.of(), "Steward confirms a distinct internal work capability.", novelty),
+                    null, UUID.randomUUID());
+        }
+
+        var paths = new com.google.gson.JsonObject();
+        for (int i = 0; i < 100; i++) {
+            var operation = new com.google.gson.JsonObject();
+            operation.addProperty("operationId", "Orchestrate" + (i/10 < 5 ? "-" : "_").repeat(1 + (i/10)%5) + "Internal" + (i%10 < 5 ? "-" : "_").repeat(1 + i%5) + "Work");
+            operation.addProperty("summary", "Orchestrate internal work");
+            operation.addProperty("description", "Coordinate a governed internal work sequence.");
+            operation.add("responses", com.google.gson.JsonParser.parseString("{\"204\":{\"description\":\"Done\"}}"));
+            var path = new com.google.gson.JsonObject();
+            path.add("get", operation);
+            paths.add("/fixture" + i, path);
+        }
+        for (int pass = 1; pass <= 3; pass++) {
+            if (pass == 2) for (int i : List.of(3,37,99)) {
+                var unresolved = paths.getAsJsonObject("/fixture" + i).getAsJsonObject("get");
+                unresolved.addProperty("operationId", "LocateFixture" + i);
+                unresolved.remove("summary");
+                unresolved.addProperty("description", "Locate fixture " + i);
+            }
+            if (pass == 3) paths.getAsJsonObject("/fixture45").getAsJsonObject("get")
+                    .addProperty("unsupportedExample", true);
+            String version = Integer.toString(pass);
+            var bytes = ("{\"openapi\":\"3.1.1\",\"info\":{\"title\":\"Synthetic\",\"version\":\"" + version
+                    + "\"},\"servers\":[{\"url\":\"https://provider.example\"}],\"paths\":" + paths + "}")
+                    .getBytes(StandardCharsets.UTF_8);
+            try (var service = RegistrationService.open(directory)) {
+                var correlation = UUID.randomUUID();
+                var provider = service.authenticate(issue(testKey, "api",
+                        "registration:submit registration:read integration:write integration:read"), correlation);
+                var attempt = UUID.randomUUID();
+                var receipt = service.submitTechnical(provider, source, attempt, version, "inventory-" + pass,
+                        bytes, correlation).receipt().registrationId();
+                var registry = (SemanticRegistry) service.attach(SemanticRegistry::new);
+                var state = registry.qualifyTechnical(provider, receipt, correlation);
+                assertEquals("OFFERING_RESULTS", state);
+                var page = service.offerings(provider, receipt, null, 0, correlation);
+                int ready = 0, triage = 0, hits = 0, incomplete = 0;
+                do {
+                    for (var item : page.items()) {
+                        if (item.reused()) hits++;
+                        if ("ACCEPTANCE".equals(item.outcome())) {
+                            ready++;
+                            assertNull(item.reason());
+                        } else {
+                            assertEquals("TRIAGE", item.outcome());
+                            if ("INCOMPLETE_TECHNICAL_CONTRACT".equals(item.reason())) {
+                                incomplete++;
+                                assertNull(item.assessmentId());
+                            } else assertEquals("UNRESOLVED_SEMANTIC_TARGET", item.reason());
+                            triage++;
+                        }
+                    }
+                    page = page.nextOffset() == null ? null : service.offerings(provider, receipt,
+                            page.generation(), page.nextOffset(), correlation);
+                } while (page != null);
+                assertEquals(pass == 1 ? 100 : pass == 2 ? 97 : 96, ready);
+                assertEquals(pass == 1 ? 0 : pass == 2 ? 3 : 4, triage);
+                assertEquals(pass == 1 ? 0 : pass == 2 ? 97 : 99, hits);
+                assertEquals(pass == 3 ? 1 : 0, incomplete);
+                var journal = new java.util.concurrent.atomic.AtomicReference<RegistryJournal>();
+                service.attach((RegistrationService.ManagementFactory)(security,store,owners) -> {
+                    journal.set((RegistryJournal)store);
+                    return registry;
+                });
+                var first = journal.get().qualification(receipt).orElseThrow();
+                assertTrue(first.evidence().length() < 256);
+                assertEquals(state, registry.qualifyTechnical(provider, receipt, correlation));
+                assertEquals(first, journal.get().qualification(receipt).orElseThrow());
+                assertTrue(journal.get().confirmation(receipt).isEmpty());
+                assertTrue(journal.get().latest(receipt).isEmpty());
             }
         }
     }

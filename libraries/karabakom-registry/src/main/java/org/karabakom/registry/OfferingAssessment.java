@@ -114,6 +114,12 @@ final class OfferingAssessment {
                         ? head : null)).toList();
     }
 
+    boolean multiple() { return members.size() > 1; }
+
+    OfferingBatch qualify(OfferingQualification checks, String shared) {
+        return checks.finish(batch(), members, shared);
+    }
+
     OfferingBatch batch() {
         if (members.isEmpty()) return null;
         var links = new ArrayList<OfferingLink>();
