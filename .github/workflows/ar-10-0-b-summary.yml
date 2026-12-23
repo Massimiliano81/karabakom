@@ -23,6 +23,12 @@ jobs:
           for l in lines:
               if re.match(r'^([0-9a-f]{64} |Default core|Windows CRLF|raw CRLF|Apache Maven|Java version:|Case fingerprint|observed |differences |\-: OK|\[INFO\] (BUILD |Total time|Tests run: .*ResourceServerTest|karabakom-.* FAILURE))',l):
                   print(l[:1000])
+          frames=[i for i,l in enumerate(lines) if 'Exception in thread "main"' in l]
+          print("Child exceptions",len(frames))
+          if frames:
+              for l in lines[frames[0]:frames[0]+10]:
+                  if l.startswith('Exception in thread') or l.strip().startswith('at org.karabakom') or l.startswith('Caused by:'):
+                      print("Frame",l[:150])
           errors=[l for l in lines if l.startswith('[ERROR]')]
           for e in errors[:20]+errors[-18:]:
               print('Maven',e[:260])
