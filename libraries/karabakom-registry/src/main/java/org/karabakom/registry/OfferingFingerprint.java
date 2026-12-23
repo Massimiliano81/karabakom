@@ -127,23 +127,39 @@ final class OfferingFingerprint {
         var members = new ArrayList<Member>();
         grouped.forEach((stable, keys) -> {
             keys.sort(String::compareTo);
-            var pending = new ArrayDeque<>(keys);
-            var visited = new HashSet<String>();
             var triples = new TreeSet<String>();
-            while (!pending.isEmpty()) {
-                String subject = pending.removeFirst();
-                if (!visited.add(subject)) continue;
-                for (var row : model.getResource(subject).listProperties().toList()) {
-                    var object = row.getObject();
-                    if (object.isAnon()) throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE");
-                    if (object.isURIResource()) pending.add(object.asResource().getURI());
-                    triples.add(hash(subject, row.getPredicate().getURI(), NodeFmtLib.strNT(object.asNode())));
-                }
-            }
+            nativeClosure(model,keys,row -> triples.add(hash(row.getSubject().getURI(),
+                    row.getPredicate().getURI(),NodeFmtLib.strNT(row.getObject().asNode()))));
             members.add(new Member(stable, hash("native-v1", offering(envelope, stable), keys, triples),
                     List.copyOf(keys)));
         });
         return members;
+    }
+
+    // Interface and asset declarations point into the operation and provider role.
+    // The fingerprint and compiler must see precisely the same closure.
+    static void nativeClosure(Model model, List<String> bindings, java.util.function.Consumer<Statement> accept) {
+        var queue = new ArrayDeque<>(bindings);
+        var visited = new HashSet<String>();
+        var owners = List.of(model.getProperty(ROOT + "interface/hasOperation"),
+                model.getProperty(ROOT + "asset/hasProviderRole"));
+        while (!queue.isEmpty()) {
+            var subject = queue.removeFirst();
+            if (!visited.add(subject)) continue;
+            var resource = model.getResource(subject);
+            for (var row : resource.listProperties().toList()) {
+                var object = row.getObject();
+                if (object.isAnon()) throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE");
+                if (object.isURIResource()) queue.add(object.asResource().getURI());
+                accept.accept(row);
+            }
+            for (var predicate : owners) {
+                for (var owner : model.listSubjectsWithProperty(predicate,resource).toList()) {
+                    if (owner.isAnon()) throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE");
+                    queue.add(owner.getURI());
+                }
+            }
+        }
     }
 
     private static Resource link(Resource subject, String predicate) {

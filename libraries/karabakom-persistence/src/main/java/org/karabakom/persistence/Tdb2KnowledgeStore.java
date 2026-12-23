@@ -1747,6 +1747,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         var write = new QualificationWrite(expected, registration, packetDigest, base, policy, state, evidence);
         String storedEvidence = write.encodeEvidence();
         return transaction(true, () -> {
+            if (!sourceReceipt(registration).equals(registration)) throw new IllegalStateException("TERMINAL_REGISTRATION");
             var pending = readPending(registration);
             var technical = readTechnical(registration);
             if (pending.isEmpty() && technical.isEmpty()) throw new NoSuchElementException();
@@ -1766,7 +1767,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             }
             var prior = qualificationInTransaction(registration);
             if (write.replay(prior)) {
-                if (batch != null) new OfferingRecords(inbox()).append(workflow(registration), prior.get(), batch);
+                if (batch != null) appendReviews(prior.get(), batch);
                 authorize.run();
                 return prior.get();
             }
@@ -1775,10 +1776,43 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             requireBase(base);
             var result = write.newRevision();
             retainQualification(result,storedEvidence);
-            if (batch != null) new OfferingRecords(inbox()).append(workflow(registration), result, batch);
+            if (batch != null) appendReviews(result, batch);
             authorize.run();
             return result;
         });
+    }
+
+    // Child workflows reference the first immutable admission. A new receipt can reuse
+    // the exact review, but cannot change its source, decision or publication.
+    private void appendReviews(Qualification parent, OfferingBatch batch) {
+        new OfferingRecords(inbox()).append(workflow(parent.registration()), parent, batch);
+        for (var link : batch.members()) {
+            UUID id = link.reviewId();
+            if (id == null) continue;
+            if (!"ACCEPTANCE".equals(link.outcome()) || !"OFFERING_RESULTS".equals(parent.state())
+                    || !sourceReceipt(parent.registration()).equals(parent.registration()))
+                throw new IllegalStateException("INVALID_QUALIFICATION");
+            var row = workflow(id);
+            if (row.hasProperty(field("reviewParent"))) {
+                if (!link.offeringId().equals(value(row,"reviewOffering"))
+                        || !link.revisionId().equals(value(row,"reviewRevision"))
+                        || !link.assessmentId().equals(value(row,"reviewAssessment"))
+                        || !link.selector().equals(value(row,"reviewSelector"))
+                        || !storedQualification(id).orElseThrow().policy().equals(parent.policy()))
+                    throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+                continue;
+            }
+            if (envelopeInTransaction(id).isPresent() || storedQualification(id).isPresent())
+                throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+            var write = new QualificationWrite(null,id,parent.packetDigest(),parent.base(),parent.policy(),
+                    "PENDING_CONFIRMATION",batch.proposals().get(id));
+            row.addProperty(field("reviewParent"),parent.registration().toString())
+                    .addProperty(field("reviewOffering"),link.offeringId())
+                    .addProperty(field("reviewRevision"),link.revisionId())
+                    .addProperty(field("reviewAssessment"),link.assessmentId())
+                    .addProperty(field("reviewSelector"),link.selector());
+            retainQualification(write.newRevision(),write.encodeEvidence());
+        }
     }
 
     private void retainQualification(Qualification result, String storedEvidence) {
@@ -4778,20 +4812,27 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         if (!Set.of("A2A", "MCP").contains(registration.origin())) return;
         var evidence = com.google.gson.JsonParser.parseString(qualification.evidence()).getAsJsonObject();
         var expected = new HashMap<String,String>();
+        var selector = workflow(qualification.registration()).getProperty(field("reviewSelector"));
+        String selected = null;
         for (var assessment : evidence.getAsJsonObject("assessments").entrySet()) {
             var metadata = assessment.getValue().getAsJsonObject().getAsJsonObject("contract")
                     .getAsJsonObject("technical");
             var document = com.google.gson.JsonParser.parseString(metadata.get("contractJson").getAsString());
             for (var entry : document.getAsJsonObject().getAsJsonObject("operations").entrySet()) {
                 var op = entry.getValue().getAsJsonObject();
+                String target = registration.origin().equals("A2A") ? "advertisedSkillId" : "name";
+                if (selector != null) {
+                    if (selected != null || !entry.getKey().equals(selector.getString()))
+                        throw new IllegalStateException("QUALIFICATION_STALE");
+                    selected = op.has(target) ? op.get(target).getAsString() : entry.getKey();
+                }
                 if (op.has("supplementDigest")) {
-                    String target = registration.origin().equals("A2A") ? "advertisedSkillId" : "name";
                     expected.put(op.get(target).getAsString(), op.get("supplementDigest").getAsString());
                 }
             }
         }
         acquisition.sealSupplements(JSON.toJson(List.of(registration.issuer(), registration.provider())),
-                registration.source(), registration.attempt(), expected);
+                registration.source(), registration.attempt(), expected, selected);
     }
 
     @Override public Decision reusePublishedTechnical(UUID registration, UUID original, UUID expectedHead,
@@ -5339,20 +5380,17 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             } finally { compiled.close(); }
             if (!owned.equals(removal))
                 throw new IllegalArgumentException("WITHDRAWAL_SET_MISMATCH");
-            var receipts = inbox().listResourcesWithProperty(field("received"));
+            // Include child reviews, which point at a shared receipt and have no
+            // independent intake row. Never retire another publication's definitions.
+            var receipts = inbox().listResourcesWithProperty(field("qualification"));
             int inspected = 0;
             try {
                 while (receipts.hasNext()) {
                     if (++inspected > 10000) throw new IllegalStateException("SOURCE_INDEX_LIMIT");
                     var iri = receipts.next().getURI();
-                    String prefix = INBOX + ":technical:";
-                    if (!iri.startsWith(prefix)) {
-                        prefix = INBOX + ":";
-                        if (!iri.startsWith(prefix)) continue;
-                    }
-                    UUID other;
-                    try { other = UUID.fromString(iri.substring(prefix.length())); }
-                    catch (IllegalArgumentException notReceipt) { continue; }
+                    String prefix = INBOX + ":workflow:";
+                    if (!iri.startsWith(prefix)) continue;
+                    UUID other = UUID.fromString(iri.substring(prefix.length()));
                     if (other.equals(id) || !activeQualifiedPublication(other)) continue;
                     if (!java.util.Collections.disjoint(activePublicationMembers(other, base), removal))
                         throw new IllegalArgumentException("REQUIRED_CURRENT_DEPENDENCY");
@@ -5713,6 +5751,11 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             throw new IllegalStateException("TERMINAL_REGISTRATION");
     }
 
+    @Override public boolean publicationCurrent(UUID id, UUID publication, long deadline) {
+        return transaction(false, () -> decision(id).filter(d -> d.id().equals(publication)
+                && "PUBLISHED".equals(d.state()) && publicationNotWithdrawn(id,d)).isPresent(), deadline);
+    }
+
     @Override public boolean activePredecessor(UUID id, UUID publication) {
         return transaction(false, () -> decision(id).filter(d -> d.id().equals(publication)
                 && hasOfferingEffect(d) && publicationNotWithdrawn(id,d)).isPresent());
@@ -5769,6 +5812,9 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     }
 
     private boolean sameSource(Envelope admitted, Envelope other) {
+        var left = workflow(admitted.id()).getProperty(field("reviewOffering"));
+        var right = workflow(other.id()).getProperty(field("reviewOffering"));
+        if (left != null && right != null && !left.getString().equals(right.getString())) return false;
         if (!other.provider().equals(admitted.provider()) || !other.issuer().equals(admitted.issuer())
                 || !other.origin().equals(admitted.origin())) return false;
         return admitted.origin().equals("NATIVE") || readTechnical(admitted.id()).orElseThrow().registration().resource()
@@ -6226,8 +6272,18 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         } catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
     }
 
+    private UUID sourceReceipt(UUID id) {
+        var parent = workflow(id).getProperty(field("reviewParent"));
+        return parent == null ? id : UUID.fromString(parent.getString());
+    }
+
+    @Override public Optional<String> reviewSelector(UUID id) {
+        return transaction(false, () -> Optional.ofNullable(workflow(id).getProperty(field("reviewSelector")))
+                .map(statement -> statement.getString()));
+    }
+
     private Optional<Pending> readPending(UUID id) {
-        var r = inbox().getResource(INBOX + ":" + id);
+        var r = inbox().getResource(INBOX + ":" + sourceReceipt(id));
         if (!r.hasProperty(field("received"))) return Optional.empty();
         var packet = new Packet(value(r,"issuer"), value(r,"client"), value(r,"subject"), value(r,"provider"),
                 value(r,"version"), value(r,"composition"), value(r,"key"), value(r,"fingerprint"), value(r,"digest"),
@@ -6265,7 +6321,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     }
 
     private Optional<TechnicalPending> readTechnical(UUID id) {
-        var row = inbox().getResource(INBOX + ":technical:" + id);
+        var row = inbox().getResource(INBOX + ":technical:" + sourceReceipt(id));
         if (!row.hasProperty(field("record"))) return Optional.empty();
         var registration = JSON.fromJson(value(row, "record"), TechnicalRegistration.class);
         return Optional.of(new TechnicalPending(id, Instant.parse(value(row, "received")),

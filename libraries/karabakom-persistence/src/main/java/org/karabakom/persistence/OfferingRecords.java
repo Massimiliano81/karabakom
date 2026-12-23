@@ -98,7 +98,7 @@ final class OfferingRecords {
 
         // Re-running the same request must not turn its original evaluation into a reuse.
         var identities = links.stream().map(link -> List.of(link.offeringId(), link.revisionId(),
-                Objects.toString(link.assessmentId(), ""))).toList();
+                Objects.toString(link.assessmentId(), ""), Objects.toString(link.reviewId(), ""))).toList();
         var proofs = new ArrayList<String>();
         for (var link : links) {
             String proof = batch.evidence().get(link.offeringId());

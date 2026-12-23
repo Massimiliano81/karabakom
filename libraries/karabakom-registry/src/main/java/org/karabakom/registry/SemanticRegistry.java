@@ -377,14 +377,34 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     private final class SemanticPublicationCompiler {
         /** Convert the retained provider assertion into its confirmed canonical publication form.
          * The unmodified submitted bytes remain in the private inbox. */
-        private NativePublication nativePublication(RegistrationInbox.Packet packet, QualificationEvidence qualified) {
+        private NativePublication nativePublication(RegistrationInbox.Packet packet, QualificationEvidence qualified, boolean scoped) {
             var assertions = ModelFactory.createDefaultModel();
             var definitions = new TreeMap<String,Model>();
             try {
                 grammar.parse(Base64.getDecoder().decode(packet.payloadBase64()), assertions);
                 if (containsGovernance(assertions))
                     throw new IllegalStateException("UNTRUSTED_GOVERNANCE_ASSERTION");
-                var published = ModelFactory.createDefaultModel().add(assertions);
+                var published = ModelFactory.createDefaultModel();
+                if (scoped) {
+                    var selectedBindings = qualified.identity().contracts().stream().map(TechnicalPin::binding).toList();
+                    try {
+                        OfferingFingerprint.nativeClosure(assertions,selectedBindings,published::add);
+                        String ns = "https://karabakom.org/karabakom/ontology/";
+                        var uses = published.getProperty(ns + "interface/usesOperation");
+                        var operations = published.listObjectsOfProperty(uses).toSet();
+                        var roles = published.listObjectsOfProperty(published.getProperty(ns + "capability/providerDeclaration")).toSet();
+                        if (published.listSubjectsWithProperty(uses).toList().stream().anyMatch(b ->
+                                !selectedBindings.contains(b.getURI()))
+                                || !operations.containsAll(published.listObjectsOfProperty(
+                                        published.getProperty(ns + "interface/hasOperation")).toSet())
+                                || !roles.containsAll(published.listObjectsOfProperty(
+                                        published.getProperty(ns + "asset/hasProviderRole")).toSet()))
+                            throw new IllegalStateException("INSEPARABLE_BINDING");
+                    } catch (RuntimeException failure) {
+                        published.close();
+                        throw failure;
+                    }
+                } else published.add(assertions);
                 assertions.close();
                 assertions = published;
                 String root = "https://karabakom.org/karabakom/ontology/";
@@ -447,8 +467,13 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         }
 
         private NativePublication compile(RegistrationInbox.Envelope admitted, QualificationEvidence qualified) {
+            return compile(admitted,qualified,null);
+        }
+
+        private NativePublication compile(RegistrationInbox.Envelope admitted, QualificationEvidence qualified,
+                String localRevision) {
             if (admitted.origin().equals("NATIVE"))
-                return nativePublication(inbox.pending(admitted.id()).orElseThrow().packet(), qualified);
+                return nativePublication(inbox.pending(admitted.id()).orElseThrow().packet(), qualified, localRevision != null);
             if (!Set.of("OPENAPI", "MCP", "A2A").contains(admitted.origin()))
                 throw new IllegalStateException("UNSUPPORTED_ORIGIN");
             var source = inbox.requireTechnical(admitted.id()).registration();
@@ -464,8 +489,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         String stable = base + digest(operation.identity().getBytes(StandardCharsets.UTF_8)).substring(0, 24);
                         // The original digest alone cannot distinguish revision-bound supplements.
                         // The normalized document includes their digests and the resulting structure.
-                        String revision = stable + ":revision:" + digest((contract.documentDigest() + "\n"
-                                + contract.technical().contractJson() + "\n"
+                        String revision = stable + ":revision:" + digest(((localRevision == null
+                                ? contract.documentDigest() + "\n" + contract.technical().contractJson() : localRevision) + "\n"
                                 + new com.google.gson.Gson().toJson(qualified.identity().targets().stream()
                                         .map(t -> new AssociationTarget(t.category(),t.selector(),t.canonical(),t.edition()))
                                         .toList()))
@@ -1352,6 +1377,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 }
                 for (String op : blocked) checks.block(op, "INCOMPLETE_TECHNICAL_CONTRACT");
                 batch = offerings.qualify(checks, shared);
+                batch = prepareReviews(batch,admitted,base,qualificationPolicy,semanticGrants,pins,association,
+                        evidence,nativeModel,bindings);
                 state = batch.members().stream().anyMatch(m -> "ACCEPTANCE".equals(m.outcome()))
                         ? "OFFERING_RESULTS" : "EXCEPTION_TRIAGE";
                 retained = OfferingQualification.summary(batch);
@@ -1818,6 +1845,82 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         return false;
     }
 
+    // Compile one closed review packet per offering. Original bytes stay on the
+    // admission. Current evidence must reproduce the same projection before approval.
+    private RegistryJournal.OfferingBatch prepareReviews(RegistryJournal.OfferingBatch batch,
+            RegistrationInbox.Envelope admitted, UUID base, String policyId, Set<String> grants,
+            List<TechnicalPin> pins, List<AssociationTarget> targets,
+            Map<String,EnglishCatalogAssessment.TechnicalAssessment> evidence, Model nativeModel,
+            List<String> bindings) {
+        var proposals = new HashMap<UUID,String>();
+        var links = new ArrayList<RegistryJournal.OfferingLink>();
+        var proofs = new TreeMap<>(batch.evidence());
+        var nativeGroups = new HashMap<String,List<String>>();
+        if (nativeModel != null)
+            for (var member : OfferingFingerprint.nativeMembers(admitted,nativeModel,bindings))
+                nativeGroups.put(member.selector(),member.operations());
+        var gson = new com.google.gson.Gson();
+        for (var link : batch.members()) {
+            if (!"ACCEPTANCE".equals(link.outcome())) { links.add(link); continue; }
+            var operations = nativeModel == null ? List.of(link.selector()) : nativeGroups.get(link.selector());
+            var selected = targets.stream().filter(t -> operations.contains(t.selector().get(1))).toList();
+            var local = new TreeMap<String,EnglishCatalogAssessment.TechnicalAssessment>();
+            var contracts = new ArrayList<TechnicalPin>();
+            for (var pin : pins) {
+                if (nativeModel != null && !operations.contains(pin.binding())) continue;
+                contracts.add(pin);
+                var item = evidence.get(pin.binding());
+                local.put(pin.binding(),new EnglishCatalogAssessment.TechnicalAssessment(
+                        nativeModel == null ? selectedContract(item.contract(),link.selector()) : item.contract(),
+                        base,item.decisions().stream().filter(d -> operations.contains(d.selector().path().get(1))).toList()));
+            }
+            var identity = new AssociationIdentity(2,admitted.provider(),admitted.digest(),admitted.composition(),
+                    policyId,MATCHING_REVISION,base,List.copyOf(new TreeSet<>(grants)),contracts,selected,null);
+            String digest = digest(gson.toJson(identity).getBytes(StandardCharsets.UTF_8));
+            var candidate = new QualificationEvidence(identity,digest,local,null);
+            String key = OfferingFingerprint.hash("review-v1",link.offeringId(),link.revisionId(),link.assessmentId(),
+                    admitted.client(),admitted.subject(),policyId,selected);
+            var bytes = java.nio.ByteBuffer.wrap(HexFormat.of().parseHex(key));
+            UUID review = new UUID(bytes.getLong(),bytes.getLong());
+            if (journal.qualification(review).isEmpty()) {
+                try (var compiled = new SemanticPublicationCompiler().compile(admitted,candidate,link.revisionId())) {
+                    requirePublicationOwnership(admitted,compiled.assertions());
+                    var retained = new QualificationEvidence(identity,digest,local,retainedPublication(compiled.assertions()));
+                    String json = gson.toJson(retained);
+                    if (json.length() > 1048576) throw new IllegalStateException("EVIDENCE_LIMIT");
+                    proposals.put(review,json);
+                } catch (IllegalArgumentException | IllegalStateException invalid) {
+                    String reason = "EVIDENCE_LIMIT".equals(invalid.getMessage()) ? "EVIDENCE_LIMIT" : "PUBLICATION_VALIDATION_FAILED";
+                    var proof = JsonParser.parseString(proofs.get(link.offeringId())).getAsJsonObject();
+                    proof.addProperty("outcome","TRIAGE");
+                    proof.addProperty("reason",reason);
+                    proofs.put(link.offeringId(),proof.toString());
+                    links.add(new RegistryJournal.OfferingLink(link.offeringId(),link.selector(),link.revisionId(),
+                            link.bindings(),link.assessmentId(),link.reused(),"TRIAGE",reason));
+                    continue;
+                }
+            }
+            links.add(new RegistryJournal.OfferingLink(link.offeringId(),link.selector(),link.revisionId(),
+                    link.bindings(),link.assessmentId(),link.reused(),link.outcome(),null,review));
+        }
+        return new RegistryJournal.OfferingBatch(batch.providerId(),links,batch.matches(),proofs,proposals);
+    }
+
+    private static NormalizedTechnicalContract selectedContract(NormalizedTechnicalContract full, String selector) {
+        var contract = OfferingQualification.eligible(full,new HashSet<>());
+        if (contract.completeness() != NormalizedTechnicalContract.Completeness.COMPLETE)
+            throw new IllegalStateException("QUALIFICATION_STALE");
+        var selected = contract.operations().stream().filter(op -> op.identity().equals(selector)).toList();
+        if (selected.size() != 1) throw new IllegalStateException("QUALIFICATION_STALE");
+        var metadata = contract.technical();
+        var document = JsonParser.parseString(metadata.contractJson()).getAsJsonObject();
+        document.getAsJsonObject("operations").keySet().removeIf(key -> !key.equals(selector));
+        var scoped = new TechnicalMetadata(metadata.description(),metadata.providerDescription(),
+                metadata.operations().stream().filter(op -> op.key().equals(selector)).toList(),document.toString());
+        return new NormalizedTechnicalContract(contract.origin(),contract.source(),contract.documentDigest(),
+                contract.revision(),scoped,selected,List.of(),contract.completeness());
+    }
+
     private NormalizedTechnicalContract currentContract(RegistrationInbox.Envelope admitted, TechnicalPin pin,
             Set<String> affected, NormalizedTechnicalContract retained) {
         if (admitted.origin().equals("NATIVE")) {
@@ -1860,7 +1963,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 || !pin.revision().equals(contract.revision())
                 || !pin.documentDigest().equals(contract.documentDigest()))
             throw new IllegalStateException("QUALIFICATION_STALE");
-        return contract;
+        var selector = journal.reviewSelector(admitted.id());
+        return selector.isEmpty() ? contract : selectedContract(contract,selector.get());
     }
 
     // Earlier assisted evidence recorded enterprise grants but could omit the standard
@@ -2778,7 +2882,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 var q = journal.qualification(registration.get()).orElseThrow();
                 var confirmed = journal.confirmation(registration.get()).orElseThrow();
                 var publication = journal.latest(registration.get()).orElseThrow();
-                if (journal.superseded(registration.get(),deadline) || !publication.state().equals("PUBLISHED")
+                if (!publication.state().equals("PUBLISHED")
+                        || !journal.publicationCurrent(registration.get(),publication.id(),deadline)
                         || !publication.evidence().equals(confirmed.id().toString())
                         || !confirmed.qualification().equals(q.id())) return false;
                 QualificationEvidence qualified;
