@@ -172,7 +172,9 @@ class _OfferingTriageState extends State<OfferingTriage> {
         ),
         SelectableText('${s.reviewRevision} · ${selected!["revisionId"]}'),
         if (selected!['reviewId'] != null)
-          SelectableText('${s.detailRegistrationId} · ${selected!["reviewId"]}'),
+          SelectableText(
+            '${s.detailRegistrationId} · ${selected!["reviewId"]}',
+          ),
         if (request != null) Text('${request["state"]} · ${request["reason"]}'),
         TextField(
           controller: reason,
@@ -192,18 +194,18 @@ class _OfferingTriageState extends State<OfferingTriage> {
         for (final entry in targets!['targets'])
           if (selected!['outcome'] == 'TRIAGE' ||
               targets!['corrections'][entry['selector']]?['retired'] == false)
-          ListTile(
-            selected: entry == target,
-            title: Text((entry['path'] as List).join(' › ')),
-            subtitle: Text(entry['category']),
-            onTap: busy
-                ? null
-                : () => setState(() {
-                    target = entry;
-                    concept.clear();
-                    edition.clear();
-                  }),
-          ),
+            ListTile(
+              selected: entry == target,
+              title: Text((entry['path'] as List).join(' › ')),
+              subtitle: Text(entry['category']),
+              onTap: busy
+                  ? null
+                  : () => setState(() {
+                      target = entry;
+                      concept.clear();
+                      edition.clear();
+                    }),
+            ),
         if (target != null) ...[
           Text(s.offIndependent),
           if (current != null)
@@ -258,8 +260,9 @@ class _OfferingTriageState extends State<OfferingTriage> {
 
   @override
   Widget build(BuildContext context) {
-    if (session != widget.auth.sessionGeneration)
+    if (session != widget.auth.sessionGeneration) {
       return const SizedBox.shrink();
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -318,7 +321,9 @@ class _OfferingTriageState extends State<OfferingTriage> {
               trailing: const ['TRIAGE', 'ACCEPTANCE'].contains(row['outcome'])
                   ? const Icon(Icons.chevron_right)
                   : null,
-              onTap: busy || !const ['TRIAGE', 'ACCEPTANCE'].contains(row['outcome'])
+              onTap:
+                  busy ||
+                      !const ['TRIAGE', 'ACCEPTANCE'].contains(row['outcome'])
                   ? null
                   : () => run('TARGETS', row: row),
             ),
@@ -393,8 +398,9 @@ class _SynonymEditorState extends State<SynonymEditor> {
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context)!;
-    if (session != widget.auth.sessionGeneration)
+    if (session != widget.auth.sessionGeneration) {
       return const SizedBox.shrink();
+    }
     return ExpansionTile(
       title: Text(s.offSynonyms),
       maintainState: true,
@@ -473,7 +479,9 @@ class _ReceiptLookupState extends State<ReceiptLookup> {
           decoration: InputDecoration(labelText: s.detailRegistrationId),
           onChanged: (value) => setState(() => receipt = value.trim()),
         ),
-        if (RegExp(r'^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$').hasMatch(receipt))
+        if (RegExp(
+          r'^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$',
+        ).hasMatch(receipt))
           OfferingTriage(
             key: ValueKey(receipt),
             auth: widget.auth,

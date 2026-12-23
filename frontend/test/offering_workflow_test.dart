@@ -52,15 +52,30 @@ Widget app(Widget child) => MaterialApp(
 void main() {
   testWidgets('mixed queue opens the authorized offering detail', (t) async {
     final row = {
-      'registration': 'reg', 'qualificationRevision': 'rev',
-      'received': '2026-12-23T12:00:00Z', 'provider': 'Factory',
-      'origin': 'OPENAPI', 'category': 'OFFERING_TRIAGE',
-      'acceptanceCount': 97, 'triageCount': 3,
+      'registration': 'reg',
+      'qualificationRevision': 'rev',
+      'received': '2026-12-23T12:00:00Z',
+      'provider': 'Factory',
+      'origin': 'OPENAPI',
+      'category': 'OFFERING_TRIAGE',
+      'acceptanceCount': 97,
+      'triageCount': 3,
     };
-    final auth = _Session()..responses.addAll([
-      {'head': 'h', 'items': [row], 'more': false},
-      {...row, 'head': 'h', 'canManageOfferings': true, 'items': [], 'more': false},
-    ]);
+    final auth = _Session()
+      ..responses.addAll([
+        {
+          'head': 'h',
+          'items': [row],
+          'more': false,
+        },
+        {
+          ...row,
+          'head': 'h',
+          'canManageOfferings': true,
+          'items': [],
+          'more': false,
+        },
+      ]);
     await t.pumpWidget(app(Triage(authentication: auth)));
     await t.pumpAndSettle();
     await t.ensureVisible(find.text('Factory'));

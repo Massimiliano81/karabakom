@@ -1382,6 +1382,7 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
                         : '${concept(row)} · ${index + 1}',
                     switch (row.matchSource) {
                       'AUTOMATIC' => s.reviewAutomatic,
+                      'MANUAL' => s.offManual,
                       'ASSISTED' => s.reviewAssisted,
                       _ => s.reviewUnavailable,
                     },

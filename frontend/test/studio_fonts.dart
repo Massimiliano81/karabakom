@@ -13,15 +13,17 @@ Future<void> loadStudioFonts(List<String> aliases) async {
     }
     sdk = sdk.parent;
   }
+  final assets = {
+    for (final asset in Directory('${sdk.path}/$relative').listSync().whereType<File>())
+      asset.uri.pathSegments.last.toLowerCase(): asset,
+  };
   for (final (family, file) in [
     for (final alias in aliases) (alias, 'roboto-regular.ttf'),
     ('MaterialIcons', 'materialicons-regular.otf'),
   ]) {
     final loader = FontLoader(family);
     loader.addFont(
-      File(
-        '${sdk.path}/$relative/$file',
-      ).readAsBytes().then((bytes) => bytes.buffer.asByteData()),
+      assets[file]!.readAsBytes().then((bytes) => bytes.buffer.asByteData()),
     );
     await loader.load();
   }

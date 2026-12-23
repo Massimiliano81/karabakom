@@ -40,8 +40,9 @@ class _ApprovalPolicyState extends State<ApprovalPolicy> {
         path,
         save ? {'revision': expected, 'automaticApprovals': draft} : null,
       );
-      if (!mounted || session != widget.authentication.sessionGeneration)
+      if (!mounted || session != widget.authentication.sessionGeneration) {
         return;
+      }
       if (result.statusCode != 200) {
         failure = result.statusCode;
         return;

@@ -637,7 +637,9 @@ class _TriageState extends State<Triage> {
       const SizedBox(height: 4),
       if (selected == null) Text(s.triageIntro),
       if (selected == null &&
-          widget.authentication.effectivePermissions.contains('registry:approve'))
+          widget.authentication.effectivePermissions.contains(
+            'registry:approve',
+          ))
         ReceiptLookup(
           auth: widget.authentication,
           changed: () => load(reset: true),

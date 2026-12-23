@@ -744,8 +744,9 @@ class AuthenticationService extends ChangeNotifier {
 
   /// Use the same session and logout cancellation as other private Registry reads.
   Future<http.Response> synonymRequest(Map<String, String> fields) {
-    if (administrator)
+    if (administrator) {
       throw const AuthenticationException(AuthFailure.forbidden);
+    }
     return _registryRead('POST', '/api/v1/registry/synonyms', body: fields);
   }
 
