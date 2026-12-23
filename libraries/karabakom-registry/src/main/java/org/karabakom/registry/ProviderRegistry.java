@@ -509,6 +509,14 @@ public final class ProviderRegistry {
                             .findFirst().map(metadata::history).orElse(null);
                 });
         if (detail==null) throw new NoSuchElementException();
+        // Only disclose the decision mode on an authorized publication detail, never a reviewer identity.
+        if (detail.registrationId()!=null && Set.of("PUBLICATION","REVISION").contains(detail.type())) {
+            budget.examine();
+            var mode=store.confirmation(detail.registrationId()).map(RegistryJournal.Confirmation::audit)
+                    .map(RegistryJournal.ApprovalAudit::mode).orElse(null);
+            if (mode!=null) detail=new History(detail.eventId(),detail.registrationId(),detail.type(),
+                    detail.at(),detail.revisions(),mode);
+        }
         if (!head.equals(store.currentHead(budget))
                 || !authority.equals(security.registryReadResources(caller,correlation)))
             throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
@@ -786,7 +794,12 @@ public final class ProviderRegistry {
         public Revision(String iri,String revisionIri) { this(iri,revisionIri,null); }
     }
     /** Authorized publication history stripped of private journal evidence. */
-    public record History(UUID eventId, UUID registrationId, String type, String at, List<Revision> revisions) {}
+    public record History(UUID eventId, UUID registrationId, String type, String at, List<Revision> revisions,
+            String approvalMode) {
+        public History(UUID eventId, UUID registrationId, String type, String at, List<Revision> revisions) {
+            this(eventId,registrationId,type,at,revisions,null);
+        }
+    }
 
     /** Readiness and rows for transport. Anchors are internal, never serialized as DTOs. */
     public record Provider(Summary summary, List<Capability> capabilities, List<Contract> contracts,

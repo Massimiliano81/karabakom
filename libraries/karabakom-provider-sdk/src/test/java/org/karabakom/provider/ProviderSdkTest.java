@@ -200,7 +200,7 @@ class ProviderSdkTest {
         var page = new JsonObject();
         page.addProperty("registrationId",ID.toString());
         page.addProperty("generation",generation.toString());
-        page.addProperty("providerId","issuer-owner");
+        page.addProperty("providerId","c".repeat(64));
         page.addProperty("total",26);
         page.addProperty("nextOffset",25);
         var items = new com.google.gson.JsonArray();
@@ -224,6 +224,9 @@ class ProviderSdkTest {
             assertEquals(25,first.items().size());
             assertThrows(IllegalArgumentException.class,() -> client.remediation(first,"../other"));
             assertEquals(1,hits.get());
+            page.addProperty("providerId","not-an-identifier");
+            assertThrows(ProviderException.class,() -> client.offerings(ID));
+            page.addProperty("providerId","c".repeat(64));
             var tail = new com.google.gson.JsonArray();
             tail.add(last);
             page.add("items",tail);

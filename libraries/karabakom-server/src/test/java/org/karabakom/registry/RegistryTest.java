@@ -530,6 +530,10 @@ public class RegistryTest {
                         var other = (Map<?,?>)registry.approvals(independent,detailRequest,correlation,new ProviderReadBudget());
                         assertEquals(true,other.get("canApprove"));
                         assertEquals(1L,other.get("manualCount"));
+                        var filtered = (Map<?,?>)registry.approvals(independent,Map.of("matchSource","MANUAL"),
+                                UUID.randomUUID(),new ProviderReadBudget());
+                        assertTrue(((List<?>)filtered.get("items")).stream().map(v -> (Map<?,?>)v)
+                                .anyMatch(v -> item.reviewId().equals(v.get("registration"))));
                         registry.confirmNative(independent,item.reviewId(),q.id(),digest,correlation);
                         assertEquals("HUMAN",ref.get().confirmation(item.reviewId()).orElseThrow().audit().mode());
                     }

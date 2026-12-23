@@ -2140,10 +2140,13 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             summary.put("triageCount",evidence.get("triage").getAsInt());
             summary.put("acceptanceCount",evidence.get("acceptance").getAsInt());
         }
-        if (caller.human()) {
+        if (caller.human() && summary.containsKey("triageCount")) {
             try {
-                requireReviewer(caller.issuer(),caller.client(),caller.subject(),admitted,scope,List.of(),correlation,caller);
+                Runnable manage = () -> requireReviewer(caller.issuer(),caller.client(),caller.subject(),admitted,
+                        scope,List.of(),correlation,caller);
+                manage.run();
                 summary.put("canManageOfferings",true);
+                release = manage;
             } catch (SecurityException denied) {
                 if ("AUDIT_UNAVAILABLE".equals(denied.getMessage())) throw denied;
             }
@@ -2249,7 +2252,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 boolean triage = "triage".equals(request.get("queue"));
                 var source = request.get("matchSource");
                 var group = request.get("group");
-                if (source != null && (triage || !Set.of("AUTOMATIC","ASSISTED","MIXED").contains(source))
+                if (source != null && (triage || !Set.of("AUTOMATIC","ASSISTED","MIXED","MANUAL").contains(source))
                         || group != null && (!triage || !Set.of("BUSINESS","SERVICE","PROGRESS").contains(group))
                         || (source != null || group != null) && request.containsKey("registration"))
                     throw new IllegalArgumentException("INVALID_FILTER");
@@ -2307,7 +2310,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         if (source != null) {
                             boolean automatic = ((Number)row.get("deterministicCount")).longValue() > 0;
                             boolean assisted = ((Number)row.get("assistedCount")).longValue() > 0;
-                            if (!source.equals(automatic ? assisted ? "MIXED" : "AUTOMATIC" : assisted ? "ASSISTED" : ""))
+                            if (!source.equals(row.containsKey("manualCount") ? "MANUAL" : automatic ? assisted ? "MIXED" : "AUTOMATIC" : assisted ? "ASSISTED" : ""))
                                 return false;
                         }
                         selected.put(id,new Candidate(row, review::release));

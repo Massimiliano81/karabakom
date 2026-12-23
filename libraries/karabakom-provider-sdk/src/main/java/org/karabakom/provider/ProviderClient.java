@@ -100,7 +100,7 @@ public final class ProviderClient implements AutoCloseable {
             Objects.requireNonNull(registrationId);
             Objects.requireNonNull(generation);
             items = List.copyOf(items);
-            if (providerId.isBlank() || total < 1 || total > 1024 || offset < 0 || offset >= total
+            if (!providerId.matches("[0-9a-f]{64}") || total < 1 || total > 1024 || offset < 0 || offset >= total
                     || offset % 25 != 0 || items.size() != Math.min(25,total-offset)
                     || !Objects.equals(nextOffset,offset+25 < total ? Integer.valueOf(offset+25) : null))
                 throw new IllegalArgumentException();
