@@ -57,12 +57,17 @@ def prepare(folder):
     return cases
 
 
-def replay(folder):
+def runtime():
     reports = ROOT / 'libraries/karabakom-server/target/surefire-reports'
     report, = reports.glob('TEST-*AiProvidersTest.xml')
     props = {p.get('name'): p.get('value') for p in ET.parse(report).iter('property')}
     java = Path(props['java.home']) / 'bin'
     cp = props['java.class.path']
+    return java, cp
+
+
+def replay(folder):
+    java, cp = runtime()
     (folder / 'English.java').write_text(typed_source(), encoding='utf8')
     subprocess.run([java / 'javac', '-cp', cp, '-d', folder, 'English.java',
                     TESTS / 'd34k/Probe.java'], cwd=folder, check=True)
