@@ -361,6 +361,52 @@ class HybridMatchingTest {
         } finally { model.close(); }
     }
 
+    @Test void invalidBatchCannotCommitAnEarlierCertainSelection() throws Exception {
+        // A valid first operation cannot stand in for the missing or untrusted second one.
+        var first = MATCH.replace("0.99","1.00");
+        var second = gap("second","Second item identifier",false);
+        var pair = List.of(List.of(field()),List.of(second));
+        for (var fault : List.of(reply("[]"),reply(first.substring(0,first.length()-1)),
+                reply(first.replace("t0c0","t0c9")),reply(first.replace("MATCH","NO_MATCH")),
+                reply(first.replace("Identifier.","")),new Reply("sim",first,false,5,5),
+                new Reply("other",first,true,5,5),new Reply("sim",first,true,5,B.tokens()+1))) {
+            var calls = new AtomicInteger();
+            var settled = new AtomicBoolean();
+            var done = new CountDownLatch(1);
+            try (var jobs = new SemanticJobs(B,MODEL,request -> calls.incrementAndGet() == 1 ? reply(first) : fault,
+                    () -> Optional.of(MODEL),4,1,() -> {})) {
+                assertTrue(jobs.submit(UUID.randomUUID(),() -> true,d -> pair,
+                        answers -> { settled.set(true); done.countDown(); },done::countDown));
+                assertTrue(done.await(10,TimeUnit.SECONDS));
+                assertFalse(settled.get());
+                assertEquals(1,jobs.metrics().failures());
+                assertEquals(2,calls.get());
+            }
+        }
+    }
+
+    @Test void conflictingAndAbstainingNeighborsCannotBorrowCertainty() {
+        var gaps = List.of(field(),gap("second","Item identifier excluding collection key",false),
+                gap("third","Unresolved field",false));
+        var certain = MATCH.replace("0.99","1.00");
+        String pair = certain.substring(0,certain.length()-1) + ","
+                + certain.substring(1,certain.length()-1).replace("t0","t1") + ",";
+        for (String outcome : List.of("NO_MATCH","AMBIGUOUS","INSUFFICIENT_EVIDENCE")) {
+            String last = MATCH.substring(1).replace("MATCH",outcome).replace("t0c0","")
+                    .replace("t0","t2").replace("0.99","null");
+            var result = classify(gaps,B,MODEL,r -> reply(pair+last),Long.MAX_VALUE);
+            assertEquals(3,result.size());
+            assertTrue(result.getFirst().ready());
+            assertEquals(Outcome.CONFLICT,result.get(1).outcome());
+            assertEquals(outcome,result.getLast().outcome().name());
+            assertNull(result.getLast().selected());
+            for (var unresolved : result.subList(1,3)) {
+                assertFalse(unresolved.ready());
+                assertNull(unresolved.confidence());
+            }
+        }
+    }
+
     @Test void activationChangeDuringInferenceDiscardsReply() throws Exception {
         var current = new AtomicReference<>(MODEL);
         var rejected = new CountDownLatch(1);

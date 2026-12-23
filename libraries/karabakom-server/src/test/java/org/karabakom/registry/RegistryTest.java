@@ -935,7 +935,7 @@ public class RegistryTest {
     // Cancellation and orchestration are different operations even when the words overlap.
     // The test oracle knows this independently of the model's explanation and score.
     private void verifyWrongProposal(Tdb2KnowledgeStore store, Installation installation, RSAKey key,
-            UUID id, UUID originalHead, String composition, String capability) throws Exception {
+            UUID id, UUID originalHead, String composition, String capability, String sourceResource) throws Exception {
         var security = configuredVerifier(directory.resolve("karabakom.yaml"));
         var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
         var q = store.qualification(id).orElseThrow();
@@ -967,15 +967,19 @@ public class RegistryTest {
         assertTrue(store.latest(id).filter(d -> d.state().equals("PUBLISHED")).isEmpty());
         assertEquals(originalHead,store.current().id());
         var search = security.authenticate(issue(key,"search","discovery:read describe:read"),UUID.randomUUID());
+        var grants = security.discoveryGrant(search,true,UUID.randomUUID()).resources();
+        assertTrue(grants.containsAll(List.of(sourceResource,capability)));
         try (var runtime = new org.karabakom.runtime.RuntimeRegistry(store,security,
                 installation.registrationAssignments(),
                 new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60))) {
             var discovery = new org.karabakom.discovery.DiscoveryService(store,security,runtime,
                     installation.registrationAssignments(),installation.discoveryPolicy().orElseThrow(),registry);
             var results = discovery.search(search,new org.karabakom.discovery.DiscoveryService.Request(
-                    composition,capability,16,List.of(),List.of(),Set.of(),true,null),UUID.randomUUID());
+                    composition,capability,16,List.of(),List.of(),Set.of(),true,null,
+                    new org.karabakom.discovery.UsageEligibility.Requirement(null,null),null,true),UUID.randomUUID());
             assertTrue(results.compatible().isEmpty());
             assertTrue(results.conditional().isEmpty());
+            assertTrue(results.rejected().isEmpty());
         }
     }
 
@@ -1185,7 +1189,7 @@ public class RegistryTest {
             }
             try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
                 if (wrong) {
-                    verifyWrongProposal(reopened,installation,key,id,externalHead,composition,capability.iri());
+                    verifyWrongProposal(reopened,installation,key,id,externalHead,composition,capability.iri(),sourceResource);
                     return;
                 }
                 var q = reopened.qualification(id).orElseThrow();
@@ -2244,7 +2248,9 @@ public class RegistryTest {
         if (assisted) configuration = configuration.replace(
                 "application-publisher: {permissions: ['registry:publish'], resources: [",
                 "application-publisher: {permissions: ['registry:publish'], resources: ['urn:fixture:openapi:source',");
-        if (wrong) configuration = configuration.replace("      operators:\n","      operators:\n"
+        if (wrong) configuration = configuration.replace("allow-unavailable: true, resources: [",
+                "allow-unavailable: true, resources: ['urn:fixture:openapi:source',")
+                .replace("      operators:\n","      operators:\n"
                 + "        application-approver: {permissions: ['registry:read','registry:approve'], resources: ["
                 + resources + ",'" + grant + "','urn:karabakom:catalog:standard-read','urn:fixture:openapi:source']}\n");
         var key = new RSAKeyGenerator(2048).keyID("pending").algorithm(JWSAlgorithm.RS256)
@@ -2619,7 +2625,8 @@ public class RegistryTest {
                 }
                 try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
                     if (wrong) {
-                        verifyWrongProposal(reopened,installation,key,id,catalogHead,composition,definition.iri());
+                        verifyWrongProposal(reopened,installation,key,id,catalogHead,composition,definition.iri(),
+                                nativeOrigin ? "urn:fixture:native:asset" : "urn:fixture:openapi:source");
                         continue;
                     }
                     if (bound) {
