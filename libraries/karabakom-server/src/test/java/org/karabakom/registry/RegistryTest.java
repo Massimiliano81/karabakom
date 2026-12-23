@@ -611,6 +611,8 @@ public class RegistryTest {
                         assertEquals(2,approved);
                         var reader = service.authenticate(issueHuman(key,"reviewer","independent-reviewer",
                                 "registry:read"),correlation);
+                        var storage = (Tdb2KnowledgeStore)journal;
+                        while (!storage.backfillJournalEffects(256)) { /* build derived history indexes */ }
                         var publication = journal.latest(active.values().iterator().next()).orElseThrow();
                         var detail = histories.get().lightHistoryDetail(reader,"api",publication.id(),
                                 null,UUID.randomUUID(),new ProviderReadBudget());
