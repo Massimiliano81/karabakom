@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         suite: [java]
-        os: [windows-2025, ubuntu-24.04]
+        os: [windows-2025]
     env:
       GIT_CONFIG_COUNT: '1'
       GIT_CONFIG_KEY_0: core.autocrlf
@@ -53,8 +53,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '27'
-      - if: matrix.suite == 'java'
-        name: Prepare Maven dependencies and Surefire provider
+      - name: Create a private job-specific directory for the test JVMs
+        shell: pwsh
+        run: |
+          $d = New-Item -ItemType Directory -Path ("C:\kb-" + [guid]::NewGuid().ToString("N").Substring(0,8))
+          "JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=$($d.FullName)" >> $env:GITHUB_ENV
+      - name: Repeat the four affected classes with explicit java.io.tmpdir
         shell: bash
         run: |
           set -euo pipefail
@@ -62,14 +66,14 @@ jobs:
           java -XshowSettings:properties -version 2>&1 | grep "java.io.tmpdir"
           mvn -B -ntp clean verify -Dtest=ResourceServerTest,AdministrativeHttpTest,AiInterruptionTest,McpFoundationTest -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/targeted.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|Tests run: .* -- in ' "$RUNNER_TEMP/targeted.txt" | tail -65; exit 1; }
           grep -E 'Tests run: .* -- in |BUILD SUCCESS' "$RUNNER_TEMP/targeted.txt"
-      - if: runner.os == 'Linux'
+      - if: success()
         name: Clean offline verification of all projects
         shell: bash
         run: |
           set -euo pipefail
           mvn -o -B -ntp clean verify > "$RUNNER_TEMP/verify.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:' "$RUNNER_TEMP/verify.txt" | tail -65; exit 1; }
           grep -E 'Tests run: .* -- in |BUILD SUCCESS| SUCCESS \[|Total time:' "$RUNNER_TEMP/verify.txt"
-      - if: always() && runner.os == 'Linux'
+      - if: success()
         name: Compare XML with TEST.1 by class and skip
         shell: python
         run: |
