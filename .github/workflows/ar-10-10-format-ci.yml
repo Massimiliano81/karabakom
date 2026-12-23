@@ -1,28 +1,51 @@
-name: AR.10.10 focused verification
+name: AR.10.10 compare Windows Registry fixture
 on:
   push:
     branches: [ar-10-10-format-ci]
 permissions:
   contents: read
 jobs:
-  replay:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 18
+  compare:
+    runs-on: windows-2022
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: b9f49e187f2e6f3b95e3e39c05212883d97b3d2d
+          ref: f90dc21de4e97cd39abfddd49b5fdaa500010e92
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
         with:
-          distribution: temurin
-          java-version: '27'
-      - working-directory: frontend
+          ref: 44f5ae388620d2432cbbac4376fc61bf49b4afcd
+          path: reference
+          persist-credentials: false
+      - shell: pwsh
         run: |
-          git clone -q --depth 1 --branch 3.44.8 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
-          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
-          flutter pub get
-          flutter gen-l10n
-          dart format lib/app/{approval_policy,offering_triage,application_shell,approvals,triage,provider_detail_models,provider_detail_screen}.dart lib/auth/auth_service.dart test/offering_workflow_test.dart
-          git diff -U1 -- lib test > /tmp/changes
-          python3 -c 'import json; [print("FORMAT10"+json.dumps(line)) for line in open("/tmp/changes").read().splitlines()]'
+          git clone -q --depth 1 --branch 3.44.8 https://github.com/flutter/flutter.git "$env:RUNNER_TEMP/flutter"
+          $env:Path = "$env:RUNNER_TEMP/flutter/bin;$env:Path"
+          foreach ($dir in @('reference/frontend','frontend')) {
+            Push-Location $dir
+            flutter pub get
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            flutter test --update-goldens --no-pub --reporter expanded test/registry_desktop_test.dart
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            Pop-Location
+          }
+      - shell: bash
+        run: |
+          python -m pip install pillow -q
+          python - <<'PY'
+          import base64
+          from PIL import Image,ImageChops
+          for size in ['wide','narrow']:
+              path='frontend/test/goldens/registry-'+size+'.png'
+              a=Image.open('reference/'+path).convert('RGB')
+              b=Image.open(path).convert('RGB')
+              bounds=ImageChops.difference(a,b).getbbox()
+              print('REGISTRY_DIFF',size,bounds)
+              if bounds:
+                  assert size=='wide' and bounds[2]<260 and bounds[3]-bounds[1]<50
+                  data=base64.b64encode(open(path,'rb').read()).decode()
+                  for i in range(0,len(data),3000): print('REGISTRY_PNG',data[i:i+3000])
+          PY
+          git diff --stat -- frontend/test/goldens
+          git -C reference diff --stat -- frontend/test/goldens
