@@ -285,7 +285,11 @@ public class RegistryTest {
         }
     }
 
-    @Test void mixedOfferingQualification() throws Exception {
+    @Test void mixedOfferingQualification() throws Exception { offeringSet(false); }
+
+    @Test void independentOfferingPublication() throws Exception { offeringSet(true); }
+
+    private void offeringSet(boolean publish) throws Exception {
         var source = new ContractSource(UUID.randomUUID(), "local-offerings",
                 new IntegrationAdapter.Format("openapi", "application/json", "3.1.1"),
                 new IntegrationAdapter.Identity("openapi", "1"));
@@ -308,6 +312,9 @@ public class RegistryTest {
                 + grant + "','urn:karabakom:catalog:standard-read']}\n")
                 .replace("resources: ['urn:fixture:openapi:source','urn:karabakom:catalog:standard-read']",
                         "resources: ['urn:fixture:openapi:source','urn:karabakom:catalog:standard-read','" + grant + "']");
+        config = config.replace("resources: ['urn:fixture:native:asset','urn:fixture:native:asset:v1']",
+                "resources: ['urn:fixture:openapi:source','" + grant + "','urn:karabakom:catalog:standard-read']")
+                .replace("      operators:\n","      operators:\n        application-publisher: {permissions: ['registry:publish'], resources: ['urn:fixture:openapi:source']}\n");
         Files.writeString(directory.resolve("keys.json"), new JWKSet(testKey.toPublicJWK()).toString());
         Files.writeString(directory.resolve("karabakom.yaml"), config);
         var installation = new Installation(directory);
@@ -344,8 +351,11 @@ public class RegistryTest {
             path.add("get", operation);
             paths.add("/fixture" + i, path);
         }
-        for (int pass = 1; pass <= 3; pass++) {
-            if (pass == 2) for (int i : List.of(3,37,99)) {
+        var active = new HashMap<String,UUID>();
+        for (int pass = 1; pass <= (publish ? 2 : 3); pass++) {
+            if (publish && pass == 2) paths.getAsJsonObject("/fixture37").getAsJsonObject("get")
+                    .addProperty("description","Coordinate a governed internal work sequence. Updated.");
+            if (!publish && pass == 2) for (int i : List.of(3,37,99)) {
                 var unresolved = paths.getAsJsonObject("/fixture" + i).getAsJsonObject("get");
                 unresolved.addProperty("operationId", "LocateFixture" + i);
                 unresolved.remove("summary");
@@ -368,12 +378,15 @@ public class RegistryTest {
                 var state = registry.qualifyTechnical(provider, receipt, correlation);
                 assertEquals("OFFERING_RESULTS", state);
                 var page = service.offerings(provider, receipt, null, 0, correlation);
+                var reviews = new ArrayList<RegistryJournal.OfferingLink>();
                 int ready = 0, triage = 0, hits = 0, incomplete = 0;
                 do {
                     for (var item : page.items()) {
                         if (item.reused()) hits++;
                         if ("ACCEPTANCE".equals(item.outcome())) {
                             ready++;
+                            assertNotNull(item.reviewId());
+                            reviews.add(item);
                             assertNull(item.reason());
                         } else {
                             assertEquals("TRIAGE", item.outcome());
@@ -381,16 +394,22 @@ public class RegistryTest {
                                 incomplete++;
                                 assertNull(item.assessmentId());
                             } else assertEquals("UNRESOLVED_SEMANTIC_TARGET", item.reason());
+                            assertNull(item.reviewId());
                             triage++;
                         }
                     }
                     page = page.nextOffset() == null ? null : service.offerings(provider, receipt,
                             page.generation(), page.nextOffset(), correlation);
                 } while (page != null);
+                if (publish) {
+                    assertEquals(100,ready);
+                    assertEquals(pass == 1 ? 0 : 99,hits);
+                } else {
                 assertEquals(pass == 1 ? 100 : pass == 2 ? 97 : 96, ready);
                 assertEquals(pass == 1 ? 0 : pass == 2 ? 3 : 4, triage);
                 assertEquals(pass == 1 ? 0 : pass == 2 ? 97 : 99, hits);
                 assertEquals(pass == 3 ? 1 : 0, incomplete);
+                }
                 var journal = new java.util.concurrent.atomic.AtomicReference<RegistryJournal>();
                 service.attach((RegistrationService.ManagementFactory)(security,store,owners) -> {
                     journal.set((RegistryJournal)store);
@@ -402,6 +421,29 @@ public class RegistryTest {
                 assertEquals(first, journal.get().qualification(receipt).orElseThrow());
                 assertTrue(journal.get().confirmation(receipt).isEmpty());
                 assertTrue(journal.get().latest(receipt).isEmpty());
+                if (publish) {
+                    var reviewer = service.authenticate(issueHuman(key,"reviewer","independent-reviewer",
+                            "registry:read registry:approve"),correlation);
+                    int unchanged = 0;
+                    for (var item : reviews) {
+                        UUID id = item.reviewId();
+                        var q = journal.get().qualification(id).orElseThrow();
+                        var json = com.google.gson.JsonParser.parseString(q.evidence()).getAsJsonObject();
+                        assertEquals(1,json.getAsJsonObject("identity").getAsJsonArray("targets").size());
+                        if (pass == 1) {
+                            var decision = (RegistryJournal.Decision) registry.confirmNative(reviewer,id,q.id(),
+                                    json.get("digest").getAsString(),UUID.randomUUID());
+                            assertEquals("PUBLISHED",decision.state());
+                            active.put(item.offeringId(),id);
+                        } else {
+                            UUID old = active.get(item.offeringId());
+                            assertEquals("PUBLISHED",journal.get().latest(old).orElseThrow().state());
+                            if (old.equals(id)) unchanged++;
+                            else assertTrue(journal.get().confirmation(id).isEmpty());
+                        }
+                    }
+                    assertEquals(pass == 1 ? 0 : 99, unchanged);
+                }
             }
         }
     }

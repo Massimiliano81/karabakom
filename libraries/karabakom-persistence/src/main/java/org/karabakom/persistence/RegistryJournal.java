@@ -70,7 +70,11 @@ public interface RegistryJournal {
 
     /** Receipt-scoped historical English-3 evidence. A link grants no authority to publish. */
     record OfferingLink(String offeringId, String selector, String revisionId, int bindings,
-            String assessmentId, boolean reused, String outcome, String reason) {
+            String assessmentId, boolean reused, String outcome, String reason, UUID reviewId) {
+        public OfferingLink(String offeringId, String selector, String revisionId, int bindings,
+                String assessmentId, boolean reused, String outcome, String reason) {
+            this(offeringId, selector, revisionId, bindings, assessmentId, reused, outcome, reason, null);
+        }
         public OfferingLink(String offeringId, String selector, String revisionId, int bindings,
                 String assessmentId, boolean reused) {
             this(offeringId, selector, revisionId, bindings, assessmentId, reused, null, null);
@@ -86,7 +90,11 @@ public interface RegistryJournal {
     /** Registry supplies sorted member links and newly evaluated, private matching evidence.
      * The store stages both in the transaction of the parent qualification. */
     record OfferingBatch(String providerId, List<OfferingLink> members, Map<String,String> matches,
-            Map<String,String> evidence) {
+            Map<String,String> evidence, Map<UUID,String> proposals) {
+        public OfferingBatch(String providerId, List<OfferingLink> members, Map<String,String> matches,
+                Map<String,String> evidence) {
+            this(providerId, members, matches, evidence, Map.of());
+        }
         public OfferingBatch(String providerId, List<OfferingLink> members, Map<String,String> matches) {
             this(providerId, members, matches, Map.of());
         }
@@ -94,6 +102,7 @@ public interface RegistryJournal {
             members = List.copyOf(members);
             matches = Map.copyOf(matches);
             evidence = Map.copyOf(evidence);
+            proposals = Map.copyOf(proposals);
         }
     }
 
@@ -126,6 +135,9 @@ public interface RegistryJournal {
                     publicationDigest, base, reviewerIssuer, reviewerClient, reviewerSubject, time, null, null);
         }
     }
+
+    /** Selector pinned to a child review. Receipt-level qualifications have none. */
+    Optional<String> reviewSelector(UUID registration);
 
     Optional<Confirmation> confirmation(UUID registration);
 

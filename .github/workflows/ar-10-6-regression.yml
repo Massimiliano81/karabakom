@@ -1,0 +1,57 @@
+name: AR.10.6 offering qualification 3640f686
+on:
+  push:
+    branches: [ar-10-6]
+    paths: ['.github/workflows/ar-10-6-regression.yml']
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {suite: java, os: ubuntu-24.04}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3640f686a2b6232aaf09df79d6061e3bbfef3142
+          persist-credentials: false
+      - name: Verify source and index
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "3640f686a2b6232aaf09df79d6061e3bbfef3142"
+          test "$(git rev-parse HEAD^{tree})" = "e914ee9967282d93ed3a6be248e0bb1e1cb996f1"
+          test -z "$(git --no-optional-locks status --porcelain)"
+          git --no-optional-locks ls-files -s -z | sha256sum > "$RUNNER_TEMP/index.sha"
+          cat "$RUNNER_TEMP/index.sha"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - if: matrix.suite == 'java'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+      - if: matrix.suite == 'java'
+        name: Prepare Maven dependencies and Surefire provider
+        shell: bash
+        run: |
+          set -euo pipefail
+          mvn -v
+          export MAVEN_ARGS="-Dmaven.wagon.http.retryHandler.count=3"
+          mvn -B -ntp clean verify "-Dtest=RegistryTest#independentOfferingPublication+mixedOfferingQualification" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/targeted.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|^java[.]|^org[.]|at org.karabakom|expected:|Tests run: .* -- in ' "$RUNNER_TEMP/targeted.txt" | tail -65; exit 1; }
+          grep -E 'Tests run: .* -- in |BUILD SUCCESS' "$RUNNER_TEMP/targeted.txt"
+      - if: always()
+        name: Recheck source and logical index
+        shell: bash
+        run: |
+          set -euo pipefail
+          git --no-optional-locks ls-files -s -z | sha256sum -c "$RUNNER_TEMP/index.sha"
+          test "$(git rev-parse HEAD)" = "3640f686a2b6232aaf09df79d6061e3bbfef3142"
+          git --no-optional-locks diff --exit-code --stat
+          git --no-optional-locks diff --cached --exit-code --stat
+          git --no-optional-locks status --short
