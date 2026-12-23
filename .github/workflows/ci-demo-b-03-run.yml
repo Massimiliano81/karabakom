@@ -1,0 +1,22 @@
+name: AR.10.10 focused verification
+on:
+  push:
+    branches: [ci-demo-b-03-run]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c4eecaa78813bc3a515d404deeaa1067945d27dc
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+      - run: sed -i '/String reason = .*invalid.getMessage().*PUBLICATION_VALIDATION_FAILED/i                    invalid.printStackTrace();' libraries/karabakom-registry/src/main/java/org/karabakom/registry/SemanticRegistry.java
+      - run: mvn -B -ntp -pl libraries/karabakom-server -am package -Dtest=AiProvidersTest -Dsurefire.failIfNoSpecifiedTests=false
+      - run: D40_INDUSTRIAL_CHECK=1 D40_INDUSTRIAL_SKIP_SUCCESSOR=1 python3 -B tests/packaging/verify-four-origin-canonical.py
