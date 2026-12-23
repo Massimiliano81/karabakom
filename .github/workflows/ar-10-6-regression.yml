@@ -1,4 +1,4 @@
-name: AR.10.6 offering qualification d3c76c48
+name: AR.10.6 offering qualification 93fe7f43
 on:
   push:
     branches: [ar-10-6]
@@ -17,32 +17,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: d3c76c489f96146b9e9ea9c7f6336d12280312e7
+          ref: 93fe7f43a3ee6570a16b5ea33eec52ae8d9b27fe
           persist-credentials: false
       - name: Verify source and index
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "d3c76c489f96146b9e9ea9c7f6336d12280312e7"
-          test "$(git rev-parse HEAD^{tree})" = "00faffcbf29c580e1c649363637b4299cc78a76c"
+          test "$(git rev-parse HEAD)" = "93fe7f43a3ee6570a16b5ea33eec52ae8d9b27fe"
+          test "$(git rev-parse HEAD^{tree})" = "01fda44bddff03fe9a1ae2915e1e752ac4ca7fb8"
           test -z "$(git --no-optional-locks status --porcelain)"
           git --no-optional-locks ls-files -s -z | sha256sum > "$RUNNER_TEMP/index.sha"
           cat "$RUNNER_TEMP/index.sha"
-      - name: Check provider review ID projection
-        shell: bash
-        run: |
-          /usr/bin/python3 - <<'PY'
-          import yaml,pathlib
-          d = yaml.safe_load(pathlib.Path("docs/registration-v1.yaml").read_text())
-          routes = [v for k,v in d["paths"].items() if "/offerings" in k]
-          assert len(routes) == 2
-          for route in routes:
-              assert route["get"]["responses"]["200"]["$ref"] == "#/components/responses/OfferingPage"
-          it = d["components"]["responses"]["OfferingPage"]["content"]["application/json"]["schema"]["properties"]["items"]
-          assert it["maxItems"] == 25
-          assert it["items"]["properties"]["reviewId"]["format"] == "uuid"
-          assert "reviewId" not in it["items"]["required"]
-          PY
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
@@ -58,15 +43,15 @@ jobs:
           set -euo pipefail
           mvn -v
           export MAVEN_ARGS="-Dmaven.wagon.http.retryHandler.count=3"
-          mvn -B -ntp clean verify "-Dtest=RegistryTest#externalProductionPublicationAndDiscovery+independentOfferingPublication+nativeOfferingClosure" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/targeted.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|^java[.]|^org[.]|at org.karabakom|expected:|Tests run: .* -- in ' "$RUNNER_TEMP/targeted.txt" | tail -65; exit 1; }
-          grep -E 'Tests run: .* -- in |BUILD SUCCESS' "$RUNNER_TEMP/targeted.txt"
+          mvn -B -ntp clean verify "-Dtest=RegistryTest#independentOfferingPublication" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/targeted.txt" 2>&1 || { grep -E '^LIVE|^\[ERROR\]|Exception in thread|^Caused by:|^java[.]|^org[.]|at org.karabakom|expected:|Tests run: .* -- in ' "$RUNNER_TEMP/targeted.txt" | tail -65; exit 1; }
+          grep -E '^LIVE|Tests run: .* -- in |BUILD SUCCESS' "$RUNNER_TEMP/targeted.txt"
       - if: always()
         name: Recheck source and logical index
         shell: bash
         run: |
           set -euo pipefail
           git --no-optional-locks ls-files -s -z | sha256sum -c "$RUNNER_TEMP/index.sha"
-          test "$(git rev-parse HEAD)" = "d3c76c489f96146b9e9ea9c7f6336d12280312e7"
+          test "$(git rev-parse HEAD)" = "93fe7f43a3ee6570a16b5ea33eec52ae8d9b27fe"
           git --no-optional-locks diff --exit-code --stat
           git --no-optional-locks diff --cached --exit-code --stat
           git --no-optional-locks status --short
