@@ -615,6 +615,11 @@ public class RegistryTest {
                         var detail = histories.get().lightHistoryDetail(reader,"api",publication.id(),
                                 null,UUID.randomUUID(),new ProviderReadBudget());
                         assertEquals("AUTOMATIC",detail.item().approvalMode());
+                        var mappings = histories.get().read(reader,"api",Optional.empty(),false,false,
+                                UUID.randomUUID(),new ProviderReadBudget()).providers().get("api").semanticMapping();
+                        assertFalse(mappings.isEmpty());
+                        assertTrue(mappings.stream().allMatch(m -> "AUTOMATIC".equals(m.matchSource())
+                                && Boolean.FALSE.equals(m.humanConfirmed())));
                         var off = registry.configureApprovals(policy.revision(),false,correlation,() -> {});
                         assertEquals(0,registry.processApprovals(8));
                         registry.configureApprovals(off.revision(),true,correlation,() -> {});

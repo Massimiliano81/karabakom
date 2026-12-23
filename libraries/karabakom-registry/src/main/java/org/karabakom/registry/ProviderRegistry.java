@@ -512,7 +512,10 @@ public final class ProviderRegistry {
         // Only disclose the decision mode on an authorized publication detail, never a reviewer identity.
         if (detail.registrationId()!=null && Set.of("PUBLICATION","REVISION").contains(detail.type())) {
             budget.examine();
-            var mode=store.confirmation(detail.registrationId()).map(RegistryJournal.Confirmation::audit)
+            var effect=raw.decisions().getFirst();
+            var mode=store.confirmation(detail.registrationId())
+                    .filter(value -> value.id().toString().equals(effect.evidence()))
+                    .map(RegistryJournal.Confirmation::audit)
                     .map(RegistryJournal.ApprovalAudit::mode).orElse(null);
             if (mode!=null) detail=new History(detail.eventId(),detail.registrationId(),detail.type(),
                     detail.at(),detail.revisions(),mode);
@@ -2265,13 +2268,15 @@ public final class ProviderRegistry {
         final Set<Grant> allowed = new LinkedHashSet<>();
         final Set<Grant> denied = new HashSet<>();
         // Read-local, keyed by immutable confirmation and complete selector identity.
+        final Set<UUID> automaticDecisions = new HashSet<>();
         final Map<UUID,Map<Target,String>> matchSources = new HashMap<>();
 
         private void rememberSource(UUID confirmation, Target target, JsonObject row) {
             if (confirmation == null) return;
             var proof = row.get("assistance");
             matchSources.computeIfAbsent(confirmation,ignored -> new HashMap<>())
-                    .put(target,proof == null || proof.isJsonNull() ? "AUTOMATIC" : "ASSISTED");
+                    .put(target,row.has("manual") && row.get("manual").isJsonObject() ? "MANUAL"
+                            : proof == null || proof.isJsonNull() ? "AUTOMATIC" : "ASSISTED");
         }
 
         final Map<UUID,Intake> receipts = new HashMap<>();
@@ -2703,7 +2708,11 @@ public final class ProviderRegistry {
                     if (assessments != null && !assessments.isEmpty()
                             && identity.has("version") && identity.get("version").getAsInt()==2
                             && evidence.has("digest") && confirmation.get().associationDigest()
-                                    .equals(evidence.get("digest").getAsString())) confirmedBy=confirmation.get().id();
+                                    .equals(evidence.get("digest").getAsString())) {
+                        confirmedBy=confirmation.get().id();
+                        var audit=confirmation.get().audit();
+                        if (audit!=null && "AUTOMATIC".equals(audit.mode())) automaticDecisions.add(confirmedBy);
+                    }
                     for (var item : identity.getAsJsonArray("scope")) {
                         budget.examine();
                         resources.add(item.getAsString());
@@ -3031,7 +3040,7 @@ public final class ProviderRegistry {
                 if (!search) mappings.add(new Mapping(revision,link.reference(),target.canonical(),target.edition(),
                         target.category(),target.selector(),null,null,null,link.ontology(),
                         matchSources.getOrDefault(intake.confirmedBy(),Map.of()).get(target),
-                        intake.confirmedBy() == null ? null : Boolean.TRUE));
+                        intake.confirmedBy() == null ? null : !automaticDecisions.contains(intake.confirmedBy())));
                 if (matchingComposition && link.ontology() != null) {
                     Sector owner = null;
                     boolean ambiguous = false;
