@@ -2,11 +2,11 @@
 
 ## AR.10.1 — Offering lifecycle
 
-**Design submitted for maintainer review.** [ADR 0037](docs/adr/0037-offering-qualification-lifecycle.md) records D48.1–16 and D48.29 as approved requirements. D48.17–28 and the implementation sequence below are proposed. [AR.10.0.C](docs/analysis/ar-10-0-baseline.md) passed ordinary regression with documented limits. The original AR.10.0.B NOT PASS remains historical. Keep the tag fixed. Carry forward immediate-body MCP refusal behavior and Windows TLS timing for release qualification.
+**AR.10.1 approved by the maintainer on 23 December 2026.** [ADR 0037](docs/adr/0037-offering-qualification-lifecycle.md) records the approved target architecture and D48.1–D48.29. The next step is AR.10.2, the code and test inventory. [AR.10.0.C](docs/analysis/ar-10-0-baseline.md) passed ordinary regression with documented limits. The original AR.10.0.B NOT PASS remains historical. Keep the tag fixed. Carry forward immediate-body MCP refusal behavior and Windows TLS timing for release qualification.
 
-This planning increment grants no implementation, data deletion, live inference, production AI or release authority. Earlier R1–R3 and D34 entries retain their recorded scope. Do not extend the whole-registration or mandatory-human assumptions while the offering design is under review.
+This planning increment grants no implementation, data deletion, live inference, production AI or release authority. Earlier R1–R3 and D34 entries retain their recorded scope. Use the approved offering design for planning. Existing runtime contracts remain in force until replaced and qualified.
 
-| Proposed increment | Deliverable and exit criterion |
+| Planned increment | Deliverable and exit criterion |
 | --- | --- |
 | AR.10.2 | Classify code, schemas, compatibility readers, tests and fixtures as KEEP, REFACTOR, REWRITE, REMOVE or UNCERTAIN. Trace consumers and protect coverage before removing anything. |
 | AR.10.3 | Separate Registry orchestration from Persistence mechanics in the existing modules. Demonstrate unchanged external behavior before changing decision scope. |

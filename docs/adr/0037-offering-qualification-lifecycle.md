@@ -1,8 +1,8 @@
 # ADR 0037 — Offering qualification and governed publication
 
-**AR.10.1 · Proposed design for maintainer review · 23 December 2026**
+**AR.10.1 · Target architecture approved by the maintainer · 23 December 2026**
 
-This record distinguishes approved product requirements from proposed implementation decisions. [AR.10.0](../analysis/ar-10-0-baseline.md) supplies the baseline. This document changes no running behavior. The [registration API](../registration-api.md), [Registry schema](../registry-v1.yaml) and existing operational rules remain authoritative until their respective replacements are implemented and qualified.
+The maintainer approved the [AR.10.1 design](https://github.com/Massimiliano81/karabakom/commit/e7f80f9e76e12f95869f88d80c1b4c9ea8683fd5) including D48.17–D48.28. All 29 D48 decisions are now approved for the target lifecycle. Implementation remains a separate step. [AR.10.0](../analysis/ar-10-0-baseline.md) supplies the baseline. This document changes no running behavior. The [registration API](../registration-api.md), [Registry schema](../registry-v1.yaml) and existing operational rules remain authoritative until their respective replacements are implemented and qualified.
 
 ## Decision register
 
@@ -30,7 +30,7 @@ This record distinguishes approved product requirements from proposed implementa
 
 Initial administration defaults are AI enrichment OFF, minimum confidence 0.95, automatic approvals OFF, manual mapping ON and independent approval of manual mapping ON. Enabling a feature grants no actor permission to use it.
 
-### Proposed refinements awaiting decision
+### Approved architectural refinements
 
 | ID | Recommendation |
 | --- | --- |
@@ -126,11 +126,11 @@ Use existing unresolved-only B2 with the authorized Standard and Enterprise cand
 
 The current model-reported decimal in [AI Usage](../administrative-ai-providers-api.md) is evidence only. A score of 0.95 is not a measured 95% precision. Require an independently evaluated calibration applicable to the exact model, prompt, candidate strategy and supported population. Record the calibration version, raw score, calibrated value and threshold. Apply the threshold without rounding to each indispensable AI association. Missing or invalid calibration blocks AI-derived Acceptance under D48.6. A steward can resolve an issue independently with a valid manual association. No inferred confidence transfers to that action.
 
-Propose rejecting new threshold settings below 0.95. Existing lower values must not silently qualify results. Keep assistance locked until K.7–K.10, including the benchmark, explicit production decision and separate data-sharing grants. [ADR 0035](0035-optional-ai-providers.md) remains in force. A connection test, private transport exception or Automatic Approvals setting cannot authorize model traffic.
+Reject new threshold settings below 0.95. Existing lower values must not silently qualify results. Keep assistance locked until K.7–K.10, including the benchmark, explicit production decision and separate data-sharing grants. [ADR 0035](0035-optional-ai-providers.md) remains in force. A connection test, private transport exception or Automatic Approvals setting cannot authorize model traffic.
 
 ## Decisions, publication and recovery
 
-The following are proposed effective views over immutable events. They do not rename stored states in this increment. One receipt may simultaneously report a currently published revision and a candidate in Triage.
+The following are effective views in the target design over immutable events. They do not rename stored states in this increment. One receipt may simultaneously report a currently published revision and a candidate in Triage.
 
 | Effective state | Transition and invariant |
 | --- | --- |
@@ -154,7 +154,7 @@ The following are proposed effective views over immutable events. They do not re
 | Active manual contribution and independent review OFF | Independent human | Automatic if in scope |
 | Conflict, stale evidence, incomplete mapping, formal rejection or missing authority | Block | Block |
 
-For mixed proposals the strictest applicable rule wins. Disabling manual edits forbids new overrides. Existing overrides retain their history and must pass current validity checks. Propose retaining independent review while an override still contributes, even if English-3 later agrees. Retiring it requires an explicit recorded decision. No reviewer may approve their own correction. Keep Local Administrator configuration authority separate from reviewer authority.
+For mixed proposals the strictest applicable rule wins. Disabling manual edits forbids new overrides. Existing overrides retain their history and must pass current validity checks. Apply the independent review policy while an override still contributes, even if English-3 later agrees. Retiring it requires an explicit recorded decision. No reviewer may approve their own correction. Keep Local Administrator configuration authority separate from reviewer authority.
 
 On entering Acceptance persist the policy revision and route. Turning automatic approval on does not drain an existing queue. Turning it off prevents new automatic decisions immediately, including queued jobs. Recheck under the writer. Valid historical approvals are retained unless a substantive dependency or authority changes. A revoked grant always defeats replay.
 
@@ -179,7 +179,7 @@ Retain explicit REPLACE and COEXIST intent with exact predecessor references per
 
 ### Reconciliation of earlier decisions
 
-| Record | Retain | Proposed change when adopted and qualified |
+| Record | Retain | Approved change once implemented and qualified |
 | --- | --- | --- |
 | [ADR 0031](0031-unified-enterprise-catalog-and-automatic-governance.md) | Unified catalog and canonical reuse | Constrain automation through one approval policy. |
 | [ADR 0034](0034-registration-decisions.md) | Protocol requirements, explicit replacement, provenance, independent reviewer controls and immutable rejection | Replace registration-wide decisions, universal human confirmation and blanket override prohibition only for the new governed offering path. |
