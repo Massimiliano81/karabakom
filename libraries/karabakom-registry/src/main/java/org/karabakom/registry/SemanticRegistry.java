@@ -386,22 +386,23 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     throw new IllegalStateException("UNTRUSTED_GOVERNANCE_ASSERTION");
                 var published = ModelFactory.createDefaultModel();
                 if (scoped) {
-                    var queue = new ArrayDeque<String>();
-                    for (var pin : qualified.identity().contracts()) queue.add(pin.binding());
-                    var seen = new HashSet<String>();
-                    while (!queue.isEmpty()) {
-                        String subject = queue.removeFirst();
-                        if (!seen.add(subject)) continue;
-                        for (var row : assertions.getResource(subject).listProperties().toList()) {
-                            published.add(row);
-                            if (row.getObject().isURIResource()) queue.add(row.getResource().getURI());
-                        }
-                    }
-                    var uses = published.getProperty("https://karabakom.org/karabakom/ontology/interface/usesOperation");
-                    if (published.listSubjectsWithProperty(uses).toList().stream().anyMatch(b ->
-                            qualified.identity().contracts().stream().noneMatch(p -> p.binding().equals(b.getURI())))) {
+                    var selectedBindings = qualified.identity().contracts().stream().map(TechnicalPin::binding).toList();
+                    try {
+                        OfferingFingerprint.nativeClosure(assertions,selectedBindings,published::add);
+                        String ns = "https://karabakom.org/karabakom/ontology/";
+                        var uses = published.getProperty(ns + "interface/usesOperation");
+                        var operations = published.listObjectsOfProperty(uses).toSet();
+                        var roles = published.listObjectsOfProperty(published.getProperty(ns + "capability/providerDeclaration")).toSet();
+                        if (published.listSubjectsWithProperty(uses).toList().stream().anyMatch(b ->
+                                !selectedBindings.contains(b.getURI()))
+                                || !operations.containsAll(published.listObjectsOfProperty(
+                                        published.getProperty(ns + "interface/hasOperation")).toSet())
+                                || !roles.containsAll(published.listObjectsOfProperty(
+                                        published.getProperty(ns + "asset/hasProviderRole")).toSet()))
+                            throw new IllegalStateException("INSEPARABLE_BINDING");
+                    } catch (RuntimeException failure) {
                         published.close();
-                        throw new IllegalStateException("INSEPARABLE_BINDING");
+                        throw failure;
                     }
                 } else published.add(assertions);
                 assertions.close();

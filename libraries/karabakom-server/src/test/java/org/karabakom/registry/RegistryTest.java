@@ -406,10 +406,10 @@ public class RegistryTest {
                     assertEquals(100,ready);
                     assertEquals(pass == 1 ? 0 : 99,hits);
                 } else {
-                assertEquals(pass == 1 ? 100 : pass == 2 ? 97 : 96, ready);
-                assertEquals(pass == 1 ? 0 : pass == 2 ? 3 : 4, triage);
-                assertEquals(pass == 1 ? 0 : pass == 2 ? 97 : 99, hits);
-                assertEquals(pass == 3 ? 1 : 0, incomplete);
+                    assertEquals(pass == 1 ? 100 : pass == 2 ? 97 : 96, ready);
+                    assertEquals(pass == 1 ? 0 : pass == 2 ? 3 : 4, triage);
+                    assertEquals(pass == 1 ? 0 : pass == 2 ? 97 : 99, hits);
+                    assertEquals(pass == 3 ? 1 : 0, incomplete);
                 }
                 var journal = new java.util.concurrent.atomic.AtomicReference<RegistryJournal>();
                 service.attach((RegistrationService.ManagementFactory)(security,store,owners) -> {
@@ -1813,11 +1813,11 @@ public class RegistryTest {
     }
 
     @Test void nativeHttpAdmissionReachesDurablePendingConfirmation() throws Exception {
-        nativeAndOpenApi(false);
+        nativeAndOpenApi(false,false);
     }
 
     @Test void nativeAndOpenApiAssistedQualification() throws Exception {
-        nativeAndOpenApi(true);
+        nativeAndOpenApi(true,false);
     }
 
     static SemanticJobs simulatedCapability() {
@@ -1879,7 +1879,11 @@ public class RegistryTest {
         assertEquals(0,jobs.metrics().failures(),jobs.metrics().toString());
     }
 
-    private void nativeAndOpenApi(boolean assisted) throws Exception {
+    @Test void nativeOfferingClosure() throws Exception {
+        nativeAndOpenApi(false,true);
+    }
+
+    private void nativeAndOpenApi(boolean assisted, boolean mixedNative) throws Exception {
         String prefix = "urn:fixture:native:";
         String namespace = "urn:fixture:work:";
         var names = List.of("asset", "asset1", "role", "cap", "offer", "offer1", "policy", "policy1", "contract",
@@ -2238,7 +2242,7 @@ public class RegistryTest {
                 StandardCharsets.UTF_8) + quad("urn:fixture:native:spec1",
                 "<http://www.w3.org/2000/01/rdf-schema#comment>",
                 "\"Example literal <" + ROOT + "governance/GovernancePolicy>\"")).getBytes(StandardCharsets.UTF_8);
-        if (!assisted) {
+        if (mixedNative) {
             var original = new String(bytes,StandardCharsets.UTF_8);
             var neighbour = original.replace(prefix,prefix+"second-")
                     .replace("OrchestrateInternalWork","PaintGarage")
