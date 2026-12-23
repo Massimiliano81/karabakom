@@ -41,8 +41,8 @@ jobs:
       - working-directory: frontend
         shell: pwsh
         run: |
-          git clone -q --depth 1 --branch 3.44.8 https://github.com/flutter/flutter.git "$env:RUNNER_TEMPlutter"
-          $env:Path = "$env:RUNNER_TEMPlutterin;$env:Path"
+          git clone -q --depth 1 --branch 3.44.8 https://github.com/flutter/flutter.git "$env:RUNNER_TEMP/flutter"
+          $env:Path = "$env:RUNNER_TEMP/flutter/bin;$env:Path"
           flutter pub get
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           flutter test --no-pub --reporter expanded test/offering_workflow_test.dart
