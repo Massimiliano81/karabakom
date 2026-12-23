@@ -42,7 +42,7 @@ def copy_volume(server, source, target):
     print("Verified cold copy:", target)
 
 
-def rehearse(retain=False):
+def rehearse(retain=False, offerings_only=False):
     env = {k: v for k, v in os.environ.items() if not k.startswith(
         ("D40_", "D46_", "D36B_", "R13B_", "AR72_", "CP6_"))}
     mvn = "mvn.cmd" if os.name == "nt" else "mvn"
@@ -55,6 +55,9 @@ def rehearse(retain=False):
              for c in ET.parse(f).iter("testcase") if not len(list(c.iter("skipped")))}
     if not set(TEST.split("#")[1].split("+")) <= cases:
         raise RuntimeError("Incomplete offering tests")
+    if offerings_only:
+        print("Three offering scenarios passed. Live Registry unchanged.")
+        return
     import sys
     from contextlib import nullcontext
     base = Path.home() / ".karabakom-demo"
@@ -77,11 +80,11 @@ def rehearse(retain=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices="status start stop verify snapshot restore rehearse populate".split())
+    parser.add_argument("action", choices="status start stop verify snapshot restore rehearse populate offerings".split())
     parser.add_argument("--snapshot")
     args = parser.parse_args()
-    if args.action in ("rehearse", "populate"):
-        return rehearse(args.action == "populate")
+    if args.action in ("rehearse", "populate", "offerings"):
+        return rehearse(args.action == "populate", args.action == "offerings")
     server = inspect_server()
     action = args.action
     if action == "status":

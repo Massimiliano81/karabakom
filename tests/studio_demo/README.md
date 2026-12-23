@@ -30,3 +30,7 @@ Next live target: 12 synthetic providers across Native, OpenAPI, MCP and A2A. Ke
 ## Retained industrial fixture
 
 Run ./demo.ps1 populate with the same prerequisites as rehearse to retain a fresh private installation under ~/.karabakom-demo/industrial-*/fixture/shared. Each run uses a new directory. The directory can contain signing keys and test credentials. Never commit it, share it or attach it to the running 8443 instance. The generated installation uses the packaged test issuer. This command does not enroll providers in Keycloak. Failed runs can leave incomplete private directories.
+
+## Verification record
+
+Run ./demo.ps1 offerings for only the three isolated offering tests. The underlying Maven run on Temurin 27 passed three tests without skips in [CI](https://github.com/Massimiliano81/karabakom/actions/runs/51393018344). Full rehearse and populate remain blocked. D40NativeFixture.publish expected PENDING_CONFIRMATION but both Native offerings reached EXCEPTION_TRIAGE (admission PASSED, qualification FAILED). Do not use partial output for qualification or bypass review. Docker commands still require Windows host validation.
