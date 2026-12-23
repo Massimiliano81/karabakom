@@ -79,18 +79,6 @@ Example contents of `asset.nq`
 
 The security library verifies the token before dispatch. It intersects local grants and signed scopes and rechecks context lifetime. Receipt lookup uses stored provider identity. Foreign and missing receipts receive the same 404. The public receipt exposes registrationId, status, provider, composition, digest, received and location.
 
-## Offering receipt pages
-
-A provider may inspect the technical identities and English-3 evaluations recorded for one private submission. Use the same issuer, configured provider, client and subject as the submitter with `registration:read`. Acquired sources also require `integration:read` and the current source assignment. Native selectors remain subject to ownership and submission scope. These endpoints use the existing authentication, audit, rate limits and no-store response policy.
-
-- Start with `GET /api/v1/registrations/{registrationId}/offerings`.
-- Read up to 25 items ordered by offering ID. If `nextOffset` is present, request `GET /api/v1/registrations/{registrationId}/offerings/{generation}/{nextOffset}`. Use lowercase UUIDs, no query string, and the exact coordinates from the previous page.
-- A missing receipt, a different submitting identity or a receipt without a recorded offering view returns 404. This includes Application-only packets and older receipts without a view. Missing permissions can yield 403. Restart paging on 409 REFRESH_REQUIRED. A numeric offset outside the page boundaries returns 422 INVALID_CURSOR if the route syntax is valid.
-
-`providerId` identifies the authenticated issuer and configured owner. Each `offeringId` identifies the source-local offering. The `selector` is its Native stable resource or normalized operation, tool or skill key. `revisionId` covers local technical evidence, dependencies and binding membership. `bindings` counts grouped Native binding revisions or the acquired operation unit. The optional `assessmentId` identifies the English-3 matching evidence for all members of that unit, including unresolved results. `reused` is true only when every member used retained deterministic decisions for this evaluation. An exact receipt retry preserves the recorded result.
-
-These historical values do not assert semantic completeness, approval, publication, runtime availability or current discovery eligibility. The parent status and review commands keep their existing scope. No model response, candidate list or authorization grant is included. See the [schema](registration-v1.yaml) and [Registry rules](semantic-registry.md#offering-evidence).
-
 ## Semantic admission
 
 Under [ADR 0034](adr/0034-registration-decisions.md#protocol-native-semantic-qualification), providers own the logical consistency, satisfiability and functional correctness of Native, OpenAPI, MCP and A2A contracts. Absence of satisfiability certification is an accepted first-release limitation. Qualification preserves protocol, structural schema, required metadata, semantic, applicable SHACL and governance checks. Success establishes no guarantee of functional correctness or invocability.

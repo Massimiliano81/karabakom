@@ -127,28 +127,6 @@ paths:
       responses:
         '200': {$ref: '#/components/responses/Receipt'}
         default: {$ref: '#/components/responses/Error'}
-  /api/v1/registrations/{registrationId}/offerings:
-    get:
-      operationId: offeringReceipt
-      description: First historical offering page for the authenticated submitter. No approval or publication is implied.
-      parameters:
-        - {in: path, name: registrationId, required: true, schema: {type: string, format: uuid}}
-      responses:
-        '200': {$ref: '#/components/responses/OfferingPage'}
-        default: {$ref: '#/components/responses/Error'}
-  /api/v1/registrations/{registrationId}/offerings/{generation}/{offset}:
-    get:
-      operationId: continueOfferingReceipt
-      description: Continue the same view. Restart from the first page after REFRESH_REQUIRED.
-      parameters:
-        - {in: path, name: registrationId, required: true, schema: {type: string, format: uuid}}
-        - {in: path, name: generation, required: true, schema: {type: string, format: uuid}}
-        - {in: path, name: offset, required: true, schema: {type: integer, minimum: 25, maximum: 1000, multipleOf: 25}}
-      responses:
-        '200': {$ref: '#/components/responses/OfferingPage'}
-        '409': {$ref: '#/components/responses/Error'}
-        '422': {$ref: '#/components/responses/Error'}
-        default: {$ref: '#/components/responses/Error'}
   /api/v1/registrations/{registrationId}/intent:
     post:
       operationId: declarePublicationIntent
@@ -244,35 +222,6 @@ components:
               digest: {type: string, pattern: '^[0-9a-f]{64}$'}
               received: {type: string, format: date-time}
               location: {type: string, format: uri-reference}
-    OfferingPage:
-      description: Fixed page of historical English-3 evaluations. Assessment identity is absent if incomplete.
-      content:
-        application/json:
-          schema:
-            type: object
-            additionalProperties: false
-            required: [registrationId, providerId, generation, total, items]
-            properties:
-              registrationId: {type: string, format: uuid}
-              providerId: {type: string, pattern: '^[a-f0-9]{64}$'}
-              generation: {type: string, format: uuid}
-              total: {type: integer, minimum: 1, maximum: 1024}
-              nextOffset: {type: integer, minimum: 25, maximum: 1000, multipleOf: 25}
-              items:
-                type: array
-                minItems: 1
-                maxItems: 25
-                items:
-                  type: object
-                  additionalProperties: false
-                  required: [offeringId, selector, revisionId, bindings, reused]
-                  properties:
-                    offeringId: {type: string, pattern: '^[a-f0-9]{64}$'}
-                    selector: {type: string}
-                    revisionId: {type: string, pattern: '^[a-f0-9]{64}$'}
-                    bindings: {type: integer, minimum: 1}
-                    assessmentId: {type: string, pattern: '^[a-f0-9]{64}$'}
-                    reused: {type: boolean}
     Error:
       description: Bounded application diagnostic
       content:

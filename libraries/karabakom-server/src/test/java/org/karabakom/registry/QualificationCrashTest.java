@@ -33,12 +33,14 @@ class QualificationCrashTest {
             var store = (Tdb2KnowledgeStore)storage;
             var journal = (RegistryJournal)Proxy.newProxyInstance(RegistryJournal.class.getClassLoader(),
                     new Class<?>[]{RegistryJournal.class}, (proxy, method, args) -> {
-                boolean proposal = method.getName().equals("advanceQualification")
-                        && "PENDING_CONFIRMATION".equals(args[5]);
+                boolean batch = method.getName().equals("recordOfferings");
+                boolean proposal = (batch || method.getName().equals("advanceQualification"))
+                        && args[0] != null && "PENDING_CONFIRMATION".equals(args[5]);
                 if (proposal) {
                     checkpoint("before");
-                    var verify = (Runnable)args[7];
-                    args[7] = (Runnable)() -> {
+                    int callback = args.length - 1;
+                    var verify = (Runnable)args[callback];
+                    args[callback] = (Runnable)() -> {
                         verify.run();
                         checkpoint("during");
                     };
@@ -46,8 +48,8 @@ class QualificationCrashTest {
                 Object result;
                 try { result = method.invoke(store,args); }
                 catch (InvocationTargetException failed) { throw failed.getCause(); }
-                if (method.getName().equals("recordQualification")) {
-                    Files.writeString(receipt,args[0].toString());
+                if (batch && args[0] == null) {
+                    Files.writeString(receipt,args[1].toString());
                     checkpoint("queued");
                 }
                 if (proposal) checkpoint("after");
@@ -86,12 +88,18 @@ class QualificationCrashTest {
         var id = UUID.fromString(Files.readString(directory.resolve("receipt.txt")));
         var installation = new Installation(directory);
         UUID recovered = null;
+        RegistryJournal.OfferingPage recoveredPage = null;
         for (int i = 0; i < 2; i++) {
             try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
                 var revision = store.qualification(id).orElseThrow();
                 assertEquals(id,revision.registration());
                 if (recovered != null) assertEquals(recovered,revision.id());
                 recovered = revision.id();
+                var page = store.offeringPage(id,null,0);
+                assertEquals(id,page.registrationId());
+                assertTrue(page.total() > 0);
+                if (recoveredPage != null) assertEquals(recoveredPage,page);
+                recoveredPage = page;
                 assertTrue(store.latest(id).isEmpty());
                 if (point.equals("after")) {
                     assertEquals("PENDING_CONFIRMATION",revision.state());

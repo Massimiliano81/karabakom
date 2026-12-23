@@ -214,9 +214,3 @@ existing journal.
    publication identity independently. Never promote old private evidence by
    editing TDB2. Use normal review after a material change. Revocation can
    stop further transmission and settlement but cannot recall bytes sent.
-
-## Offering links in the private inbox
-
-AR.10.4 records the issuer-scoped provider ID during authenticated admission. The first identifiable assessment fixes the sorted offering membership on the receipt. English-3 evidence and immutable member rows are staged with the qualification in one TDB2 writer before the final authorization callback. Refusal rolls back every staged row. Subsequent assessments or supplements can change revisions and advance the view pointer without replacing prior rows. An exact replay preserves its generation. Direct ordinal lookup reads at most 25 member rows without decoding the qualification record.
-
-Private matching entries use versioned dependency keys and content checks. Missing entries trigger normal matching. Oversized evidence need not be cached. The additional memoized payload is limited to 1,048,576 characters per write. A checksum mismatch cannot grant reuse. These rows have no enterprise graph membership and confer no approval. Preserve the whole store when backing up. There is no automatic reset or bulk historical backfill.
