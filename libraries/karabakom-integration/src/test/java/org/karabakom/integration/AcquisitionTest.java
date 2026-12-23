@@ -147,7 +147,9 @@ class AcquisitionTest {
             var grant = grant("https://"+host+":"+listener.getLocalPort()+"/description",Set.of(LOCAL),credential,trust);
             var fixture = new FutureTask<Void>(() -> {
                 try (var peer = listener.accept()) {
-                    assertEquals(LOCAL,peer.getInetAddress());
+                    // A multihomed host may route the client through another local interface.
+                    assertEquals(LOCAL, peer.getLocalAddress());
+                    assertNotNull(NetworkInterface.getByInetAddress(peer.getInetAddress()));
                     peer.setSoTimeout(4000);
                     var reader = new BufferedReader(new InputStreamReader(peer.getInputStream(),StandardCharsets.US_ASCII));
                     List<String> headers = new ArrayList<>();
