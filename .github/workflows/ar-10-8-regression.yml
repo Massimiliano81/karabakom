@@ -1,4 +1,4 @@
-name: AR.10.8 triage 3be6fe00
+name: AR.10.8 triage 03be4793
 on:
   push:
     branches: [ar-10-8]
@@ -18,14 +18,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 3be6fe00585bb25c9311fb76c4dca42705cc05d6
+          ref: 03be479390db48ee2341dcd0a892d9a658206310
           persist-credentials: false
       - name: Verify source and index
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "3be6fe00585bb25c9311fb76c4dca42705cc05d6"
-          test "$(git rev-parse HEAD^{tree})" = "6038f575153f6a44091dc0599815e8dc70115d0f"
+          test "$(git rev-parse HEAD)" = "03be479390db48ee2341dcd0a892d9a658206310"
+          test "$(git rev-parse HEAD^{tree})" = "25a713738d449e500934d9ad9cfb09ab55e64ecb"
           test -z "$(git --no-optional-locks status --porcelain)"
           git --no-optional-locks ls-files -s -z | sha256sum > "$RUNNER_TEMP/index.sha"
           cat "$RUNNER_TEMP/index.sha"
