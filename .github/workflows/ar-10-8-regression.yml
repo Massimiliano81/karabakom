@@ -1,4 +1,4 @@
-name: AR.10.8 triage 41adb888
+name: AR.10.8 triage 9ce6611a
 on:
   push:
     branches: [ar-10-8]
@@ -18,14 +18,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 41adb88836658a5cf9ee3df9b38047b40da3bc38
+          ref: 9ce6611af7be7690f679ccd656c35c9f319e7f90
           persist-credentials: false
       - name: Verify source and index
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "41adb88836658a5cf9ee3df9b38047b40da3bc38"
-          test "$(git rev-parse HEAD^{tree})" = "ec8e83d2789309fb2ff789ac5eba4773a8b2eae4"
+          test "$(git rev-parse HEAD)" = "9ce6611af7be7690f679ccd656c35c9f319e7f90"
+          test "$(git rev-parse HEAD^{tree})" = "3e2e122983e715a28ee88b166d20efbcbc29924f"
           test -z "$(git --no-optional-locks status --porcelain)"
           git --no-optional-locks ls-files -s -z | sha256sum > "$RUNNER_TEMP/index.sha"
           cat "$RUNNER_TEMP/index.sha"
@@ -44,7 +44,7 @@ jobs:
           set -euo pipefail
           mvn -v
           export MAVEN_ARGS="-Dmaven.wagon.http.retryHandler.count=3"
-          mvn -B -ntp clean verify "-Dtest=RegistryTest#mixedOfferingQualification" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/targeted.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|^java[.]|^org[.]|at org.karabakom|expected:|Tests run: .* -- in ' "$RUNNER_TEMP/targeted.txt" | tail -65; exit 1; }
+          mvn -B -ntp clean verify "-Dtest=RegistryTest#mixedOfferingQualification+nativeOfferingClosure" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/targeted.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|^java[.]|^org[.]|at org.karabakom|expected:|Tests run: .* -- in ' "$RUNNER_TEMP/targeted.txt" | tail -65; exit 1; }
           grep -E 'Tests run: .* -- in |BUILD SUCCESS' "$RUNNER_TEMP/targeted.txt"
       - name: Validate provider schema
         run: |
