@@ -1,0 +1,110 @@
+# AR.10.0 — Baseline and lifecycle dependency inventory
+
+23 December 2026 · Assessment only · PARTIAL
+
+Use the current code as the starting point for selective lifecycle redesign. Do not roll back. The historical AR.8 journal already keys qualification and confirmation by registration. D40 retains the human-only gate. Neither rollback resolves the central constraint.
+
+## Frozen input and scope
+
+| Reference | Value |
+| --- | --- |
+| Repository | Massimiliano81/karabakom, main |
+| Source commit | [386ab75f — Test refactoring](https://github.com/Massimiliano81/karabakom/commit/386ab75fbf944b02ed8ed65e15e3a36fef0a3f78) |
+| Git tree | `1724de96cb1b34c330d9805665396e00054cf100` |
+| Parent | `2ba3cf35916233373bb876542c167a4a17fef5e8` |
+| Inventory | 1,293 blobs in the complete recursive tree. The 36 changed files since the parent include tests, documentation and ignore rules. No production Java or POM changed. |
+
+The SHA identifies the immutable input. No safety tag has been created. This assessment changes no code, configuration, test, database or production policy. The remote tree was inspected directly. No local worktree or index was available for inspection.
+
+**D48.29, maintainer decision.** Future work need not migrate experimental pre-release data. Fresh disposable stores are acceptable. This removes a compatibility requirement only. It grants no permission to delete existing stores, credentials or audit records, weaken authorization, drop supported wire protocols, or remove recovery within the new format. Verify consumers before removal. Preserve Git history and the scope of previous acceptance evidence.
+
+## Source and dependency baseline
+
+All 214 tracked Java files under the nine libraries' src/main/java directories were read by pinned commit and checked against tree blob IDs. Counts include comments and blank lines, excluding a trailing newline as an extra line. Standalone ontology artifacts, Flutter, packaging and tests are outside the production Java denominator.
+
+| Module | Files | Lines | Named types | Method estimate | Decision tokens | Direct internal dependencies |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| duration | 1 | 29 | 1 | 2 | 6 | — |
+| engine | 91 | 7825 | 180 | 551 | 1199 | ontology |
+| integration | 21 | 3393 | 52 | 197 | 1050 | engine, security |
+| persistence | 18 | 9052 | 76 | 650 | 2182 | engine, setup |
+| provider-sdk | 10 | 806 | 15 | 66 | 187 | duration |
+| registry | 30 | 14183 | 196 | 865 | 4232 | engine, persistence, security, integration, setup, duration |
+| security | 3 | 1125 | 16 | 102 | 329 | setup |
+| server | 27 | 6429 | 65 | 344 | 1827 | registry, engine, persistence, setup, security |
+| setup | 13 | 1945 | 29 | 141 | 509 | engine |
+| **Total** | **214** | **44,787** | **630** | **2,918** | **11,521** | |
+
+Static estimates strip text blocks, literals and comments. Types include named nested classes, records, interfaces and enums. Methods use line-anchored Java declaration patterns with a return type and a body or semicolon, excluding constructors. Annotations, complex signatures and formatting can affect these counts. The complexity proxy counts if, for, while, catch, case, && and || occurrences. It is not cyclomatic complexity. Compare like for like and inspect individual methods before moving code.
+
+| File stem | Lines | Named types | Method estimate | Decision tokens |
+| --- | ---: | ---: | ---: | ---: |
+| Tdb2KnowledgeStore | 6589 | 24 | 370 | 1798 |
+| SemanticRegistry | 3705 | 18 | 156 | 1075 |
+| ProviderRegistry | 3273 | 56 | 195 | 1065 |
+| EnterpriseSemanticCatalog | 1074 | 12 | 55 | 365 |
+| ResourceServer | 1007 | 14 | 96 | 303 |
+| AiProviders | 898 | 10 | 51 | 301 |
+| OpenApiAdapter | 945 | 3 | 39 | 257 |
+| ContractCompatibility | 528 | 13 | 42 | 226 |
+
+The three largest decision counts belong to Tdb2KnowledgeStore, SemanticRegistry and ProviderRegistry. Together they account for 13,567 lines and 3,938 decision tokens. Treat the provider read model as a first-class consumer of approval changes. Do not infer dead code from file size.
+
+The internal graph above is acyclic. Registry owns the runtime and discovery implementations as well as qualification. Server wires them. Integration does not depend on Registry or Persistence. Retain the SDK boundary. The nine POMs declare 18 distinct external non-test group/artifact pairs after excluding build plugins and dependency management. This is a static direct inventory, not a resolved runtime dependency closure.
+
+- `com.google.code.gson:gson`
+- `com.nimbusds:nimbus-jose-jwt`
+- `io.modelcontextprotocol.sdk:mcp-core`
+- `io.modelcontextprotocol.sdk:mcp-json-jackson3`
+- `io.openapiprocessor:openapi-parser`
+- `jakarta.servlet:jakarta.servlet-api`
+- `org.apache.jena:jena-arq`
+- `org.apache.jena:jena-core`
+- `org.apache.jena:jena-shacl`
+- `org.apache.jena:jena-tdb2`
+- `org.eclipse.jetty.ee11:jetty-ee11-servlet`
+- `org.eclipse.jetty:jetty-server`
+- `org.eclipse.jetty:jetty-util`
+- `org.slf4j:slf4j-api`
+- `org.slf4j:slf4j-simple`
+- `org.yaml:snakeyaml`
+- `tools.jackson.core:jackson-core`
+- `tools.jackson.core:jackson-databind`
+
+## Lifecycle impact map
+
+Line numbers refer to the frozen commit. KEEP protects a behavior. REFACTOR preserves a responsibility while adapting its consumers. REWRITE replaces the specified decision or identity rule. REMOVE marks a candidate after replacement and negative controls. UNCERTAIN requires evidence before removal.
+
+| Boundary | Disposition | Dependencies, risk and required check |
+| --- | --- | --- |
+| Intake | KEEP / REFACTOR | ServerApplication 84, 131–178 wires RegistrationService, SemanticRegistry, runtime, discovery and ProviderRegistry. Keep authorized provider identity, immutable RegistrationInbox receipts, acquisition source and retry keys. Separate receipt, offering revision and instance identity. Verify replay for Native, OpenAPI, MCP and A2A. |
+| Technical normalization | KEEP | Preserve adapter and MatchingSelectorAdapter coverage, declared target validation and original contract pins. MCP input is required. Optional output and A2A contracts must not become mandatory. Shared binding errors must be scoped before splitting decisions. |
+| Qualification | REWRITE | SemanticRegistry 1152–1343 aggregates binding findings into one state. RegistryJournal 56–88 and Tdb2KnowledgeStore 1725–1819 key qualification and confirmation by registration. Decide per offering revision while retaining one source receipt. Split local failures from shared authorization and contract failures. |
+| Mapping | KEEP / REFACTOR | Reuse EnglishCatalogAssessment, DeterministicMatching, EnterpriseSemanticCatalog and canonical uniqueness. Add scoped overrides only through common validation. Preserve edition and namespace grants. Detect collisions on synonym changes and conflicting resubmission. Never edit standard ontologies in place. |
+| Assistance | REFACTOR | SemanticRegistry 1357–1359, 1424–1431 and SemanticJobs 93–101 schedule work by receipt and cancel on head changes. Test unrelated publication during inference and stale completion after a real dependency change. Preserve shortlist, semantic-v2 consent and transport limits. Model confidence is uncalibrated. No production unlock or automatic AI approval follows from this report. |
+| Decisions | REWRITE | SemanticRegistry 2454–2510 enforces human confirmation and inspection for assisted cases. RegistryJournal.Confirmation stores reviewer fields. Model human and automatic authority separately from mapping provenance. Retain independent review when required, reject unchanged rejected proposals, recheck policy at commit and keep the publisher separate. |
+| Transaction boundaries | REFACTOR | Tdb2KnowledgeStore 4783, 5774, 5813 handles reuse, rejection and pending reads. Preserve writer checks, audit, crash recovery and bounded pages. Prevent conflicting decisions during policy or ownership changes. Distinguish approved-but-unpublished from rejected or in Triage. |
+| Compilation and replacement | REWRITE | SemanticRegistry 399–405 groups Native bindings by offering. Lines 460–472 mix the complete acquired document and target set into a revision. Preserve shared graph constraints and original provenance while scoping change detection. Apply REPLACE, COEXIST, withdrawal and supersession only to the intended offering set. |
+| Reuse and availability | REFACTOR | SemanticRegistry 1530–1558, 2575–2616 and 2758–2813 recheck historical confirmation and publisher rights. RuntimeRegistry.PublicationPin and DiscoveryService 298–301 depend on eligibility. Test revocation, expired leases, replacement races and exact replay. Keep authorized REST/MCP discovery deterministic and free of inference. |
+| Read models and operators | REFACTOR | ProviderRegistry 771, 2681, 3020, registry-v1.yaml 843–844, RegistrationHttp, ProviderHttp, Studio approvals.dart and triage.dart expose registration-level decisions or human confirmation. Separate origin, decision mode and publication status. Preserve D46 read limits, D47 presentation, localization and server-side authorization. |
+| Provider SDK | REFACTOR | ProviderClient, RegistrationReceipt and runtime registration need per-offering outcomes without additional startup submissions. Check safe retries, partial success and lease eligibility before changing provider wire contracts. |
+
+## Compatibility and test disposition
+
+- **REMOVE after replacement** — the single mutable decision scope for otherwise independent offerings, unconditional human-only assumptions in policy-enabled paths, and tests requiring unrelated offerings to fail together. Retain human-only negative tests under the corresponding policy.
+- **REMOVE candidate** — historical global policy digest acceptance in SemanticRegistry around 137, only if no current writer emits that form. Preserve rejection of unknown evidence. The legacyPosition checks at 1639 and 2762 currently fail closed.
+- **UNCERTAIN** — withdrawImportedLegacy in Tdb2KnowledgeStore 5292/5390, the OpenAPI compatibility entry at RegistrationService 557 and ServerApplication.startLegacy. Trace live import, SDK, bootstrap and packaging callers. A legacy name does not prove a data migration dependency.
+- **KEEP pending separate review** — human grant migration boundaries at Tdb2KnowledgeStore 370–451, evidence codec limits, runtime revocation, edition upgrades, audit and rollback. D48.29 does not authorize removal of these controls.
+- **AFFECTED by future D48** — RegistryTest, StoreTest, QualificationCrashTest, AiInterruptionTest, provider projections, Studio review and packaged four-origin scenarios. Keep witnesses until replacement tests prove equivalent controls.
+- **PREVIOUSLY UNQUALIFIED here** — mixed offering outcomes, selective dependency invalidation, automatic policy transitions, calibrated model decisions and manual override conflicts. Require new tests. No existing PASS transfers to these behaviors.
+
+## Verification record
+
+- **PASS, static inventory.** Reconciled all 449 rows of [TEST.1 disposition](https://github.com/Massimiliano81/karabakom/blob/386ab75fbf944b02ed8ed65e15e3a36fef0a3f78/docs/analysis/test-disposition.csv) to the tree. 447 retained paths and two intentionally removed Flutter captures. Verified physical line counts for all 312 retained code rows, totaling 66,431 lines. The CSV totals 1,111 Surefire invocations. RegistryTest is now 4,449 lines with 34 recorded cases. Path and line checks do not prove behavioral equivalence.
+- **Historical evidence only.** [TEST.1](https://github.com/Massimiliano81/karabakom/blob/386ab75fbf944b02ed8ed65e15e3a36fef0a3f78/docs/analysis/test-suite-consolidation.md#verification-record) records a clean offline Maven verify over 23 projects, 1,110 passed and one environment skip, Flutter analysis and 120 passes in each of two orders, plus four Python tests. Count each case once. The initial Flutter reference failures were reported fixed. TEST.1 remains submitted for acceptance.
+- **NOT_RUN, fresh regression.** Local process startup was unavailable. No push run or tracked GitHub Actions workflow was available on the pinned tree. The runner, dependencies, artifacts and environment could not be independently matched, so no fresh or reused PASS is claimed. Packaged, live AI, performance and release qualification are outside this assessment.
+- **Open for AR.10.0 closure.** Verify a safety tag against the full source SHA. On a clean isolated checkout of that SHA, record the logical index before and after, run `mvn -o -B clean verify` on Temurin 27 with prepared dependencies, then in frontend run `flutter pub get --offline`, `flutter analyze --no-pub`, `flutter test --no-pub -r expanded` and the shuffled seed 42 run. Run `python -m unittest discover -s tests/d34i4 -p test_metrics.py` from the root. Reconcile skips, test names and failures with TEST.1.
+
+## Recommended sequence for AR.10.1
+
+Define offering identity, shared failure scope and revision dependencies first. Next specify the journal, publication transaction and bounded read contracts together. Then address approval policy, Triage, overrides and optional assistance. Use a provider with 100 independent offerings and three local failures as the first acceptance example. Only the three should be blocked. Changing one isolated offering should not invalidate the other 99. A shared revoked grant must still block every affected offering. No implementation or production activation is authorized by this inventory.
