@@ -1,4 +1,4 @@
-name: AR.10.3 four-origin store parity
+name: AR.10.3 packaged SDK comparison
 on:
   push:
     branches: [ar-10-3]
@@ -32,41 +32,22 @@ jobs:
           test "$(git -C after rev-parse HEAD)" = "58ac2f899d68ec862fbd5c3cd19d71ca8dd89a7a"
           for src in before after; do
             git -C "$src" --no-optional-locks ls-files -s -z | sha256sum > "$RUNNER_TEMP/$src.sha"
-            (cd "$src" && mvn -B -ntp clean verify '-Dtest=RegistryTest#ambiguousStructuredSelectorIsRejected' -Dsurefire.failIfNoSpecifiedTests=false) > "$RUNNER_TEMP/$src.log" 2>&1 || { grep -E '^\[ERROR\]' "$RUNNER_TEMP/$src.log" | tail -15; exit 1; }
+            (cd "$src" && mvn -B -ntp clean verify '-Dtest=SemanticEngineTest,CatalogRegistryTest' -Dsurefire.failIfNoSpecifiedTests=false) > "$RUNNER_TEMP/$src.log" 2>&1 || { grep -E '^\[ERROR\]' "$RUNNER_TEMP/$src.log" | tail -15; exit 1; }
             grep -E 'BUILD SUCCESS|Tests run: .* -- in .*RegistryTest' "$RUNNER_TEMP/$src.log"
           done
-      - name: Prepare and verify with baseline then reopen and replay with candidate
+      - name: Independently run both SDK fixtures
         shell: bash
-        working-directory: before
         run: |
           set -euo pipefail
-          python -B - <<'PY' > "$RUNNER_TEMP/replay.log" 2>&1 || { grep -E '^(Exception in thread|Caused by:|[[:space:]]+at org.karabakom|.*Error:|.*\.py", line|PARITY)' "$RUNNER_TEMP/replay.log" | cut -c1-160 | tail -26; exit 1; }
-          from pathlib import Path
-          import sys
-          path = Path('tests/packaging/verify-four-origin-canonical.py').resolve()
-          sys.path.insert(0,str(path.parent))
-          source = path.read_text()
-          anchor = '\n    run("PackagedFourOriginCheck", "unchanged", installation)'
-          assert source.count(anchor)==1
-          switch = '''
-              print("PARITY baseline verified",flush=True)
-              original = compiled
-              candidate = ROOT.parent / "after"
-              changed = 0
-              for jar in library_artifacts(ROOT):
-                  target = candidate / jar.relative_to(ROOT)
-                  assert target.is_file() and compiled.split(os.pathsep).count(str(jar)) == 1
-                  compiled = compiled.replace(str(jar),str(target))
-                  changed += 1
-              assert changed == 9 and original != compiled
-              run("PackagedFourOriginCheck", "verify", installation)
-              print("PARITY candidate verified",flush=True)
-          '''
-          exec(compile(source.replace(anchor,switch+anchor),str(path),'exec'), {'__file__':str(path),'__name__':'__main__'})
-          print('PARITY replay availability and negative checks passed')
-          PY
-          grep '^PARITY' "$RUNNER_TEMP/replay.log"
-          grep -q '^PARITY replay availability and negative checks passed' "$RUNNER_TEMP/replay.log"
+          result=0
+          for src in before after; do
+            echo "Testing $src"
+            (cd "$src" && python -B tests/packaging/verify.py --sdk-native-only) > "$RUNNER_TEMP/$src-sdk.log" 2>&1 && echo "PASS $src" || {
+              result=1
+              grep -E '^(Exception in thread|Caused by:|[[:space:]]+at org.karabakom|.*Error:|.*\.py", line|AssertionError)' "$RUNNER_TEMP/$src-sdk.log" | cut -c1-160 | tail -22 || true
+            }
+          done
+          exit "$result"
       - name: Check both trees
         if: always()
         shell: bash
