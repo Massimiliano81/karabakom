@@ -1,0 +1,62 @@
+name: AR.10.3 characterize unchanged writer
+on:
+  push:
+    branches: [ar-10-3]
+    paths: ['.github/workflows/ar-10-3-regression.yml']
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {suite: java, os: ubuntu-24.04}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fcbe4761507a655f30dc0189b49eae14123e0111
+          persist-credentials: false
+      - name: Verify source and index
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "fcbe4761507a655f30dc0189b49eae14123e0111"
+          test "$(git rev-parse HEAD^{tree})" = "055f4214f0394c26072d61bb3247c59e18abcf48"
+          test -z "$(git --no-optional-locks status --porcelain)"
+          git --no-optional-locks ls-files -s -z | sha256sum > "$RUNNER_TEMP/index.sha"
+          cat "$RUNNER_TEMP/index.sha"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - if: matrix.suite == 'java'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+      - if: matrix.suite == 'java'
+        name: Prepare Maven dependencies and Surefire provider
+        shell: bash
+        run: |
+          set -euo pipefail
+          mvn -v
+          mvn -B -ntp clean verify -Dtest=SemanticEngineTest -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/targeted.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|Tests run: .* -- in ' "$RUNNER_TEMP/targeted.txt" | tail -65; exit 1; }
+          grep -E 'Tests run: .* -- in |BUILD SUCCESS' "$RUNNER_TEMP/targeted.txt"
+      - name: Exercise new characterization before extraction
+        shell: bash
+        run: |
+          set -euo pipefail
+          mvn -o -B -ntp -pl libraries/karabakom-persistence -am test -Dtest=StoreTest#qualificationReplayAndConditionalAdvanceStayAtomicAcrossReopen -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/test.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|Tests run: .* -- in ' "$RUNNER_TEMP/test.txt" | tail -35; exit 1; }
+          grep 'Tests run: 1, Failures: 0, Errors: 0, Skipped: 0 -- in org.karabakom.persistence.StoreTest' "$RUNNER_TEMP/test.txt"
+      - if: always()
+        name: Recheck source and logical index
+        shell: bash
+        run: |
+          set -euo pipefail
+          git --no-optional-locks ls-files -s -z | sha256sum -c "$RUNNER_TEMP/index.sha"
+          test "$(git rev-parse HEAD)" = "fcbe4761507a655f30dc0189b49eae14123e0111"
+          git --no-optional-locks diff --exit-code --stat
+          git --no-optional-locks diff --cached --exit-code --stat
+          git --no-optional-locks status --short
