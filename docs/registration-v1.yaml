@@ -226,7 +226,7 @@ components:
           schema:
             allOf:
               - {$ref: '#/components/responses/Receipt/content/application~1json/schema'}
-              - {type: object, properties: {status: {enum: [ADMITTED, PRIVATE_QUALIFICATION, PUBLISHED, REJECTED, REJECTED_DUPLICATE]}}}
+              - {type: object, properties: {status: {enum: [ADMITTED, PRIVATE_QUALIFICATION, PUBLISHED, REJECTED, REJECTED_DUPLICATE, SUPERSEDED, WITHDRAWN]}}}
     Receipt:
       description: Immutable intake receipt on submission or retry. Status reads project the latest workflow state.
       content:
@@ -236,7 +236,7 @@ components:
             required: [registrationId, status, provider, composition, digest, received, location]
             properties:
               registrationId: {type: string, format: uuid}
-              status: {type: string, enum: [ADMITTED, PRIVATE_QUALIFICATION, VALIDATED, APPROVED, PUBLISHED, REJECTED, REJECTED_DUPLICATE, STALE]}
+              status: {type: string, enum: [ADMITTED, PRIVATE_QUALIFICATION, VALIDATED, APPROVED, PUBLISHED, REJECTED, REJECTED_DUPLICATE, STALE, SUPERSEDED, WITHDRAWN]}
               remediationReason: {type: string, maxLength: 512}
               publicationDecision: {type: string, format: uuid}
               provider: {type: string}
@@ -273,6 +273,10 @@ components:
                     bindings: {type: integer, minimum: 1}
                     assessmentId: {type: string, pattern: '^[a-f0-9]{64}$'}
                     reused: {type: boolean}
+                    reviewId:
+                      type: string
+                      format: uuid
+                      description: Identifier of the independent workflow for this offering revision.
                     outcome:
                       type: string
                       enum: [ACCEPTANCE, TRIAGE]

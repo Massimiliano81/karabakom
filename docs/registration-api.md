@@ -91,6 +91,10 @@ A provider may inspect the technical identities and English-3 evaluations record
 
 For a deterministic evaluation, `outcome` records either `ACCEPTANCE` (ready for review) or `TRIAGE` (a private exception with a `reason` code). A reused assessment can still require Triage. The field can be absent on earlier records or during assisted processing. Absence conveys no readiness. No child is approved or published by these values.
 
+For a multi-offering deterministic assessment, `reviewId` identifies the individual review workflow of an eligible offering. Use it as the registration identifier for status, intent and independent review. The admission UUID continues to identify the original submission. Use the current qualification revision and association digest obtained by the authorized reviewer. A review identifier alone grants no authority. A Triage row has no review identifier. Single-offering workflows continue to use their admission UUID.
+
+When changing an existing offering, send the intent on the new review ID and name the exact predecessor review ID and publication decision. REPLACE retires that predecessor only on successful publication. COEXIST keeps the comparison publication active. A different operation of the same acquisition is independent. A matching historical review can be returned again after resubmission. Check its current decision and runtime availability separately. GET status on a retired child returns `SUPERSEDED` after a replacement or `WITHDRAWN` after a withdrawal. The publication decision identifier is omitted in both states. The original decision remains in the audit history.
+
 A mixed submission keeps the public `PRIVATE_QUALIFICATION` status. Read the offering pages to distinguish the results. A multi-offering result cannot be approved by a receipt-level command. The reader reports historical evidence and provides no current runtime or discovery guarantee. No model response, candidate list or authorization grant is included. See the [schema](registration-v1.yaml) and [Registry rules](semantic-registry.md#offering-evidence).
 
 ## Semantic admission

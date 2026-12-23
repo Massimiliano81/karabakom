@@ -1,8 +1,10 @@
 # Accepted first-public-release roadmap
 
-## AR.10.5 — Deterministic offering qualification
+## AR.10.6 — Independent human review and publication
 
-**Implementation submitted for maintainer review on 23 December 2026.** [AR.10.5 evidence](docs/analysis/ar-10-5-offering-qualification.md) covers the compact receipt, independent deterministic results and the 97/3 fixture. Acceptance means eligibility for review. Per-offering compilation and publication remain in AR.10.6.
+**Implementation submitted for maintainer review on 23 December 2026.** [AR.10.6 evidence](docs/analysis/ar-10-6-offering-publication.md) covers publication, replacement, recovery and availability. [Review IDs](docs/registration-api.md#offering-receipt-pages) connect multi-offering receipts to existing human review commands. Automatic approval remains outside this increment.
+
+**AR.10.5 approved by the maintainer on 23 December 2026.** [AR.10.5 evidence](docs/analysis/ar-10-5-offering-qualification.md) covers the compact receipt, independent deterministic results and the 97/3 fixture. Acceptance means eligibility for review.
 
 **AR.10.4 approved by the maintainer on 23 December 2026.** The [AR.10.4 report](docs/analysis/ar-10-4-offering-reuse.md) covers the journal, dependency checks and [bounded offering pages](docs/registration-api.md#offering-receipt-pages). The measured 99/1 result concerns deterministic English-3 evaluations. Approval and publication still use the existing receipt-level controls.
 
@@ -12,15 +14,15 @@
 
 **AR.10.1 approved by the maintainer on 23 December 2026.** [ADR 0037](docs/adr/0037-offering-qualification-lifecycle.md) records the approved target architecture and D48.1–D48.29. [AR.10.0.C](docs/analysis/ar-10-0-baseline.md) passed ordinary regression with documented limits. The original AR.10.0.B NOT PASS remains historical. Keep the tag fixed. Carry forward immediate-body MCP refusal behavior and Windows TLS timing for release qualification.
 
-AR.10.5 covers deterministic child outcomes with AI disabled. No later implementation, data deletion, live inference, production AI or release authority follows. Earlier R1–R3 and D34 entries retain their recorded scope. Use the approved offering design for planning. Existing runtime contracts remain in force until replaced and qualified.
+AR.10.6 covers independent publication under human review. No later implementation, data deletion, live inference, production AI or release authority follows. Earlier R1–R3 and D34 entries retain their recorded scope. Use the approved offering design for planning. Existing runtime contracts remain in force until replaced and qualified.
 
 | Planned increment | Deliverable and exit criterion |
 | --- | --- |
 | AR.10.2 | Submitted for review. Classify code, schemas, compatibility readers, tests and fixtures as KEEP, REFACTOR, REWRITE, REMOVE or UNCERTAIN. Trace consumers and protect coverage before removing anything. |
 | AR.10.3 | Approved. Registry owns the outcome and worker transitions. Persistence owns conditional writes and replay. See the [parity checks](docs/analysis/ar-10-3-qualification.md). |
 | AR.10.4 | Approved. Scoped provider and offering identities, immutable receipt membership, local revision fingerprints, deterministic assessment reuse and paged receipt links. |
-| AR.10.5 | Implemented, pending review. AI off, 97 ready for Acceptance, three private exceptions and zero new publications. Compact parent and bounded child evidence. |
-| AR.10.6 | Qualify compilation, publication, explicit replacement, coexistence, recovery, withdrawal, lease checks and deterministic discovery under human review first. Repeat 99/1 on a fully published set with no interruption to unchanged offerings. |
+| AR.10.5 | Approved. AI off, 97 ready for Acceptance, three private exceptions and zero new publications. Compact parent and bounded child evidence. |
+| AR.10.6 | Implemented, pending review. Independent compiled proposals, human confirmation, explicit replacement and coexistence, recovery, withdrawal and discovery checks. |
 | AR.10.7 | Introduce governed automatic decisions, independent-review precedence, transactional audit and policy transitions. Keep AI disabled. |
 | AR.10.8 | Implement Triage commands, override reconciliation and the minimum governed synonym and impact operations shared with R1.6. Preserve independent review by default. |
 | AR.10.9 | Reconcile K.6, qualify K.7 adapter, K.8 lifecycle and K.9 calibration, then seek K.10 decision. Calibration evidence precedes any automatic AI approval. Keep separate live-test authorization. |
