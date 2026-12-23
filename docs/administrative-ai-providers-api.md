@@ -308,8 +308,12 @@ Replace it with a valid numeric `usage.confidenceThreshold` before saving.
 
 In Studio, AI Usage accepts a decimal fraction with up to 14 fractional
 digits. Percentages, numeric strings, null and nonfinite values are invalid.
-The semantic chat adapter requests a bounded JSON array with target, candidate,
-outcome, explanation and confidence. The anonymous private profile also disables
+The semantic chat adapter requests one answer per target in request order.
+The contextual-4 schema uses prefixItems, items=false and per-position anyOf.
+MATCH requires an opaque candidate from that position and a numeric confidence
+between zero and one. AMBIGUOUS, NO_MATCH and INSUFFICIENT_EVIDENCE require
+an empty candidate and null confidence. All answers require a short explanation.
+No fallback to unrestricted generation or automatic retry follows rejection. The anonymous private profile also disables
 thinking using the chat template extension. Incompatible providers fail closed.
 Connection diagnostics use their existing fixed request.
 

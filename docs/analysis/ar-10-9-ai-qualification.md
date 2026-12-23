@@ -6,6 +6,16 @@
 
 The maintainer accepted AR.10.8 and the interactive design. Use that design for AR.10.10. Integrated Web and Desktop review is outstanding. Baseline [fc7a841a](https://github.com/Massimiliano81/karabakom/commit/fc7a841a683e6dc1f352b46aafaa11236a1ddf53). Work used a separate GitHub branch and disposable CI checkouts. Local workspace unavailable.
 
+## AR.10.9.A — Structured responses
+
+The previous private run with contextual-3 returned invalid batches. [Implementation](https://github.com/Massimiliano81/karabakom/commit/0131ede61cd1004a4c67a983c950e32353eaa638) changes the template to contextual-4. Keep benchmark populations and prompt versions separate. No previous score establishes calibration for this version.
+
+- The adapter compiles the ordered projection into a fixed-length tuple. Each position allows only its own target, candidate keys and a distinct abstention form. No labels or descriptions are copied into the schema. Existing input, wire size, deadline, transport and sharing limits still apply.
+- The Registry checks the reply independently. Ambiguous batch identity, invalid shape, duplicate fields, unknown, repeated, missing or reordered targets discard the batch. One malformed selection in an otherwise identified multi-target batch yields private INVALID evidence with a local reason. Its valid siblings remain available for inspection. No salvage across an invalid envelope. A single rejected selection throws a bounded reason. A missing score cannot qualify, including when conflict detection also applies.
+- The runner exports fixed reason codes in place of arbitrary exception messages and retains independent choices in rejected observations. Any rejected row prevents a successful panel. No schema downgrade, extra inference request, production activation or new dependency.
+- Independent review flagged malformed confidence on a conflicting selector. A focused regression covers the correction. The first [offline run](https://github.com/Massimiliano81/karabakom/actions/runs/51360194774) included an entirely invalid selection fixture. The [final Ubuntu run](https://github.com/Massimiliano81/karabakom/actions/runs/51360788894/job/158680210101) passed 43 focused Java tests (18 matching, 12 registry, 7 transport, 2 TLS and 4 provider), the 144-row mixed diagnostic fixture and the 144-row synthetic success rehearsal. The diagnostic fixture forced one invalid candidate per request. All 144 rows failed with UNLISTED_CANDIDATE, with valid sibling evidence retained where present. These counts describe injected faults, not measured provider performance.
+- Real provider support for tuple schemas, live semantic correctness, calibration, full reactor and packaging on this revision remain unverified. Next exercise the wider negative matrix before repeating the private trial.
+
 ## Decisions and evidence boundaries
 
 | Area | Observed behavior and remaining work |
@@ -42,7 +52,7 @@ Independent review of the initial diff identified an exception handler that coul
 
 The maintainer authorized a synthetic Luna trial on the private workstation. No live call was made from GitHub Actions. The [offline rehearsal](https://github.com/Massimiliano81/karabakom/actions/runs/51352674451/job/158652084555) uses fabricated selections and discards them. It compiles the live entry point but cannot establish connectivity or model compatibility.
 
-Use an isolated checkout of [896b0429](https://github.com/Massimiliano81/karabakom/commit/896b0429b8ba2baee2df1440016828473f268624) with Java 27, Maven and Python 3.10 or newer. From its root run the following PowerShell commands. Store output outside the checkout.
+Use an isolated checkout of [0131ede6](https://github.com/Massimiliano81/karabakom/commit/0131ede61cd1004a4c67a983c950e32353eaa638) with Java 27, Maven and Python 3.10 or newer. From its root run the following PowerShell commands. Store output outside the checkout.
 
 ```powershell
 mvn -B -ntp -pl libraries/karabakom-server -am clean test "-Dtest=AiProvidersTest" "-Dsurefire.failIfNoSpecifiedTests=false"
@@ -54,7 +64,10 @@ $output = New-Item -ItemType Directory -Path (Join-Path $HOME ("luna-panel-" + [
 Push-Location $output.FullName
 try {
     python -B $panel --live
-    if ($LASTEXITCODE -ne 0) { throw 'Private panel failed' }
+    if ($LASTEXITCODE -ne 0) {
+        if (Test-Path .\luna-diagnostic.json) { Get-Item -LiteralPath .\luna-diagnostic.json }
+        throw 'Private panel failed'
+    }
     Get-Item -LiteralPath .\luna-panel.json
 } finally { Pop-Location }
 ```

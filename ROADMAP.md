@@ -2,6 +2,8 @@
 
 ## AR.10.9 — AI semantic qualification
 
+**AR.10.9.A implemented for review.** [Target-specific response validation](docs/analysis/ar-10-9-ai-qualification.md#ar109a--structured-responses) uses template `contextual-4`. Next assess negative and conflicting cases (B), then repeat the private panel (C) before considering K.10.
+
 **In progress.** [Offline qualification and limits](docs/analysis/ar-10-9-ai-qualification.md). Bound AI matches remain private without independent calibration. Production AI stays locked. K.10 is pending.
 
 **AR.10.8 and the interactive design approved by the maintainer on 23 December 2026.** [AR.10.8 evidence](docs/analysis/ar-10-8-offering-triage.md) covers [Triage commands](docs/registration-api.md#offering-triage-commands), resubmission, enterprise synonym impact and versioned manual corrections. Preserve the accepted prototype as the functional and visual reference for AR.10.10. Authenticated Web and Desktop qualification remains separate.
@@ -20,7 +22,7 @@
 
 **AR.10.1 approved by the maintainer on 23 December 2026.** [ADR 0037](docs/adr/0037-offering-qualification-lifecycle.md) records the approved target architecture and D48.1–D48.29. [AR.10.0.C](docs/analysis/ar-10-0-baseline.md) passed ordinary regression with documented limits. The original AR.10.0.B NOT PASS remains historical. Keep the tag fixed. Carry forward immediate-body MCP refusal behavior and Windows TLS timing for release qualification.
 
-AR.10.9 includes authorization for isolated Luna testing with synthetic data on the private workstation. [Private execution](docs/analysis/ar-10-9-ai-qualification.md#private-panel-execution) remains pending. No data deletion, production AI or release authority follows. Earlier R1–R3 and D34 entries retain their recorded scope. Use the approved offering design for planning. Existing runtime contracts remain in force until replaced and qualified.
+AR.10.9 includes authorization for isolated Luna testing with synthetic data on the private workstation. The earlier private trial produced rejected answers. [Repeat execution](docs/analysis/ar-10-9-ai-qualification.md#private-panel-execution) with the new schema is pending. No data deletion, production AI or release authority follows. Earlier R1–R3 and D34 entries retain their recorded scope. Use the approved offering design for planning. Existing runtime contracts remain in force until replaced and qualified.
 
 | Planned increment | Deliverable and exit criterion |
 | --- | --- |
