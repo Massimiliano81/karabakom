@@ -2882,7 +2882,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 var q = journal.qualification(registration.get()).orElseThrow();
                 var confirmed = journal.confirmation(registration.get()).orElseThrow();
                 var publication = journal.latest(registration.get()).orElseThrow();
-                if (journal.superseded(registration.get(),deadline) || !publication.state().equals("PUBLISHED")
+                if (!publication.state().equals("PUBLISHED")
+                        || !journal.publicationCurrent(registration.get(),publication.id(),deadline)
                         || !publication.evidence().equals(confirmed.id().toString())
                         || !confirmed.qualification().equals(q.id())) return false;
                 QualificationEvidence qualified;

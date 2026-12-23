@@ -377,6 +377,16 @@ public final class RegistrationService implements AutoCloseable {
 
     /** Return the same absence result for a missing receipt or another provider's receipt. */
     public Optional<Receipt> status(ResourceServer.Principal principal, UUID id, UUID correlation) {
+        return receiptStatus(principal,id,correlation).map(receipt -> {
+            if (receipt.publicationDecision() == null || journal.reviewSelector(id).isEmpty()
+                    || journal.publicationCurrent(id,receipt.publicationDecision(),
+                            System.nanoTime() + java.time.Duration.ofSeconds(2).toNanos())) return receipt;
+            return new Receipt(id,journal.superseded(id) ? "SUPERSEDED" : "WITHDRAWN",receipt.provider(),
+                    receipt.composition(),receipt.digest(),receipt.received(),receipt.location(),null,null);
+        });
+    }
+
+    private Optional<Receipt> receiptStatus(ResourceServer.Principal principal, UUID id, UUID correlation) {
         String provider = provider(principal, Operation.READ_RECEIPT, correlation);
         var technical = inbox.technical(id);
         if (technical.isPresent()) {

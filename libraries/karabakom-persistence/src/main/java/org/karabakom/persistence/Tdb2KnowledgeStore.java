@@ -5751,6 +5751,11 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             throw new IllegalStateException("TERMINAL_REGISTRATION");
     }
 
+    @Override public boolean publicationCurrent(UUID id, UUID publication, long deadline) {
+        return transaction(false, () -> decision(id).filter(d -> d.id().equals(publication)
+                && "PUBLISHED".equals(d.state()) && publicationNotWithdrawn(id,d)).isPresent(), deadline);
+    }
+
     @Override public boolean activePredecessor(UUID id, UUID publication) {
         return transaction(false, () -> decision(id).filter(d -> d.id().equals(publication)
                 && hasOfferingEffect(d) && publicationNotWithdrawn(id,d)).isPresent());

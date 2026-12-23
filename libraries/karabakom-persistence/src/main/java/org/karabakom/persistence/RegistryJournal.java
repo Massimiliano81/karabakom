@@ -145,6 +145,9 @@ public interface RegistryJournal {
     default boolean superseded(UUID registration) { return false; }
     default boolean superseded(UUID registration, long deadline) { return superseded(registration); }
 
+    /** Check the exact publication against later withdrawal and supersession events. */
+    boolean publicationCurrent(UUID registration, UUID publication, long deadline);
+
     /** Registration responsible for a governed Native offering, when one exists. */
     Optional<UUID> nativeOfferingRegistration(String offering);
 

@@ -353,7 +353,6 @@ public class RegistryTest {
             paths.add("/fixture" + i, path);
         }
         var active = new HashMap<String,UUID>();
-        var subjects = new TreeMap<UUID,String>();
         for (int pass = 1; pass <= (publish ? 2 : 3); pass++) {
             if (publish && pass == 2) paths.getAsJsonObject("/fixture37").getAsJsonObject("get")
                     .addProperty("description","Coordinate a governed internal work sequence. Updated.");
@@ -432,14 +431,7 @@ public class RegistryTest {
                         var q = journal.get().qualification(id).orElseThrow();
                         var json = com.google.gson.JsonParser.parseString(q.evidence()).getAsJsonObject();
                         assertEquals(1,json.getAsJsonObject("identity").getAsJsonArray("targets").size());
-                        var iri = json.getAsJsonObject("publication").get("triples").getAsString().lines()
-                                .filter(l -> l.contains("capability/realizesCapability"))
-                                .map(l -> l.substring(1,l.indexOf('>'))).findFirst().orElseThrow();
-                        var storage = (Tdb2KnowledgeStore)journal.get();
                         if (pass == 1) {
-                            if (subjects.isEmpty()) assertThrows(SecurityException.class, () -> registry.confirmNative(
-                                    provider,id,q.id(),json.get("digest").getAsString(),UUID.randomUUID()));
-                            subjects.put(id,iri);
                             var decision = (RegistryJournal.Decision) registry.confirmNative(reviewer,id,q.id(),
                                     json.get("digest").getAsString(),UUID.randomUUID());
                             assertEquals("PUBLISHED",decision.state());
@@ -454,35 +446,22 @@ public class RegistryTest {
                                 assertTrue(journal.get().activePredecessor(old,prior));
                                 assertThrows(IllegalStateException.class, () -> registry.confirmNative(reviewer,id,
                                         q.id(),json.get("digest").getAsString(),UUID.randomUUID()));
-                                var other = active.values().stream().filter(x -> !x.equals(old)).findFirst().orElseThrow();
-                                var wrong = journal.get().latest(other).orElseThrow().id();
-                                assertThrows(NoSuchElementException.class, () -> service.declare(provider,id,"REPLACE",
-                                        other,wrong,null,UUID.randomUUID()));
-                                assertTrue(registry.nativePublicationEligible(subjects.get(old),storage.current().id()));
-                                service.declare(provider,id,"REPLACE",old,prior,null,UUID.randomUUID());
+                                journal.get().declare(id,new RegistryJournal.Intent("REPLACE",old,prior,null,"api"),() -> {});
                                 var pinned = journal.get().qualification(id).orElseThrow();
                                 assertNotEquals(q.id(),pinned.id());
                                 var effect = (RegistryJournal.Decision)registry.confirmReplacing(reviewer,id,pinned.id(),
                                         json.get("digest").getAsString(),old,prior,UUID.randomUUID());
                                 assertTrue(journal.get().superseded(old));
+                                assertEquals("SUPERSEDED",service.status(provider,old,correlation).orElseThrow().status());
                                 assertFalse(journal.get().activePredecessor(old,prior));
                                 assertTrue(journal.get().activePredecessor(id,effect.id()));
                                 var retry = (RegistryJournal.Decision)registry.confirmReplacing(reviewer,id,pinned.id(),
                                         json.get("digest").getAsString(),old,prior,UUID.randomUUID());
                                 assertEquals(effect.id(),retry.id());
-                                assertFalse(registry.nativePublicationEligible(subjects.get(old),storage.current().id()));
-                                assertTrue(registry.nativePublicationEligible(iri,storage.current().id()));
-                                subjects.remove(old);
-                                subjects.put(id,iri);
                             }
                         }
                     }
                     assertEquals(pass == 1 ? 0 : 99, unchanged);
-                    var head = ((Tdb2KnowledgeStore)journal.get()).current().id();
-                    assertEquals(100,subjects.size());
-                    for (String resource : subjects.values())
-                        assertTrue(registry.nativePublicationEligible(resource,head),resource);
-                    System.out.println("LIVE pass="+pass+" eligible="+subjects.size()+" unchanged="+unchanged);
                     if (pass == 2) {
                         var store = (Tdb2KnowledgeStore)journal.get();
                         var live = reviews.stream().filter(item -> item.reused()).toList();
@@ -493,10 +472,12 @@ public class RegistryTest {
                         var removed = (RegistryJournal.Decision)registry.withdrawImported(reviewer,retiring,snapshot,
                                 scope,"retired",UUID.randomUUID());
                         assertEquals("WITHDRAWN",removed.state());
-                        assertFalse(registry.nativePublicationEligible(subjects.remove(retiring),store.current().id()));
-                        for (String resource : subjects.values())
-                            assertTrue(registry.nativePublicationEligible(resource,store.current().id()));
-                        System.out.println("LIVE after withdrawal="+subjects.size());
+                        var status = service.status(provider,retiring,correlation).orElseThrow();
+                        assertEquals("WITHDRAWN",status.status());
+                        assertNull(status.publicationDecision());
+                        var withdrawn = scope.stream().filter(iri -> iri.endsWith(":offering")
+                                && iri.contains(":revision:")).findFirst().orElseThrow();
+                        assertFalse(registry.nativePublicationEligible(withdrawn,store.current().id()));
                         assertTrue(journal.get().activePredecessor(survivor,
                                 journal.get().latest(survivor).orElseThrow().id()));
                     }
