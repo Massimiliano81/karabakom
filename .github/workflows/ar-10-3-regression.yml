@@ -1,4 +1,4 @@
-name: AR.10.3 characterize unchanged writer
+name: AR.10.3 resolve test provider and verify unchanged writer
 on:
   push:
     branches: [ar-10-3]
@@ -36,20 +36,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '27'
-      - if: matrix.suite == 'java'
-        name: Prepare Maven dependencies and Surefire provider
-        shell: bash
-        run: |
-          set -euo pipefail
-          mvn -v
-          mvn -B -ntp clean verify -Dtest=SemanticEngineTest -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/targeted.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|Tests run: .* -- in ' "$RUNNER_TEMP/targeted.txt" | tail -65; exit 1; }
-          grep -E 'Tests run: .* -- in |BUILD SUCCESS' "$RUNNER_TEMP/targeted.txt"
       - name: Exercise new characterization before extraction
         shell: bash
         run: |
           set -euo pipefail
-          mvn -o -B -ntp -pl libraries/karabakom-persistence -am test -Dtest=StoreTest#qualificationReplayAndConditionalAdvanceStayAtomicAcrossReopen -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/test.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|Tests run: .* -- in ' "$RUNNER_TEMP/test.txt" | tail -35; exit 1; }
-          grep 'Tests run: 1, Failures: 0, Errors: 0, Skipped: 0 -- in org.karabakom.persistence.StoreTest' "$RUNNER_TEMP/test.txt"
+          mvn -B -ntp test -Dtest=StoreTest#qualificationReplayAndConditionalAdvanceStayAtomicAcrossReopen -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/test.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|Tests run: .* -- in ' "$RUNNER_TEMP/test.txt" | tail -35; exit 1; }
+          grep 'Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, .* -- in org.karabakom.persistence.StoreTest' "$RUNNER_TEMP/test.txt"
       - if: always()
         name: Recheck source and logical index
         shell: bash
