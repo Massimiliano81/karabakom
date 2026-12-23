@@ -1,6 +1,6 @@
 # AR.10.0 — Baseline and lifecycle dependency inventory
 
-23 December 2026 · AR.10.0.A inventory complete · AR.10.0.B NOT PASS
+23 December 2026 · AR.10.0.A inventory complete · AR.10.0.B NOT PASS · AR.10.0.C PASS WITH DOCUMENTED LIMITATIONS
 
 Use the current code as the starting point for selective lifecycle redesign. Do not roll back. The historical AR.8 journal already keys qualification and confirmation by registration. D40 retains the human-only gate. Neither rollback resolves the central constraint.
 
@@ -14,7 +14,7 @@ Use the current code as the starting point for selective lifecycle redesign. Do 
 | Parent | `2ba3cf35916233373bb876542c167a4a17fef5e8` |
 | Inventory | 1,293 blobs in the complete recursive tree. The 36 changed files since the parent include tests, documentation and ignore rules. No production Java or POM changed. |
 
-The [ar-10-baseline tag](https://github.com/Massimiliano81/karabakom/tree/ar-10-baseline) identifies the immutable input. AR.10.0.A inspected the remote tree. AR.10.0.B verified isolated checkouts on GitHub Actions. The assessment changes no production code, tests, database or policy.
+The [ar-10-baseline tag](https://github.com/Massimiliano81/karabakom/tree/ar-10-baseline) identifies the immutable input. AR.10.0.A inspected the remote tree. AR.10.0.B verified isolated checkouts on GitHub Actions. AR.10.0.A and B changed no production code, tests, database or policy. The later test-only candidate is recorded separately below.
 
 **D48.29, maintainer decision.** Future work need not migrate experimental pre-release data. Fresh disposable stores are acceptable. This removes a compatibility requirement only. It grants no permission to delete existing stores, credentials or audit records, weaken authorization, drop supported wire protocols, or remove recovery within the new format. Verify consumers before removal. Preserve Git history and the scope of previous acceptance evidence.
 
@@ -131,7 +131,29 @@ The [final workflow](https://github.com/Massimiliano81/karabakom/blob/6319ec0d82
 
 Targeted runs, interrupted reactors and retries are diagnostic evidence only. They are never added to the total or combined to replace a failing full run. The CSV supports per-class counts and the identity of the expected skip. The original host's per-invocation XML is not tracked, so exact Java name-by-name parity against that historical run is unverified. No test exclusion, application change or weakened security check was used. Packaged, live provider, dedicated performance and release qualification are outside AR.10.0.B.
 
-**Next gate.** Diagnose the intermittent MCP response loss, then require a clean full regression on a separately identified candidate. Keep the existing tag fixed. Record any portability corrections separately from this baseline. No release or AR.10.1 implementation is approved here.
+**Gate at the end of B.** Diagnose the intermittent MCP response loss, then require a clean full regression on a separately identified candidate. Keep the existing tag fixed. Record any portability corrections separately from this baseline. No release or AR.10.1 implementation is approved here.
+
+## AR.10.0.C — Test portability and baseline stabilization
+
+[Candidate e5cf70cb](https://github.com/Massimiliano81/karabakom/commit/e5cf70cb6f84dc872cfc46ca8b3f4b0addee5c3a) descends from the AR.10.0.B report. The original tag stays at `386ab75f`. This increment changes six Java test files and one test-resource checkout rule. No production code, runtime policy, test exclusion, golden output or test timeout changed.
+
+### What changed
+
+- **MCP.** Header rejections could race a concurrent client body write. For the expected early refusals the test client now uses HTTP `Expect: 100-continue`. It can receive a final rejection before transmitting content. Status assertions remain in place, ordinary successful POSTs still send their bodies directly and no HTTP retry was added. [Five additional Windows runs](https://github.com/Massimiliano81/karabakom/actions/runs/51271274092/job/158376436877) passed 19 cases each on the same MCP source before the unrelated acquisition and checkout adjustments. This establishes fixture stability in these runs only. The original transport symptom for clients sending an immediate body on rejected requests remains unqualified. No server fix is claimed.
+- **File identity.** Normalize CRLF in the test YAML before mutation and assert each invalid input differs. Canonicalize the JUnit root passed to the AI child process and the Studio handler. Use POSIX permissions where available and the DOS read-only flag otherwise, restoring the initial POSIX permissions. Preserve authorization and ownership checks.
+- **Network identity.** The [first Linux reactor](https://github.com/Massimiliano81/karabakom/actions/runs/51271274092/job/158376436618) observed different local interface addresses for the accepted TLS socket and the connecting client. Assert the exact listener destination on the accepted socket and independently verify that the source address belongs to a local interface. The original requirement that the two addresses coincide was specific to a single-interface route.
+- **Frozen comparison.** [Windows](https://github.com/Massimiliano81/karabakom/actions/runs/51272242219/job/158379571660) converted the AR.2 reference to CRLF. Pin LF for that file in `.gitattributes` to match the LF-delimited capture. The exact equality check and stored reference bytes remain unchanged.
+
+### Evidence and limits
+
+GitHub Actions checked out the candidate SHA and tree explicitly, separate from the temporary workflow commits. The initial Linux dependency download hit HTTP 429 before testing. The subsequent runners populated the cache online, then ran `mvn -o -B -ntp clean verify` without a test filter. The default Windows checkout used the runner's ordinary temporary directory.
+
+- [Ubuntu 24.04](https://github.com/Massimiliano81/karabakom/actions/runs/51272426691/job/158380161905) passed the full reactor with Temurin 27.0.1.1 and Maven 3.10.2. All 96 Surefire class counts matched TEST.1. Of 1,111 invocations, 1,110 passed and only the external Keycloak integration was skipped.
+- [Flutter 3.44.8](https://github.com/Massimiliano81/karabakom/actions/runs/51272426691/job/158380162322) passed analysis and all 120 cases in both normal and seed 42 order. [Python](https://github.com/Massimiliano81/karabakom/actions/runs/51272426691/job/158380162343) passed all four I.4 cases.
+- [Windows with ambient DNS](https://github.com/Massimiliano81/karabakom/actions/runs/51272426691/job/158380162394) ran all 1,111 Java invocations. The original MCP, setup, fixture and comparison cases passed. Two TLS cases failed and one Keycloak case was skipped. [A fresh focused run](https://github.com/Massimiliano81/karabakom/actions/runs/51275713528/job/158390955661) reproduced the AI gateway latch timeout and the OIDC socket timeout before the expected certificate rejection.
+- [Windows with local JVM resolution](https://github.com/Massimiliano81/karabakom/actions/runs/51276334836/job/158393006462) used a temporary hosts file only for offline JVMs. The [exact workflow](https://github.com/Massimiliano81/karabakom/blob/902c5238364e60418dd4b53d46f4ebd4b58306cc/.github/workflows/ar-10-0-c-regression.yml) maps localhost and the runner's own IPv4 addresses through `-Djdk.net.hosts.file`. It leaves system DNS, certificate verification and test timeouts intact. Both affected classes passed the focused check. The complete reactor then passed on Temurin 27.0.1.1 and Maven 3.9.16 with the same 96 classes, 1,111 invocations and single Keycloak skip as Linux. The controlled result does not prove a specific DNS root cause or a pass on Windows with ambient resolution.
+
+**AR.10.0.C — PASS WITH DOCUMENTED LIMITATIONS for ordinary regression.** Count each case once across platforms and repetitions. Of 1,235 expected cases, 1,234 passed and one external integration was skipped. The final successful jobs verified the source SHA, tracked files and logical index. AR.10.0.B retains its historical NOT PASS. Review ordinary immediate-body refusals and environment-dependent TLS timing separately before release. No production transport, external Keycloak, live AI, packaging or release qualification is implied.
 
 ## Recommended sequence for AR.10.1
 
