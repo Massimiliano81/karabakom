@@ -91,6 +91,13 @@ void main() {
     expect(state.valid('confidenceThreshold', 0.9499), isFalse);
     expect(state.valid('confidenceThreshold', 0.95), isTrue);
     expect(state.valid('confidenceThreshold', 1), isTrue);
+    final rounded = await api.request('GET', '/usage');
+    rounded['usage']['confidenceThreshold'] = 0.95;
+    rounded['legacyThreshold'] = '0.94999999999999999999';
+    state.accept(rounded);
+    expect(state.valid('confidenceThreshold', state.draft['confidenceThreshold']), isFalse);
+    state.edit('confidenceThreshold', 0.95);
+    expect(state.dirty, isTrue);
     expect(api.writes, 0);
   });
 

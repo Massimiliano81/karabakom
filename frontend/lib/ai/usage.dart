@@ -102,6 +102,10 @@ class UsageState extends State<Usage> {
                   item['model'] is! String)) {
       throw const AiFailure(0, 'invalid_response');
     }
+    // A legacy subminimum decimal can round up to 0.95 in a double.
+    // Keep the original text invalid until the operator explicitly repairs it.
+    final legacy = data['legacyThreshold'];
+    if (legacy is String) policy['confidenceThreshold'] = legacy;
     snapshot = data;
     reset();
   }

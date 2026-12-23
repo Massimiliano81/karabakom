@@ -401,13 +401,14 @@ final class AiTlsTest {
                     assertTrue(providers.binding().isPresent());
                     owner.aiWrite(raw -> {
                         var old = com.google.gson.JsonParser.parseString(raw).getAsJsonObject();
-                        old.getAsJsonObject("usage").addProperty("confidenceThreshold",new java.math.BigDecimal("0.9499"));
+                        old.getAsJsonObject("usage").addProperty("confidenceThreshold",new java.math.BigDecimal("0.94999999999999999999"));
                         return old.toString();
                     });
                     assertTrue(providers.binding().isEmpty());
                     var legacyThreshold = providers.execute("usage","",-1,new JsonObject(),admin);
                     var preserved = legacyThreshold.getAsJsonObject("usage");
-                    assertEquals("0.9499",preserved.get("confidenceThreshold").getAsString());
+                    assertEquals("0.94999999999999999999",preserved.get("confidenceThreshold").getAsString());
+                    assertEquals(preserved.get("confidenceThreshold").getAsString(),legacyThreshold.get("legacyThreshold").getAsString());
                     assertFalse(preserved.get("authorized").getAsBoolean());
                     providers.execute("usage-update","",legacyThreshold.get("revision").getAsLong(),limits,admin);
                     assertTrue(providers.binding().isPresent());

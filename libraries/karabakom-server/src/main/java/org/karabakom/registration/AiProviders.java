@@ -568,6 +568,9 @@ final class AiProviders implements AutoCloseable {
             } else exact(b);
             reply.addProperty("sharingEligible",s.eligible());
             reply.add("usage", JSON.toJsonTree(s.usage));
+            // Preserve a legacy value even when clients would round it up to 0.95.
+            if (!s.usage.validThreshold())
+                reply.addProperty("legacyThreshold",s.usage.confidenceThreshold.toString());
             reply.addProperty("strategy", "B");
             reply.addProperty("effective", false);
             reply.addProperty("adaptiveAvailable", false);
