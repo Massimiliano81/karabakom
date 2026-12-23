@@ -1,4 +1,4 @@
-name: AR.10.0.B Java platform isolation
+name: AR.10.0.B Complete Windows baseline
 on:
   push:
     branches: [ar-10-0-b]
@@ -58,22 +58,22 @@ jobs:
         run: |
           $d = New-Item -ItemType Directory -Path ("C:\kb-" + [guid]::NewGuid().ToString("N").Substring(0,8))
           "JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=$($d.FullName)" >> $env:GITHUB_ENV
-      - name: Repeat the four affected classes with explicit java.io.tmpdir
+      - name: Prepare the Maven cache without gating full execution on affected tests
         shell: bash
         run: |
           set -euo pipefail
           mvn -v
           java -XshowSettings:properties -version 2>&1 | grep "java.io.tmpdir"
-          mvn -B -ntp clean verify -Dtest=ResourceServerTest,AdministrativeHttpTest,AiInterruptionTest,McpFoundationTest -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/targeted.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|Tests run: .* -- in ' "$RUNNER_TEMP/targeted.txt" | tail -65; exit 1; }
+          mvn -B -ntp clean verify -Dtest=SemanticEngineTest -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/targeted.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|Tests run: .* -- in ' "$RUNNER_TEMP/targeted.txt" | tail -65; exit 1; }
           grep -E 'Tests run: .* -- in |BUILD SUCCESS' "$RUNNER_TEMP/targeted.txt"
       - if: success()
         name: Clean offline verification of all projects
         shell: bash
         run: |
           set -euo pipefail
-          mvn -o -B -ntp clean verify > "$RUNNER_TEMP/verify.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:' "$RUNNER_TEMP/verify.txt" | tail -65; exit 1; }
+          mvn -o -B -ntp clean verify > "$RUNNER_TEMP/verify.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|Tests run: .* -- in .*([Aa]iInterruptionTest|AdministrativeHttpTest|McpFoundationTest|ResourceServerTest)|\[INFO\] Total time:' "$RUNNER_TEMP/verify.txt" | tail -65; exit 1; }
           grep -E 'Tests run: .* -- in |BUILD SUCCESS| SUCCESS \[|Total time:' "$RUNNER_TEMP/verify.txt"
-      - if: success()
+      - if: always()
         name: Compare XML with TEST.1 by class and skip
         shell: python
         run: |
