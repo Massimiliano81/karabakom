@@ -4812,20 +4812,27 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         if (!Set.of("A2A", "MCP").contains(registration.origin())) return;
         var evidence = com.google.gson.JsonParser.parseString(qualification.evidence()).getAsJsonObject();
         var expected = new HashMap<String,String>();
+        var selector = workflow(qualification.registration()).getProperty(field("reviewSelector"));
+        String selected = null;
         for (var assessment : evidence.getAsJsonObject("assessments").entrySet()) {
             var metadata = assessment.getValue().getAsJsonObject().getAsJsonObject("contract")
                     .getAsJsonObject("technical");
             var document = com.google.gson.JsonParser.parseString(metadata.get("contractJson").getAsString());
             for (var entry : document.getAsJsonObject().getAsJsonObject("operations").entrySet()) {
                 var op = entry.getValue().getAsJsonObject();
+                String target = registration.origin().equals("A2A") ? "advertisedSkillId" : "name";
+                if (selector != null) {
+                    if (selected != null || !entry.getKey().equals(selector.getString()))
+                        throw new IllegalStateException("QUALIFICATION_STALE");
+                    selected = op.has(target) ? op.get(target).getAsString() : entry.getKey();
+                }
                 if (op.has("supplementDigest")) {
-                    String target = registration.origin().equals("A2A") ? "advertisedSkillId" : "name";
                     expected.put(op.get(target).getAsString(), op.get("supplementDigest").getAsString());
                 }
             }
         }
         acquisition.sealSupplements(JSON.toJson(List.of(registration.issuer(), registration.provider())),
-                registration.source(), registration.attempt(), expected);
+                registration.source(), registration.attempt(), expected, selected);
     }
 
     @Override public Decision reusePublishedTechnical(UUID registration, UUID original, UUID expectedHead,
@@ -5373,20 +5380,17 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             } finally { compiled.close(); }
             if (!owned.equals(removal))
                 throw new IllegalArgumentException("WITHDRAWAL_SET_MISMATCH");
-            var receipts = inbox().listResourcesWithProperty(field("received"));
+            // Include child reviews, which point at a shared receipt and have no
+            // independent intake row. Never retire another publication's definitions.
+            var receipts = inbox().listResourcesWithProperty(field("qualification"));
             int inspected = 0;
             try {
                 while (receipts.hasNext()) {
                     if (++inspected > 10000) throw new IllegalStateException("SOURCE_INDEX_LIMIT");
                     var iri = receipts.next().getURI();
-                    String prefix = INBOX + ":technical:";
-                    if (!iri.startsWith(prefix)) {
-                        prefix = INBOX + ":";
-                        if (!iri.startsWith(prefix)) continue;
-                    }
-                    UUID other;
-                    try { other = UUID.fromString(iri.substring(prefix.length())); }
-                    catch (IllegalArgumentException notReceipt) { continue; }
+                    String prefix = INBOX + ":workflow:";
+                    if (!iri.startsWith(prefix)) continue;
+                    UUID other = UUID.fromString(iri.substring(prefix.length()));
                     if (other.equals(id) || !activeQualifiedPublication(other)) continue;
                     if (!java.util.Collections.disjoint(activePublicationMembers(other, base), removal))
                         throw new IllegalArgumentException("REQUIRED_CURRENT_DEPENDENCY");

@@ -180,7 +180,7 @@ public class RegistryTest {
         for (var item : result.getAsJsonArray("items")) {
             var fields = item.getAsJsonObject();
             assertTrue(fields.has("offeringId") && fields.has("revisionId"));
-            assertTrue(Set.of("selector", "bindings", "offeringId", "revisionId", "assessmentId", "reused", "outcome", "reason")
+            assertTrue(Set.of("selector", "bindings", "offeringId", "revisionId", "assessmentId", "reused", "outcome", "reason", "reviewId")
                     .containsAll(fields.keySet()));
         }
         var denied = client.send(HttpRequest.newBuilder(uri).header("Authorization",
@@ -312,7 +312,8 @@ public class RegistryTest {
                 + grant + "','urn:karabakom:catalog:standard-read']}\n")
                 .replace("resources: ['urn:fixture:openapi:source','urn:karabakom:catalog:standard-read']",
                         "resources: ['urn:fixture:openapi:source','urn:karabakom:catalog:standard-read','" + grant + "']");
-        config = config.replace("resources: ['urn:fixture:native:asset','urn:fixture:native:asset:v1']",
+        config = config.replace("'registry:reject'", "'registry:withdraw'")
+                .replace("resources: ['urn:fixture:native:asset','urn:fixture:native:asset:v1']",
                 "resources: ['urn:fixture:openapi:source','" + grant + "','urn:karabakom:catalog:standard-read']")
                 .replace("      operators:\n","      operators:\n        application-publisher: {permissions: ['registry:publish'], resources: ['urn:fixture:openapi:source']}\n");
         Files.writeString(directory.resolve("keys.json"), new JWKSet(testKey.toPublicJWK()).toString());
@@ -423,7 +424,7 @@ public class RegistryTest {
                 assertTrue(journal.get().latest(receipt).isEmpty());
                 if (publish) {
                     var reviewer = service.authenticate(issueHuman(key,"reviewer","independent-reviewer",
-                            "registry:read registry:approve"),correlation);
+                            "registry:read registry:approve registry:withdraw"),correlation);
                     int unchanged = 0;
                     for (var item : reviews) {
                         UUID id = item.reviewId();
@@ -439,10 +440,40 @@ public class RegistryTest {
                             UUID old = active.get(item.offeringId());
                             assertEquals("PUBLISHED",journal.get().latest(old).orElseThrow().state());
                             if (old.equals(id)) unchanged++;
-                            else assertTrue(journal.get().confirmation(id).isEmpty());
+                            else {
+                                assertTrue(journal.get().confirmation(id).isEmpty());
+                                var prior = journal.get().latest(old).orElseThrow().id();
+                                assertTrue(journal.get().activePredecessor(old,prior));
+                                assertThrows(IllegalStateException.class, () -> registry.confirmNative(reviewer,id,
+                                        q.id(),json.get("digest").getAsString(),UUID.randomUUID()));
+                                journal.get().declare(id,new RegistryJournal.Intent("REPLACE",old,prior,null,"api"),() -> {});
+                                var pinned = journal.get().qualification(id).orElseThrow();
+                                assertNotEquals(q.id(),pinned.id());
+                                var effect = (RegistryJournal.Decision)registry.confirmReplacing(reviewer,id,pinned.id(),
+                                        json.get("digest").getAsString(),old,prior,UUID.randomUUID());
+                                assertTrue(journal.get().superseded(old));
+                                assertFalse(journal.get().activePredecessor(old,prior));
+                                assertTrue(journal.get().activePredecessor(id,effect.id()));
+                                var retry = (RegistryJournal.Decision)registry.confirmReplacing(reviewer,id,pinned.id(),
+                                        json.get("digest").getAsString(),old,prior,UUID.randomUUID());
+                                assertEquals(effect.id(),retry.id());
+                            }
                         }
                     }
                     assertEquals(pass == 1 ? 0 : 99, unchanged);
+                    if (pass == 2) {
+                        var store = (Tdb2KnowledgeStore)journal.get();
+                        var live = reviews.stream().filter(item -> item.reused()).toList();
+                        var retiring = live.getFirst().reviewId();
+                        var survivor = live.getLast().reviewId();
+                        var snapshot = store.current().id();
+                        var scope = journal.get().activePublicationMembers(retiring,snapshot);
+                        var removed = (RegistryJournal.Decision)registry.withdrawImported(reviewer,retiring,snapshot,
+                                scope,"retired",UUID.randomUUID());
+                        assertEquals("WITHDRAWN",removed.state());
+                        assertTrue(journal.get().activePredecessor(survivor,
+                                journal.get().latest(survivor).orElseThrow().id()));
+                    }
                 }
             }
         }

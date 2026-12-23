@@ -213,7 +213,8 @@ final class AcquisitionRecords {
                     throw new IllegalStateException("IDEMPOTENCY_CONFLICT");
                 replay = true;
             }
-            if (!replay && original.hasProperty(field("supplementsSealed")))
+            if (!replay && (original.hasProperty(field("supplementsSealed"))
+                    || original.hasProperty(field("sealedOperation"), skill)))
                 throw new IllegalStateException("IDEMPOTENCY_CONFLICT");
             Resource supplement = workspaceRecord(grant, key + "/attempt/" + Objects.requireNonNull(supplementAttempt), true);
             if (supplement.hasProperty(field("receipt"))) {
@@ -232,19 +233,22 @@ final class AcquisitionRecords {
 
     // A companion may arrive between review and confirmation. Pin the exact set
     // inside the decision transaction, including an intentionally absent set.
-    void sealSupplements(String grant, UUID source, UUID originalAttempt, Map<String,String> expected) {
+    void sealSupplements(String grant, UUID source, UUID originalAttempt, Map<String,String> expected, String selected) {
         String key = sourceKey(grant, source) + "/attempt/";
         var retained = new HashMap<String,String>();
         for (UUID id : supplementAttempts(() -> grant, source, originalAttempt, false)) {
             var row = workspaceRecord(grant, key + id, false);
             var proof = com.google.gson.JsonParser.parseString(value(row, "receipt")).getAsJsonObject();
             String skill = proof.get("skillId").getAsString();
+            if (selected != null && !selected.equals(skill)) continue;
             String digest = proof.get("supplementDigest").getAsString();
             if (!digest.equals(expected.get(skill))) throw new IllegalStateException("QUALIFICATION_STALE");
             retained.put(skill, digest);
         }
         if (!expected.equals(retained)) throw new IllegalStateException("QUALIFICATION_STALE");
-        workspaceRecord(grant, key + originalAttempt, false).addLiteral(field("supplementsSealed"), true);
+        var original = workspaceRecord(grant, key + originalAttempt, false);
+        if (selected == null) original.addLiteral(field("supplementsSealed"), true);
+        else original.addProperty(field("sealedOperation"),selected);
     }
 
     private static String evidenceDigest(byte[] bytes) {
