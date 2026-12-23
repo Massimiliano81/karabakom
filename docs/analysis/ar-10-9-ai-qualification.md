@@ -38,9 +38,34 @@ The initial [CI workflow](https://github.com/Massimiliano81/karabakom/actions/ru
 
 Independent review of the initial diff identified an exception handler that could persist a failure for an obsolete completion. The second commit uses the existing concurrent modification path. Follow-up review covered the four-origin fixtures, scoped guards and offline runner, and identified the subminimum UI rounding case addressed separately. The review did not execute the suites.
 
+## Private panel execution
+
+The maintainer authorized a synthetic Luna trial on the private workstation. No live call was made from GitHub Actions. The [offline rehearsal](https://github.com/Massimiliano81/karabakom/actions/runs/51352674451/job/158652084555) uses fabricated selections and discards them. It compiles the live entry point but cannot establish connectivity or model compatibility.
+
+Use an isolated checkout of [896b0429](https://github.com/Massimiliano81/karabakom/commit/896b0429b8ba2baee2df1440016828473f268624) with Java 27, Maven and Python 3.10 or newer. From its root run the following PowerShell commands. Store output outside the checkout.
+
+```powershell
+mvn -B -ntp -pl libraries/karabakom-server -am clean test "-Dtest=AiProvidersTest" "-Dsurefire.failIfNoSpecifiedTests=false"
+if ($LASTEXITCODE -ne 0) { throw 'Server tests failed' }
+$panel = (Resolve-Path tests/ar10_9/panel.py).Path
+python -B $panel
+if ($LASTEXITCODE -ne 0) { throw 'Offline rehearsal failed' }
+$output = New-Item -ItemType Directory -Path (Join-Path $HOME ("luna-panel-" + [guid]::NewGuid()))
+Push-Location $output.FullName
+try {
+    python -B $panel --live
+    if ($LASTEXITCODE -ne 0) { throw 'Private panel failed' }
+    Get-Item -LiteralPath .\luna-panel.json
+} finally { Pop-Location }
+```
+
+The [private entry point](../../tests/ar10_9/Luna.java) reads the operator-controlled `Karabakom-G1-Policy/grants` in the Java user home. It requires the exact pinned row with `semantic-v2` and never changes the policy. A diagnostics-only row is insufficient. The private HTTP transport provides no encryption or endpoint authentication. Send only the frozen synthetic panel on the authorized network.
+
+The [runner](../../tests/ar10_9/panel.py) replays current English-3 selections and pools as drift checks, not historical ground truth. It adapts isolated test fixtures, leaves production classes unchanged and uses a disposable installation. One diagnostic precedes up to 144 semantic requests, including 18 repeated observations. The exclusive output contains coded choices, model-reported scores, timing and token counts. Only the first 126 rows enter the threshold comparison. The raw comparison is not a calibration or proof of lifecycle qualification.
+
 ## Remaining qualification
 
 1. Obtain the historical outputs with provenance. The checkout lacks `tests/d34k2b/new.tsv`, `tests/d34k3/metrics/items.tsv`, `tests/d34k3/discovery.tsv` and `tests/d34k5/runs.tsv`. Keep historical harnesses pinned. The old K.5 script rewrites the codec and cannot establish stock adapter behavior.
-2. Before live traffic, obtain separate permission for a disposable private installation and approved synthetic panel. Use the stock adapter and record model revision, template, candidate strategy, population and raw per-field scores. Keep secrets, prompts and raw responses out of CI.
+2. Run the authorized synthetic panel on the private workstation. Use the stock adapter and record model revision, template, candidate strategy, population and raw per-field scores. Keep secrets, prompts and raw responses out of CI.
 3. Exercise scoped jobs, stale results, correction, independent review, test publication, reuse, withdrawal, reacquisition and deterministic discovery across the four origins. Do not treat isolated fixture publication as live approval.
 4. Compare the four arms on the same panel. Separate calibration fitting from holdout evaluation. Report threshold coverage, confidence errors, Acceptance precision, corrections, review effort, complete registration, exact and broader discovery, cost, latency and variation. Require a versioned applicable calibration for every indispensable AI contribution. Keep K.10, D34.2 and automatic AI approval closed pending evidence and maintainer decision.

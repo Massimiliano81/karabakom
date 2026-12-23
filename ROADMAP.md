@@ -20,7 +20,7 @@
 
 **AR.10.1 approved by the maintainer on 23 December 2026.** [ADR 0037](docs/adr/0037-offering-qualification-lifecycle.md) records the approved target architecture and D48.1–D48.29. [AR.10.0.C](docs/analysis/ar-10-0-baseline.md) passed ordinary regression with documented limits. The original AR.10.0.B NOT PASS remains historical. Keep the tag fixed. Carry forward immediate-body MCP refusal behavior and Windows TLS timing for release qualification.
 
-AR.10.9 is authorized for offline development and verification. No data deletion, live inference, production AI or release authority follows. Earlier R1–R3 and D34 entries retain their recorded scope. Use the approved offering design for planning. Existing runtime contracts remain in force until replaced and qualified.
+AR.10.9 includes authorization for isolated Luna testing with synthetic data on the private workstation. [Private execution](docs/analysis/ar-10-9-ai-qualification.md#private-panel-execution) remains pending. No data deletion, production AI or release authority follows. Earlier R1–R3 and D34 entries retain their recorded scope. Use the approved offering design for planning. Existing runtime contracts remain in force until replaced and qualified.
 
 | Planned increment | Deliverable and exit criterion |
 | --- | --- |
