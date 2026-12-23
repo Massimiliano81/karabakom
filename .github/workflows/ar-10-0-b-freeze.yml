@@ -1,0 +1,28 @@
+name: AR.10.0.B baseline tag
+on:
+  push:
+    branches: [ar-10-0-b]
+    paths: ['.github/workflows/ar-10-0-b-freeze.yml']
+permissions: {}
+jobs:
+  freeze:
+    if: github.repository == 'Massimiliano81/karabakom'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - name: Create the fixed tag only if missing and verify its target
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo='repos/Massimiliano81/karabakom/git'
+          sha='386ab75fbf944b02ed8ed65e15e3a36fef0a3f78'
+          ref='tags/ar-10-baseline'
+          test "$(gh api "$repo/commits/$sha" --jq .tree.sha)" = '1724de96cb1b34c330d9805665396e00054cf100'
+          if ! gh api "$repo/ref/$ref" --silent 2>/dev/null; then
+            gh api -X POST "$repo/refs" -f ref="refs/$ref" -f sha="$sha" --silent
+          fi
+          test "$(gh api "$repo/ref/$ref" --jq .object.sha)" = "$sha"
+          echo "$ref -> $sha"
