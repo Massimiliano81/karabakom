@@ -273,6 +273,13 @@ components:
                     bindings: {type: integer, minimum: 1}
                     assessmentId: {type: string, pattern: '^[a-f0-9]{64}$'}
                     reused: {type: boolean}
+                    outcome:
+                      type: string
+                      enum: [ACCEPTANCE, TRIAGE]
+                      description: Historical deterministic readiness for review. Absent when unavailable.
+                    reason:
+                      type: string
+                      description: Bounded diagnostic code for a private exception.
     Error:
       description: Bounded application diagnostic
       content:

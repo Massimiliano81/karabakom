@@ -344,7 +344,7 @@ public class RegistryTest {
             path.add("get", operation);
             paths.add("/fixture" + i, path);
         }
-        for (int pass = 1; pass <= 3; pass++) {
+        for (int pass = 1; pass <= 4; pass++) {
             if (pass == 2) for (int i : List.of(3,37,99)) {
                 var unresolved = paths.getAsJsonObject("/fixture" + i).getAsJsonObject("get");
                 unresolved.addProperty("operationId", "LocateFixture" + i);
@@ -357,6 +357,11 @@ public class RegistryTest {
             var bytes = ("{\"openapi\":\"3.1.1\",\"info\":{\"title\":\"Synthetic\",\"version\":\"" + version
                     + "\"},\"servers\":[{\"url\":\"https://provider.example\"}],\"paths\":" + paths + "}")
                     .getBytes(StandardCharsets.UTF_8);
+            if (pass == 4) {
+                var root = com.google.gson.JsonParser.parseString(new String(bytes,StandardCharsets.UTF_8)).getAsJsonObject();
+                root.addProperty("unsupportedSharedMember", true);
+                bytes = root.toString().getBytes(StandardCharsets.UTF_8);
+            }
             try (var service = RegistrationService.open(directory)) {
                 var correlation = UUID.randomUUID();
                 var provider = service.authenticate(issue(testKey, "api",
@@ -366,7 +371,8 @@ public class RegistryTest {
                         bytes, correlation).receipt().registrationId();
                 var registry = (SemanticRegistry) service.attach(SemanticRegistry::new);
                 var state = registry.qualifyTechnical(provider, receipt, correlation);
-                assertEquals("OFFERING_RESULTS", state);
+                assertEquals(pass == 4 ? "EXCEPTION_TRIAGE" : "OFFERING_RESULTS",state);
+                assertEquals("PRIVATE_QUALIFICATION",service.status(provider,receipt,correlation).orElseThrow().status());
                 var page = service.offerings(provider, receipt, null, 0, correlation);
                 int ready = 0, triage = 0, hits = 0, incomplete = 0;
                 do {
@@ -387,6 +393,13 @@ public class RegistryTest {
                     page = page.nextOffset() == null ? null : service.offerings(provider, receipt,
                             page.generation(), page.nextOffset(), correlation);
                 } while (page != null);
+                System.out.printf("OUTCOME pass=%d ready=%d triage=%d hits=%d incomplete=%d%n", pass,ready,triage,hits,incomplete);
+                if (pass == 4) {
+                    assertEquals(100,incomplete);
+                    assertEquals(0,ready);
+                    assertEquals(0,hits);
+                    continue;
+                }
                 assertEquals(pass == 1 ? 100 : pass == 2 ? 97 : 96, ready);
                 assertEquals(pass == 1 ? 0 : pass == 2 ? 3 : 4, triage);
                 assertEquals(pass == 1 ? 0 : pass == 2 ? 97 : 99, hits);
