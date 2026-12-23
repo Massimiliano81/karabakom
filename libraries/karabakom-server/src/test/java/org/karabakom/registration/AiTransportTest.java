@@ -41,6 +41,33 @@ final class AiTransportTest {
             assertThrows(IOException.class,() -> AiCodec.semanticReply(g,invalid.getBytes(StandardCharsets.UTF_8),512));
     }
 
+    @Test void structuredSemanticChatUsesBoundedScoresAndIgnoresOnlyNullExtensions() throws Exception {
+        var g = grant("custom");
+        var request = new org.karabakom.registry.SemanticClassification.Request("fixed","[]",512,Long.MAX_VALUE);
+        var body = com.google.gson.JsonParser.parseString(new String(AiCodec.semanticBody(g,request),
+                StandardCharsets.UTF_8)).getAsJsonObject();
+        assertFalse(body.has("chat_template_kwargs"));
+        assertEquals(512,body.get("max_tokens").getAsInt());
+        var format = body.getAsJsonObject("response_format").getAsJsonObject("json_schema");
+        assertTrue(format.get("strict").getAsBoolean());
+        var item = format.getAsJsonObject("schema").getAsJsonObject("items");
+        assertFalse(item.get("additionalProperties").getAsBoolean());
+        assertTrue(item.getAsJsonArray("required").contains(new com.google.gson.JsonPrimitive("confidence")));
+        var score = item.getAsJsonObject("properties").getAsJsonObject("confidence");
+        assertEquals(0,score.get("minimum").getAsInt());
+        assertEquals(1,score.get("maximum").getAsInt());
+        String valid = """
+                {"model":"fixture","usage":{"prompt_tokens":42,"completion_tokens":12},"metrics":null,
+                 "choices":[{"finish_reason":"stop","weight_versions":null,"logprobs":null,
+                 "message":{"role":"assistant","content":"[]","reasoning":null}}]}
+                """;
+        assertEquals("[]",AiCodec.semanticReply(g,valid.getBytes(StandardCharsets.UTF_8),512).json());
+        for (String key : List.of("reasoning","metrics","weight_versions","logprobs")) {
+            String bad = valid.replace(key+"\":null",key+"\":1");
+            assertThrows(IOException.class,() -> AiCodec.semanticReply(g,bad.getBytes(StandardCharsets.UTF_8),512));
+        }
+    }
+
     @Test void chatAllowsOnlyNullTelemetryAndRejectsTruncation() throws Exception {
         String json = """
                 {"metrics":null,"prompt_logprobs":null,"prompt_token_ids":null,"prompt_text":null,

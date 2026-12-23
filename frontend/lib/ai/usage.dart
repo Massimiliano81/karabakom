@@ -15,7 +15,7 @@ class Usage extends StatefulWidget {
 
 class UsageState extends State<Usage> {
   static const ranges = {
-    'confidenceThreshold': (0, 1),
+    'confidenceThreshold': (0.95, 1),
     'concurrency': (1, 10),
     'queueCapacity': (1, 64),
     'shortlist': (1, 10),
@@ -67,10 +67,10 @@ class UsageState extends State<Usage> {
         false;
   }
 
-  bool valid(String key, dynamic value) {
+  bool valid(String key, dynamic value, {bool stored = false}) {
     final (min, max) = ranges[key]!;
     if (key == 'confidenceThreshold') {
-      return value is num && value.isFinite && value >= min && value <= max;
+      return value is num && value.isFinite && value >= (stored ? 0 : min) && value <= max;
     }
     return value is int && value >= min && value <= max;
   }
@@ -90,7 +90,7 @@ class UsageState extends State<Usage> {
         policy['passes'] is! int ||
         data['sharingEligible'] is! bool ||
         policy['scope'] != (policy['authorized'] ? 'semantic-v2' : '') ||
-        ranges.keys.any((key) => !valid(key, policy[key])) ||
+        ranges.keys.any((key) => !valid(key, policy[key], stored: true)) ||
         (item == null
             ? data['active'] != null
             : item is! Map<String, dynamic> ||

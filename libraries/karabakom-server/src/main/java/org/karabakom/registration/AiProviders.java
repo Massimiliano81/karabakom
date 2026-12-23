@@ -257,10 +257,16 @@ final class AiProviders implements AutoCloseable {
             // Older stored Usage records predate the optional score field.
             if (confidenceThreshold == null) confidenceThreshold = SemanticClassification.Policy.OFF.confidenceThreshold();
             confidenceThreshold = confidenceThreshold.stripTrailingZeros();
+            // Retain a legacy subminimum value for inspection and repair, never for dispatch.
+            if (confidenceThreshold.signum() < 0) throw new IllegalArgumentException();
             new SemanticClassification.Policy(enabled,authorized,adaptive,passes,shortlist,seconds,tokens,concurrency,
-                    confidenceThreshold);
+                    confidenceThreshold.max(SemanticClassification.MIN_CONFIDENCE));
             if (queueCapacity < 1 || queueCapacity > 64 || retries < 0 || retries > 2)
                 throw new IllegalArgumentException();
+        }
+
+        boolean validThreshold() {
+            return confidenceThreshold.compareTo(SemanticClassification.MIN_CONFIDENCE) >= 0;
         }
 
         Usage revoke() {
@@ -289,7 +295,7 @@ final class AiProviders implements AutoCloseable {
             }
             try {
                 var usage = JSON.fromJson(body,Usage.class);
-                if (!(usage.authorized ? SemanticClassification.SCOPE : "").equals(usage.scope)) throw new IllegalArgumentException();
+                if (!usage.validThreshold() || !(usage.authorized ? SemanticClassification.SCOPE : "").equals(usage.scope)) throw new IllegalArgumentException();
                 return usage;
             }
             catch (RuntimeException invalid) { throw new IllegalArgumentException(); }
@@ -312,7 +318,7 @@ final class AiProviders implements AutoCloseable {
         }
 
         boolean consented() {
-            return usage.authorized && SemanticClassification.SCOPE.equals(usage.scope)
+            return usage.validThreshold() && usage.authorized && SemanticClassification.SCOPE.equals(usage.scope)
                     && consent != null && consent.equals(boundary());
         }
 

@@ -41,7 +41,7 @@ public class RegistryTest {
     java.util.function.Consumer<Map<String,Runnable>> discoveryLoad;
     long simulatedDelay;
 
-    /** Verify enterprise candidate sharing and pending review across gateway restart. */
+    /** Verify enterprise candidate sharing and uncalibrated Triage across gateway restart. */
     public static void gatewayRegistration(Path installation, Gateway gateway) throws Exception {
         var test = new RegistryTest();
         test.directory = installation;
@@ -1083,9 +1083,11 @@ public class RegistryTest {
                     if (jobs == null) {
                         // A bounded test watchdog only. Observe the worker without replaying the registration.
                         long until = System.nanoTime()+120_000_000_000L;
-                        while (gatewayStore.qualification(id).filter(q -> q.state().equals("PENDING_CONFIRMATION"))
+                        while (gatewayStore.qualification(id).filter(q -> q.evidence().contains("\"CLASSIFIED\""))
                                 .isEmpty() && System.nanoTime() < until) Thread.sleep(100);
-                        assertEquals("PENDING_CONFIRMATION",gatewayStore.qualification(id).orElseThrow().state());
+                        var classified = gatewayStore.qualification(id).orElseThrow();
+                        assertEquals("EXCEPTION_TRIAGE",classified.state());
+                        assertTrue(classified.evidence().contains("CALIBRATION_UNAVAILABLE"));
                     } else {
                         awaitAssisted(jobs,id);
                         if ("low".equals(change) || "missing".equals(change)) {
@@ -1133,7 +1135,8 @@ public class RegistryTest {
                     var security = configuredVerifier(directory.resolve("karabakom.yaml"));
                     var registry = SemanticRegistry.fromStorage(security,reopened,installation.registrationAssignments());
                     try (var restored = gateway.bind(reopened,registry)) {
-                        assertEquals("PENDING_CONFIRMATION",q.state());
+                        assertEquals("EXCEPTION_TRIAGE",q.state());
+                        assertTrue(q.evidence().contains("CALIBRATION_UNAVAILABLE"));
                         assertTrue(q.evidence().contains("Schedules work."));
                         assertTrue(reopened.confirmation(id).isEmpty());
                         assertTrue(reopened.latest(id).filter(d -> d.state().equals("PUBLISHED")).isEmpty());

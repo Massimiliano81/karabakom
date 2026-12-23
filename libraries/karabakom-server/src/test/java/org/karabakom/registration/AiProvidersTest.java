@@ -71,7 +71,7 @@ class AiProvidersTest {
                 assertEquals(50,policy.get("queueCapacity").getAsInt());
                 assertEquals("",policy.get("scope").getAsString());
                 assertEquals("0.95",policy.get("confidenceThreshold").getAsString());
-                for (String invalid : java.util.List.of("null","-0.01","1.01","\"95%\"","\"0.95\"","true")) {
+                for (String invalid : java.util.List.of("null","-0.01","0","0.94999999999999999999","1.01","\"95%\"","\"0.95\"","true")) {
                     var bad = policy.deepCopy();
                     bad.add("confidenceThreshold",com.google.gson.JsonParser.parseString(invalid));
                     assertThrows(IllegalArgumentException.class,() -> call(service,"usage-update","",11,bad.toString()));

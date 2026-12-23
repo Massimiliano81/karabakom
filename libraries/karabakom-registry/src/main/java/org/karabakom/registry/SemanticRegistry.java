@@ -1237,6 +1237,12 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     if (completion != null && (!completion.original().containsKey(binding)
                             || !contract.equals(completion.original().get(binding).contract())))
                         throw new java.util.ConcurrentModificationException("QUALIFICATION_STALE");
+                    // A receipt-level worker cannot settle individual offering revisions.
+                    // Preserve independent deterministic results until scoped work exists.
+                    if (offerings != null && offerings.multiple()) {
+                        if (completion != null) throw new IllegalStateException("QUALIFICATION_STALE");
+                        deterministic = previous.stream().noneMatch(q -> QualificationWork.unknownDelivery(q.evidence()));
+                    }
                     if (deterministic && offerings != null && offerings.multiple())
                         contract = OfferingQualification.eligible(contract, blocked);
                     int before = issues.size();
@@ -1314,10 +1320,13 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                                     && !catalog.activeCapability(assessor,base,selected.iri(),selected.edition(),
                                             correlation,new ProviderReadBudget()))
                                 throw new IllegalStateException("CANONICAL_CAPABILITY_UNAVAILABLE");
-                            if (!answer.ready()) {
+                            // Bound workers have no independently calibrated model in this release.
+                            // Only isolated, unbound fixtures can exercise the historical review path.
+                            if (!answer.ready() || authorityPin() != null) {
                                 var issue = TriageIssue.semantic(binding,decision,contract);
                                 issues.add(new TriageIssue(answer.confidence() == null
-                                        ? "CONFIDENCE_UNAVAILABLE" : "LOW_CONFIDENCE",binding,answer.path(),
+                                        ? "CONFIDENCE_UNAVAILABLE" : answer.ready() ? "CALIBRATION_UNAVAILABLE"
+                                        : "LOW_CONFIDENCE",binding,answer.path(),
                                         answer.category().name(),List.of(new TriageIssue.Meaning(selected.label(),
                                         selected.definition(),grant(selected),selected.iri(),selected.edition())),
                                         issue.operation(),answer,decision.selector().technical().description()));
@@ -1461,7 +1470,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         && old.has("contractPin") && old.get("contractPin").getAsString().equals(
                         contractPin(evidence.values().stream().map(a -> a.contract()).toList()))) return state;
             }
-            boolean schedule = reassessment == null && !uncertain && assistance != null && assistance.enabled() && completion == null
+            boolean schedule = (offerings == null || !offerings.multiple())
+                    && reassessment == null && !uncertain && assistance != null && assistance.enabled() && completion == null
                     && diagnostic.equals("UNRESOLVED_SEMANTIC_TARGET") && evidence.size() == bindings.size()
                     && evidence.values().stream().flatMap(a -> a.decisions().stream()).anyMatch(SemanticCandidates::eligible);
             if (state.equals("EXCEPTION_TRIAGE") && retained.length() <= QualificationWork.TRIAGE_LIMIT) {
@@ -1750,6 +1760,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         boolean pendingAssisted = assisted(retained) && journal.confirmation(admitted.id()).isEmpty();
         if (pendingAssisted) {
             verifyAuthority(retained.identity());
+            if (retained.identity().authorityPin() != null) throw new IllegalStateException("QUALIFICATION_STALE");
             if (retained.identity().targets().stream().anyMatch(t -> t.assistance() != null && !t.assistance().ready()))
                 throw new IllegalStateException("QUALIFICATION_STALE");
         }

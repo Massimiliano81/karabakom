@@ -56,8 +56,23 @@ final class AiCodec {
             throw new IllegalArgumentException();
         var messages = List.of(Map.of("role","system","content",request.system()),
                 Map.of("role","user","content",request.data()));
-        byte[] body = JSON.toJson(Map.of("model",g.model(),"messages",messages,"stream",false,
-                g.cap(),request.maxTokens())).getBytes(StandardCharsets.UTF_8);
+        var text = Map.of("type","string");
+        var fields = Map.of("target",text,"candidate",text,"explanation",Map.of("type","string","maxLength",240),
+                "outcome",Map.of("type","string","enum",List.of("MATCH","AMBIGUOUS","NO_MATCH","INSUFFICIENT_EVIDENCE")),
+                "confidence",Map.of("type",List.of("number","null"),"minimum",0,"maximum",1));
+        var schema = Map.of("type","array","minItems",1,"maxItems",32,"items",Map.of(
+                "type","object","additionalProperties",false,"properties",fields,
+                "required",List.of("target","candidate","outcome","explanation","confidence")));
+        var payload = new LinkedHashMap<String,Object>();
+        payload.put("model",g.model());
+        payload.put("messages",messages);
+        payload.put("stream",false);
+        payload.put(g.cap(),request.maxTokens());
+        payload.put("temperature",0);
+        if (g.anonymousSemantic()) payload.put("chat_template_kwargs",Map.of("enable_thinking",false));
+        payload.put("response_format",Map.of("type","json_schema","json_schema",Map.of(
+                "name","review","strict",true,"schema",schema)));
+        byte[] body = JSON.toJson(payload).getBytes(StandardCharsets.UTF_8);
         if (body.length > 65536) throw new IllegalArgumentException();
         return body;
     }
@@ -90,13 +105,18 @@ final class AiCodec {
         try (var reader = new JsonReader(new StringReader(utf8.toString()))) {
             reader.setStrictness(Strictness.STRICT);
             var response = parse(reader,0).getAsJsonObject();
+            discardNulls(response,"metrics","prompt_logprobs","prompt_token_ids","prompt_text",
+                    "kv_transfer_params","ec_transfer_params","service_tier");
             fields(response,"id","object","created","model","choices","usage","system_fingerprint");
             if (reader.peek() != JsonToken.END_DOCUMENT || !new JsonPrimitive(g.responseModel()).equals(response.get("model")))
                 throw new IOException();
             var choice = single(response,"choices");
-            fields(choice,"index","message","finish_reason","logprobs");
+            discardNulls(choice,"routed_experts","weight_versions","stop_reason","token_ids","logprobs");
+            fields(choice,"index","message","finish_reason");
             if (!new JsonPrimitive("stop").equals(choice.get("finish_reason"))) throw new IOException();
             var message = choice.getAsJsonObject("message");
+            discardNulls(message,"refusal","annotations","reasoning_content","thinking","function_call",
+                    "tool_calls","audio","reasoning","images");
             fields(message,"role","content");
             var content = message.getAsJsonPrimitive("content");
             if (!new JsonPrimitive("assistant").equals(message.get("role")) || !content.isString()

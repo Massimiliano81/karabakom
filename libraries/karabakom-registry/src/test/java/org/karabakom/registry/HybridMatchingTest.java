@@ -254,12 +254,9 @@ class HybridMatchingTest {
         }
         assertFalse(classify(List.of(field()),B,MODEL,r -> reply(MATCH.replace("\"confidence\":0.99,","")),
                 Long.MAX_VALUE).getFirst().ready());
-        for (String limit : List.of("0","1")) {
-            var policy = new Policy(true,true,false,1,10,30,512,1,new java.math.BigDecimal(limit));
-            assertEquals(limit.equals("0"),classify(List.of(field()),policy,MODEL,
-                    r -> reply(MATCH.replace("0.99","0")),Long.MAX_VALUE).getFirst().ready());
-        }
-        for (String limit : List.of("-0.01","1.01"))
+        var strict = new Policy(true,true,false,1,10,30,512,1,java.math.BigDecimal.ONE);
+        assertFalse(classify(List.of(field()),strict,MODEL,r -> reply(MATCH),Long.MAX_VALUE).getFirst().ready());
+        for (String limit : List.of("-0.01","0","0.9499","0.94999999999999999999","1.01"))
             assertThrows(IllegalArgumentException.class,() -> new Policy(true,true,false,1,10,30,512,1,
                     new java.math.BigDecimal(limit)));
     }
