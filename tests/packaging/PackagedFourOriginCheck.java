@@ -4427,15 +4427,31 @@ public final class PackagedFourOriginCheck {
                 for (String id : ids) {
                     var contracts = providerReply(providerRequest(client,base.resolve(id+"/contracts/functional-search"),
                             bearer,"{}"),200).getAsJsonArray("items");
-                    if (contracts.size()!=1) throw new AssertionError("Industrial contract grouping "+id+" "+contracts);
-                    revisions.put(id,contracts.get(0).getAsJsonObject().get("contractRevisionIri").getAsString());
-                    var selection = new JsonObject();
-                    selection.add("contractRevisionIri",contracts.get(0).getAsJsonObject().get("contractRevisionIri"));
-                    var described = providerReply(providerRequest(client,base.resolve(id+"/contracts/describe"),
-                            bearer,selection.toString()),200);
+                    boolean nativeAsset = id.equals("industrial-asset-service");
+                    if (contracts.size()!=(nativeAsset ? 2 : 1)) throw new AssertionError("Industrial contract grouping "+id+" "+contracts);
+                    var described = new JsonObject();
+                    var members = new com.google.gson.JsonArray();
+                    var seen = new java.util.HashSet<String>();
+                    var details = new com.google.gson.JsonArray();
+                    for (var contract : contracts) {
+                        var revision = contract.getAsJsonObject().get("contractRevisionIri").getAsString();
+                        if (!seen.add(revision)) throw new AssertionError("Duplicate contract "+revision);
+                        revisions.putIfAbsent(id,revision);
+                        var selection = new JsonObject();
+                        selection.addProperty("contractRevisionIri",revision);
+                        var detail = providerReply(providerRequest(client,base.resolve(id+"/contracts/describe"),
+                                bearer,selection.toString()),200);
+                        if (nativeAsset && detail.getAsJsonArray("members").size()!=1)
+                            throw new AssertionError("Expected one member per Native contract");
+                        members.addAll(detail.getAsJsonArray("members"));
+                        details.add(detail);
+                    }
+                    if (nativeAsset && !seen.equals(Set.of("urn:fixture:native:contract1","urn:fixture:native:listContract1")))
+                        throw new AssertionError("Unexpected Native revisions "+seen);
+                    described.add("members",members);
                     if (described.getAsJsonArray("members").size()!=2)
                         throw new AssertionError("Industrial member count "+id+" "+described);
-                    String serialized = described.toString();
+                    String serialized = details.toString();
                     String expectedKind = id.equals("equipment-diagnostics") ? "TOOL"
                             : id.equals("maintenance-planning-agent") ? "SKILL" : "OPERATION";
                     String protocolKey = switch (id) {
@@ -4462,7 +4478,7 @@ public final class PackagedFourOriginCheck {
                     if (serialized.contains("example.invalid") || serialized.contains("Authorization"))
                         throw new AssertionError("Private source metadata entered functional contract "+id);
                     System.out.println("D40_INDUSTRIAL_REST provider="+id+" contract="
-                            +contracts.get(0)+" members="+described.getAsJsonArray("members").size());
+                            +contracts+" members="+described.getAsJsonArray("members").size());
                     for (String section : List.of("capabilities","contracts","semantic-mapping","instances","history")) {
                         var page = providerReply(providerRequest(client,base.resolve(id+"/"+section+"/search"),
                                 bearer,"{}"),200);

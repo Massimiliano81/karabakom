@@ -33,4 +33,12 @@ Run ./demo.ps1 populate with the same prerequisites as rehearse to retain a fres
 
 ## Verification record
 
-Run ./demo.ps1 offerings for only the three isolated offering tests. The underlying Maven run on Temurin 27 passed three tests without skips in [CI](https://github.com/Massimiliano81/karabakom/actions/runs/51393018344). Full rehearse and populate remain blocked. D40NativeFixture.publish expected PENDING_CONFIRMATION but both Native offerings reached EXCEPTION_TRIAGE (admission PASSED, qualification FAILED). Do not use partial output for qualification or bypass review. Docker commands still require Windows host validation.
+Run ./demo.ps1 offerings for only the three isolated offering tests. The underlying Maven run on Temurin 27 passed three tests without skips in [CI](https://github.com/Massimiliano81/karabakom/actions/runs/51393018344).
+
+### AR.10.10.DEMO.B | Isolated Manufacturing population
+
+[Temurin 27, Ubuntu and PowerShell run](https://github.com/Massimiliano81/karabakom/actions/runs/51396782388) passed ./demo.ps1 populate on the fixture changes. This covers the three offering tests, independent confirmations, four published origins, eight REST contract members, field-owner denial and agent discovery (one OpenAPI offering, zero rejected). Run locally to generate a fresh private installation. No CI data or signing material is exported.
+
+The old Native interface exposed both operations together and failed scoped compilation with INSEPARABLE_BINDING. Two interfaces sharing the same contract revision produced an immutable graph conflict in [an intermediate run](https://github.com/Massimiliano81/karabakom/actions/runs/51395484927). Track that case separately. The demo now gives lookup and listing independent interfaces and contracts and checks both exact revisions. Imported multi-offering confirmation uses the individual review IDs. The initial OpenAPI history check matches both reviews to distinct current publication events and eligible pins.
+
+Scope excludes the successor scenario, the twelve-provider target, the Windows Docker lifecycle, Keycloak enrollment and authenticated Studio inspection. The live installation remains separate. No policy change or automatic approval is required.
