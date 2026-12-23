@@ -47,7 +47,9 @@ karabakom.lock.json
 **/__pycache__/
 *.pyc
 *.log
-/docs/analysis/
+/docs/analysis/*
+!/docs/analysis/test-suite-consolidation.md
+!/docs/analysis/test-disposition.csv
 /frontend/docs/analysis/
 /playwright-report/
 /test-results/

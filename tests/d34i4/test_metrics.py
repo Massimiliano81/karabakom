@@ -33,8 +33,10 @@ class Scoring(unittest.TestCase):
 
     def test_integrity(self):
         for k in ('s','unlisted'):
-            self.assertEqual(self.result(k)['rejected'],1)
-            self.assertEqual(self.result(k)['falseTriage'],1)
+            with self.subTest(candidate=k):
+                summary = self.result(k)
+                self.assertEqual(summary['rejected'], 1)
+                self.assertEqual(summary['falseTriage'], 1)
 
     def test_second(self):
         corrected = self.result('-','x')

@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
-import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:karabakom_studio/app/studio_app.dart';
 import 'package:karabakom_studio/auth/auth_service.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+
+import '../studio_fonts.dart';
 
 void main() {
   testWidgets(
@@ -21,29 +21,7 @@ void main() {
         buildNumber: '1',
         buildSignature: '',
       );
-      var sdk = File(Platform.resolvedExecutable).parent;
-      while (!Directory(
-        '${sdk.path}/bin/cache/artifacts/material_fonts',
-      ).existsSync()) {
-        if (sdk.path == sdk.parent.path) {
-          throw StateError('Flutter SDK fonts unavailable');
-        }
-        sdk = sdk.parent;
-      }
-      await tester.runAsync(() async {
-        for (final (family, file) in [
-          ('Segoe UI', 'roboto-regular.ttf'),
-          ('MaterialIcons', 'materialicons-regular.otf'),
-        ]) {
-          final loader = FontLoader(family);
-          loader.addFont(
-            File(
-              '${sdk.path}/bin/cache/artifacts/material_fonts/$file',
-            ).readAsBytes().then((bytes) => bytes.buffer.asByteData()),
-          );
-          await loader.load();
-        }
-      });
+      await tester.runAsync(() => loadStudioFonts(['Segoe UI']));
       tester.binding.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(disableAnimations: true);
       addTearDown(
@@ -62,6 +40,7 @@ void main() {
           ),
         ),
       );
+      addTearDown(service.dispose);
       await service.connect(Uri.parse('https://server.example'));
       await tester.pumpWidget(StudioApp(authenticationService: service));
       await tester.pumpAndSettle();
@@ -74,27 +53,20 @@ void main() {
       await tester.pumpAndSettle();
       await expectLater(
         find.byType(RepaintBoundary).first,
-        matchesGoldenFile(
-          '../../../docs/analysis/evidence/r1-5/login/goldens/login-sso-desktop.png',
-        ),
+        matchesGoldenFile('../goldens/login-sso-desktop.png'),
       );
       await tester.tap(find.text('Local Administrator'));
       await tester.pumpAndSettle();
       await expectLater(
         find.byType(RepaintBoundary).first,
-        matchesGoldenFile(
-          '../../../docs/analysis/evidence/r1-5/login/goldens/login-administrator-desktop.png',
-        ),
+        matchesGoldenFile('../goldens/login-administrator-desktop.png'),
       );
       tester.view.physicalSize = const Size(390, 800);
       await tester.pumpAndSettle();
       await expectLater(
         find.byType(RepaintBoundary).first,
-        matchesGoldenFile(
-          '../../../docs/analysis/evidence/r1-5/login/goldens/login-administrator-narrow.png',
-        ),
+        matchesGoldenFile('../goldens/login-administrator-narrow.png'),
       );
-      service.dispose();
     },
     variant: TargetPlatformVariant.only(TargetPlatform.windows),
   );

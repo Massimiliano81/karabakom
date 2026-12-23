@@ -8,7 +8,7 @@ import socket
 import sys
 import time
 
-sys.path.insert(0, '../d34i2')
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'd34i2'))
 from rank import prior, compatible
 
 PINS = dict(dev='4a48e7f4614ee63c1cccc64c549c73ca5ad78ddadb1844ff4f3626dea4c0eb25',

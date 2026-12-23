@@ -1,5 +1,9 @@
 # Accepted first-public-release roadmap
 
+**TEST.1 — Test suite audit and consolidation.** Dedicated maintenance increment
+submitted for maintainer acceptance. See the [audit and qualification record](docs/analysis/test-suite-consolidation.md).
+Functional work remains paused. This increment grants no authority for D34.1.K.5 or D34.2.
+
 **R1.5 — PASS WITH DOCUMENTED LIMITATIONS.** The maintainer accepted the
 implementation and final Level 3 evidence
 on 21 December 2026. The maintainer accepted **D34.0 and D34.1**.

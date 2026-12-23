@@ -1,0 +1,450 @@
+path,disposition,purpose,kind,before_bytes,after_bytes,before_lines,after_lines,before_surefire,after_surefire
+frontend/macos/RunnerTests/RunnerTests.swift,SEPARATE QUALIFICATION,platform,code,54,54,3,3,,
+frontend/test/ai_api_test.dart,KEEP,flutter,code,5148,5148,144,144,,
+frontend/test/ai_usage_test.dart,KEEP,flutter,code,6498,6498,207,207,,
+frontend/test/ai_workspace_test.dart,KEEP,flutter,code,13631,13631,421,421,,
+frontend/test/auth_bridge_io_test.dart,KEEP,flutter,code,2909,2909,83,83,,
+frontend/test/auth_service_test.dart,KEEP,flutter,code,7357,7357,226,226,,
+frontend/test/contract_functional_view_test.dart,KEEP,flutter,code,4907,4907,128,128,,
+frontend/test/goldens/local-administrator-wide.png,REFACTOR,flutter,fixture,,103978,,,,
+frontend/test/goldens/login-administrator-desktop.png,REFACTOR,flutter,fixture,,310132,,,,
+frontend/test/goldens/login-administrator-narrow.png,REFACTOR,flutter,fixture,,37394,,,,
+frontend/test/goldens/login-sso-desktop.png,REFACTOR,flutter,fixture,,301078,,,,
+frontend/test/goldens/pending-access-narrow.png,REFACTOR,flutter,fixture,,26461,,,,
+frontend/test/goldens/pending-detail-wide.png,REFACTOR,flutter,fixture,,127956,,,,
+frontend/test/goldens/registry-narrow.png,REFACTOR,flutter,fixture,,42754,,,,
+frontend/test/goldens/registry-wide.png,REFACTOR,flutter,fixture,,83769,,,,
+frontend/test/goldens/role-assignment-wide.png,REFACTOR,flutter,fixture,,128389,,,,
+frontend/test/goldens/roles-medium.png,REFACTOR,flutter,fixture,,85344,,,,
+frontend/test/goldens/roles-narrow.png,REFACTOR,flutter,fixture,,66078,,,,
+frontend/test/goldens/roles-wide.png,REFACTOR,flutter,fixture,,87561,,,,
+frontend/test/goldens/users-medium.png,REFACTOR,flutter,fixture,,100470,,,,
+frontend/test/goldens/users-narrow.png,REFACTOR,flutter,fixture,,64284,,,,
+frontend/test/goldens/users-wide.png,REFACTOR,flutter,fixture,,85530,,,,
+frontend/test/identity_provider_screen_test.dart,KEEP,flutter,code,12293,12293,377,377,,
+frontend/test/login_test.dart,KEEP,flutter,code,5285,5285,127,127,,
+frontend/test/pending_access_test.dart,REFACTOR,flutter,code,,2658,,79,,
+frontend/test/qualification/capture_identity_provider_test.dart,REMOVE — OBSOLETE,flutter,code,4262,,118,,,
+frontend/test/qualification/capture_login_test.dart,REFACTOR,flutter,code,3759,2796,101,73,,
+frontend/test/qualification/capture_shell_test.dart,REMOVE — OBSOLETE,flutter,code,5340,,136,,,
+frontend/test/registry_desktop_test.dart,REFACTOR,flutter,code,,6541,,157,,
+frontend/test/registry_models_test.dart,KEEP,flutter,code,3205,3205,85,85,,
+frontend/test/registry_screen_test.dart,REFACTOR,flutter,code,85219,81229,2341,2191,,
+frontend/test/studio_app_test.dart,KEEP,flutter,code,14494,14494,362,362,,
+frontend/test/studio_fonts.dart,CONSOLIDATE,flutter,code,,915,,28,,
+frontend/test/user_fixture.dart,CONSOLIDATE,flutter,code,,816,,25,,
+frontend/test/user_selection_test.dart,REFACTOR,flutter,code,,3867,,99,,
+frontend/test/users_roles_screen_test.dart,REFACTOR,flutter,code,21919,15000,568,378,,
+infrastructure/docker/manufacturing/Verify.ps1,SEPARATE QUALIFICATION,external,code,19479,19479,386,386,,
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/SemanticEngineAcceptanceTest.java,KEEP,reactor,code,13978,13978,215,215,1,1
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/SemanticEngineTest.java,KEEP,reactor,code,5309,5309,83,83,3,3
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/catalog/OntologyCatalogIntegrationTest.java,KEEP,reactor,code,5606,5606,94,94,13,13
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/catalog/OntologyCatalogTest.java,KEEP,reactor,code,17172,17172,346,346,76,76
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/explanation/SemanticExplanationEngineTest.java,KEEP,reactor,code,18421,18421,288,288,20,20
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/explorer/ConceptExplorerIntegrationTest.java,KEEP,reactor,code,25994,25994,330,330,3,3
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/explorer/ConceptExplorerTest.java,KEEP,reactor,code,28596,28596,378,378,60,60
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/explorer/ReasoningAwareExplorerTest.java,KEEP,reactor,code,9046,9046,129,129,5,5
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/explorer/SemanticMatcherTest.java,KEEP,reactor,code,12850,12850,211,211,19,19
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/graph/ExplorerTestGraph.java,KEEP,reactor,code,7983,7983,127,127,,
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/graph/KnowledgeGraphIntegrationTest.java,KEEP,reactor,code,36242,36242,563,563,6,6
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/graph/KnowledgeGraphTest.java,KEEP,reactor,code,26287,26287,442,442,28,28
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/graph/ReasoningTestGraph.java,KEEP,reactor,code,3947,3947,76,76,,
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/graph/SparqlQueryEngineTest.java,KEEP,reactor,code,21104,21104,374,374,49,49
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/matching/EnglishThreeScalingBenchmark.java,SEPARATE QUALIFICATION,performance,code,6956,6956,119,119,,
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/matching/InstalledConceptIndexTest.java,KEEP,reactor,code,5403,5403,97,97,3,3
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/matching/MatchingInputTest.java,KEEP,reactor,code,8693,8693,132,132,4,4
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/AlignmentCollectionIntegrationTest.java,KEEP,reactor,code,13167,13167,228,228,7,7
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/AssetModelIntegrationTest.java,KEEP,reactor,code,7575,7575,130,130,4,4
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/CapabilityModelIntegrationTest.java,KEEP,reactor,code,12054,12054,188,188,7,7
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/CoreModelIntegrationTest.java,KEEP,reactor,code,7090,7090,129,129,4,4
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/DataModelIntegrationTest.java,KEEP,reactor,code,11800,11800,186,186,7,7
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/ExternalOntologyDependenciesTest.java,KEEP,reactor,code,8997,8997,171,171,3,3
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/GovernanceModelIntegrationTest.java,KEEP,reactor,code,23321,23321,366,366,9,9
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/InterfaceModelIntegrationTest.java,KEEP,reactor,code,14591,14591,230,230,6,6
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/MappingModelIntegrationTest.java,KEEP,reactor,code,14585,14585,230,230,6,6
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/OntologyLoaderIntegrationTest.java,KEEP,reactor,code,7649,7649,138,138,1,1
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/OntologyLoaderTest.java,KEEP,reactor,code,22569,22569,427,427,31,31
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/OntologyResolverIntegrationTest.java,KEEP,reactor,code,6135,6135,107,107,5,5
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/OntologyResolverTest.java,KEEP,reactor,code,12867,12867,267,267,26,26
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/OntologyResourceLoaderIntegrationTest.java,KEEP,reactor,code,2343,2343,48,48,2,2
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/OntologyResourceLoaderTest.java,KEEP,reactor,code,13829,13829,331,331,43,43
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/PackagedReferenceChecks.java,KEEP,reactor,code,2143,2143,45,45,,
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/ValidationCompositionIntegrationTest.java,KEEP,reactor,code,35711,35711,595,595,17,17
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/query/SparqlQueryIntegrationTest.java,KEEP,reactor,code,11641,11641,163,163,1,1
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/reasoning/NamedExplorationTest.java,KEEP,reactor,code,9495,9495,141,141,6,6
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/reasoning/ReasoningIntegrationTest.java,KEEP,reactor,code,32334,32334,455,455,1,1
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/reasoning/ReasoningSessionTest.java,KEEP,reactor,code,23701,23701,373,373,17,17
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/validation/ShaclValidationEngineTest.java,KEEP,reactor,code,12026,12026,205,205,29,29
+libraries/karabakom-engine/src/test/java/org/karabakom/example/LoanExample.java,KEEP,reactor,code,4679,4679,73,73,,
+libraries/karabakom-engine/src/test/resources/alignment/banking.ttl,KEEP,reactor,fixture,2304,2304,,,,
+libraries/karabakom-engine/src/test/resources/alignment/inspect.rq,KEEP,reactor,fixture,3124,3124,,,,
+libraries/karabakom-engine/src/test/resources/asset/banking.ttl,KEEP,reactor,fixture,964,964,,,,
+libraries/karabakom-engine/src/test/resources/asset/invalid.ttl,KEEP,reactor,fixture,986,986,,,,
+libraries/karabakom-engine/src/test/resources/capability/banking.ttl,KEEP,reactor,fixture,13627,13627,,,,
+libraries/karabakom-engine/src/test/resources/capability/invalid.ttl,KEEP,reactor,fixture,3259,3259,,,,
+libraries/karabakom-engine/src/test/resources/catalog/facade-sources.json,KEEP,reactor,fixture,124,124,,,,
+libraries/karabakom-engine/src/test/resources/catalog/simple.xml,KEEP,reactor,fixture,271,271,,,,
+libraries/karabakom-engine/src/test/resources/core/history.ttl,KEEP,reactor,fixture,1300,1300,,,,
+libraries/karabakom-engine/src/test/resources/core/invalid.ttl,KEEP,reactor,fixture,1641,1641,,,,
+libraries/karabakom-engine/src/test/resources/data/banking.ttl,KEEP,reactor,fixture,11187,11187,,,,
+libraries/karabakom-engine/src/test/resources/data/contract-citation.ttl,KEEP,reactor,fixture,599,599,,,,
+libraries/karabakom-engine/src/test/resources/data/invalid.ttl,KEEP,reactor,fixture,1432,1432,,,,
+libraries/karabakom-engine/src/test/resources/governance/attribution.ttl,KEEP,reactor,fixture,2118,2118,,,,
+libraries/karabakom-engine/src/test/resources/governance/banking.ttl,KEEP,reactor,fixture,6498,6498,,,,
+libraries/karabakom-engine/src/test/resources/governance/conditions.rq,KEEP,reactor,fixture,639,639,,,,
+libraries/karabakom-engine/src/test/resources/governance/dataset-duty.rq,KEEP,reactor,fixture,595,595,,,,
+libraries/karabakom-engine/src/test/resources/governance/declarations.rq,KEEP,reactor,fixture,356,356,,,,
+libraries/karabakom-engine/src/test/resources/governance/history.rq,KEEP,reactor,fixture,525,525,,,,
+libraries/karabakom-engine/src/test/resources/governance/invalid.ttl,KEEP,reactor,fixture,3185,3185,,,,
+libraries/karabakom-engine/src/test/resources/governance/observations.rq,KEEP,reactor,fixture,598,598,,,,
+libraries/karabakom-engine/src/test/resources/governance/participant-summaries.ttl,KEEP,reactor,fixture,1229,1229,,,,
+libraries/karabakom-engine/src/test/resources/governance/review-context.rq,KEEP,reactor,fixture,831,831,,,,
+libraries/karabakom-engine/src/test/resources/governance/run-evidence.rq,KEEP,reactor,fixture,737,737,,,,
+libraries/karabakom-engine/src/test/resources/governance/run.ttl,KEEP,reactor,fixture,1378,1378,,,,
+libraries/karabakom-engine/src/test/resources/governance/source-purpose.rq,KEEP,reactor,fixture,1056,1056,,,,
+libraries/karabakom-engine/src/test/resources/integration/fourth-provider.ttl,KEEP,reactor,fixture,1888,1888,,,,
+libraries/karabakom-engine/src/test/resources/integration/historical-offering.rq,KEEP,reactor,fixture,2592,2592,,,,
+libraries/karabakom-engine/src/test/resources/integration/insurance-providers.ttl,KEEP,reactor,fixture,8333,8333,,,,
+libraries/karabakom-engine/src/test/resources/integration/machine-temperature.ttl,KEEP,reactor,fixture,9469,9469,,,,
+libraries/karabakom-engine/src/test/resources/integration/manufacturing-providers.ttl,KEEP,reactor,fixture,6031,6031,,,,
+libraries/karabakom-engine/src/test/resources/integration/provider-slots.rq,KEEP,reactor,fixture,1904,1904,,,,
+libraries/karabakom-engine/src/test/resources/interface/bindings.ttl,KEEP,reactor,fixture,12038,12038,,,,
+libraries/karabakom-engine/src/test/resources/interface/invalid.ttl,KEEP,reactor,fixture,3185,3185,,,,
+libraries/karabakom-engine/src/test/resources/interface/observations.ttl,KEEP,reactor,fixture,1597,1597,,,,
+libraries/karabakom-engine/src/test/resources/mapping/banking.ttl,KEEP,reactor,fixture,9491,9491,,,,
+libraries/karabakom-engine/src/test/resources/mapping/identifiers.ttl,KEEP,reactor,fixture,894,894,,,,
+libraries/karabakom-engine/src/test/resources/mapping/invalid.ttl,KEEP,reactor,fixture,2784,2784,,,,
+libraries/karabakom-engine/src/test/resources/rdf/explicit.data,KEEP,reactor,fixture,60,60,,,,
+libraries/karabakom-engine/src/test/resources/rdf/invalid.ttl,KEEP,reactor,fixture,64,64,,,,
+libraries/karabakom-engine/src/test/resources/rdf/relative.ttl,KEEP,reactor,fixture,33,33,,,,
+libraries/karabakom-engine/src/test/resources/rdf/valid.nt,KEEP,reactor,fixture,60,60,,,,
+libraries/karabakom-engine/src/test/resources/rdf/valid.rdf,KEEP,reactor,fixture,220,220,,,,
+libraries/karabakom-engine/src/test/resources/rdf/valid.ttl,KEEP,reactor,fixture,60,60,,,,
+libraries/karabakom-integration/src/test/java/org/karabakom/integration/A2aCardAdapterTest.java,KEEP,reactor,code,5998,5998,93,93,6,6
+libraries/karabakom-integration/src/test/java/org/karabakom/integration/AcquisitionTest.java,KEEP,reactor,code,16071,16071,262,262,38,38
+libraries/karabakom-integration/src/test/java/org/karabakom/integration/ManifestFormatTest.java,KEEP,reactor,code,5801,5801,114,114,26,26
+libraries/karabakom-integration/src/test/java/org/karabakom/integration/McpCatalogAdapterTest.java,KEEP,reactor,code,6076,6076,92,92,3,3
+libraries/karabakom-integration/src/test/java/org/karabakom/integration/McpTransportTest.java,KEEP,reactor,code,14243,14243,230,230,13,13
+libraries/karabakom-integration/src/test/java/org/karabakom/integration/MountedSecretProbe.java,KEEP,reactor,code,2000,2000,39,39,,
+libraries/karabakom-integration/src/test/java/org/karabakom/integration/NormalizedTechnicalContractTest.java,KEEP,reactor,code,27015,27015,368,368,15,15
+libraries/karabakom-integration/src/test/java/org/karabakom/integration/OpenApiAdapterTest.java,KEEP,reactor,code,21635,21635,494,494,43,43
+libraries/karabakom-integration/src/test/java/org/karabakom/integration/SyntheticAdapter.java,KEEP,reactor,code,1593,1593,28,28,,
+libraries/karabakom-integration/src/test/java/org/karabakom/integration/SyntheticAdapterTest.java,KEEP,reactor,code,1571,1571,31,31,5,5
+libraries/karabakom-integration/src/test/java/org/karabakom/integration/TechnicalMatchingInputTest.java,KEEP,reactor,code,1758,1758,32,32,1,1
+libraries/karabakom-persistence/src/test/java/org/karabakom/persistence/LifecycleReleaseFailureProbe.java,KEEP,reactor,code,5147,5147,97,97,,
+libraries/karabakom-persistence/src/test/java/org/karabakom/persistence/PersistenceExecutionTest.java,KEEP,reactor,code,27107,27107,522,522,13,13
+libraries/karabakom-persistence/src/test/java/org/karabakom/persistence/ProviderReadBudgetTest.java,KEEP,reactor,code,1703,1703,42,42,4,4
+libraries/karabakom-persistence/src/test/java/org/karabakom/persistence/QualificationEvidenceCodecTest.java,KEEP,reactor,code,1784,1784,29,29,1,1
+libraries/karabakom-persistence/src/test/java/org/karabakom/persistence/StoreTest.java,KEEP,reactor,code,110498,110498,1808,1808,65,65
+libraries/karabakom-persistence/src/test/java/org/karabakom/persistence/Tdb2TermCompatibilityTest.java,KEEP,reactor,code,2038,2038,39,39,1,1
+libraries/karabakom-persistence/src/test/java/org/karabakom/persistence/TransactionFailureTest.java,KEEP,reactor,code,17254,17254,309,309,11,11
+libraries/karabakom-provider-sdk/src/test/java/org/karabakom/provider/ProviderSdkTest.java,KEEP,reactor,code,21756,21756,380,380,19,19
+libraries/karabakom-registry/src/test/java/org/karabakom/discovery/ContractCompatibilityTest.java,KEEP,reactor,code,37220,37220,490,490,14,14
+libraries/karabakom-registry/src/test/java/org/karabakom/discovery/MappingCompatibilityTest.java,KEEP,reactor,code,19594,19594,254,254,3,3
+libraries/karabakom-registry/src/test/java/org/karabakom/discovery/ObservationCompatibilityTest.java,KEEP,reactor,code,2435,2435,40,40,1,1
+libraries/karabakom-registry/src/test/java/org/karabakom/discovery/UsageEligibilityTest.java,KEEP,reactor,code,13910,13910,209,209,11,11
+libraries/karabakom-registry/src/test/java/org/karabakom/engine/graph/FeasibilityOntologyView.java,KEEP,reactor,code,684,684,17,17,,
+libraries/karabakom-registry/src/test/java/org/karabakom/engine/matching/MatchingTestAccess.java,KEEP,reactor,code,1215,1215,27,27,,
+libraries/karabakom-registry/src/test/java/org/karabakom/integration/AcquisitionStorageTest.java,KEEP,reactor,code,18946,18946,285,285,3,3
+libraries/karabakom-registry/src/test/java/org/karabakom/integration/ComparativeDiscriminationTest.java,KEEP,reactor,code,12346,12346,212,212,10,10
+libraries/karabakom-registry/src/test/java/org/karabakom/integration/EnterpriseMatchingIndexTest.java,KEEP,reactor,code,5307,5307,88,88,1,1
+libraries/karabakom-registry/src/test/java/org/karabakom/integration/EnterpriseVocabularyFeasibilityTest.java,KEEP,reactor,code,12065,12065,177,177,2,2
+libraries/karabakom-registry/src/test/java/org/karabakom/integration/InstalledLexicalPolicyTest.java,KEEP,reactor,code,3533,3533,57,57,1,1
+libraries/karabakom-registry/src/test/java/org/karabakom/integration/MatchingEligibilityTest.java,KEEP,reactor,code,8975,8975,172,172,18,18
+libraries/karabakom-registry/src/test/java/org/karabakom/integration/MatchingProfileTest.java,KEEP,reactor,code,6694,6694,108,108,17,17
+libraries/karabakom-registry/src/test/java/org/karabakom/registry/CanonicalResolutionTest.java,KEEP,reactor,code,16098,16098,237,237,1,1
+libraries/karabakom-registry/src/test/java/org/karabakom/registry/CapabilityUniquenessTest.java,KEEP,reactor,code,26080,26080,358,358,1,1
+libraries/karabakom-registry/src/test/java/org/karabakom/registry/CatalogRegistryTest.java,KEEP,reactor,code,43890,43890,555,555,3,3
+libraries/karabakom-registry/src/test/java/org/karabakom/registry/EnglishCatalogAssessmentTest.java,KEEP,reactor,code,46834,46834,594,594,4,4
+libraries/karabakom-registry/src/test/java/org/karabakom/registry/HybridMatchingTest.java,KEEP,reactor,code,35179,35179,562,562,17,17
+libraries/karabakom-registry/src/test/java/org/karabakom/registry/InstalledSectorsTest.java,KEEP,reactor,code,3876,3876,72,72,1,1
+libraries/karabakom-registry/src/test/java/org/karabakom/registry/NativeAssociationOwnerTest.java,KEEP,reactor,code,5460,5460,78,78,1,1
+libraries/karabakom-registry/src/test/java/org/karabakom/registry/RelatedDistinctApprovalTest.java,KEEP,reactor,code,12262,12262,180,180,1,1
+libraries/karabakom-registry/src/test/java/org/karabakom/registry/ReviewDefinitionTest.java,KEEP,reactor,code,4039,4039,66,66,2,2
+libraries/karabakom-registry/src/test/java/org/karabakom/registry/SemanticOntologySourceTest.java,KEEP,reactor,code,6024,6024,99,99,3,3
+libraries/karabakom-registry/src/test/java/org/karabakom/registry/acquisition/AuthorizedSupplementTest.java,KEEP,reactor,code,9129,9129,137,137,1,1
+libraries/karabakom-registry/src/test/resources/ar2-before-comparative-decisions.txt,KEEP,reactor,fixture,64668,64668,,,,
+libraries/karabakom-registry/src/test/resources/banking-contracts.ttl,KEEP,reactor,fixture,5743,5743,,,,
+libraries/karabakom-security/src/test/java/org/karabakom/security/KeycloakCompatibilityTest.java,SEPARATE QUALIFICATION,external,code,10678,10678,144,144,1,1
+libraries/karabakom-security/src/test/java/org/karabakom/security/ResourceServerTest.java,KEEP,reactor,code,44148,44148,700,700,41,41
+libraries/karabakom-server/src/test/java/org/karabakom/discovery/DiscoveryReleaseTest.java,KEEP,reactor,code,3017,3017,61,61,2,2
+libraries/karabakom-server/src/test/java/org/karabakom/discovery/DiscoveryRequestTest.java,KEEP,reactor,code,3186,3186,57,57,4,4
+libraries/karabakom-server/src/test/java/org/karabakom/mcp/McpFoundationTest.java,KEEP,reactor,code,31555,31555,551,551,19,19
+libraries/karabakom-server/src/test/java/org/karabakom/registration/AdministrativeHttpTest.java,KEEP,reactor,code,51545,51545,769,769,10,10
+libraries/karabakom-server/src/test/java/org/karabakom/registration/AiCustodyTest.java,KEEP,reactor,code,7153,7153,132,132,2,2
+libraries/karabakom-server/src/test/java/org/karabakom/registration/AiDestinationTest.java,KEEP,reactor,code,4205,4205,75,75,4,4
+libraries/karabakom-server/src/test/java/org/karabakom/registration/AiFixture.java,KEEP,reactor,code,2286,2286,50,50,,
+libraries/karabakom-server/src/test/java/org/karabakom/registration/AiHttpTest.java,KEEP,reactor,code,10630,10630,196,196,4,4
+libraries/karabakom-server/src/test/java/org/karabakom/registration/AiInterruptionTest.java,KEEP,reactor,code,9017,9017,164,164,7,7
+libraries/karabakom-server/src/test/java/org/karabakom/registration/AiProvidersTest.java,KEEP,reactor,code,24053,24053,389,389,4,4
+libraries/karabakom-server/src/test/java/org/karabakom/registration/AiTlsTest.java,KEEP,reactor,code,32949,32949,503,503,2,2
+libraries/karabakom-server/src/test/java/org/karabakom/registration/AiTransportTest.java,KEEP,reactor,code,10062,10062,161,161,6,6
+libraries/karabakom-server/src/test/java/org/karabakom/registration/HumanAuthorizationIntegrationTest.java,KEEP,reactor,code,8355,8355,128,128,1,1
+libraries/karabakom-server/src/test/java/org/karabakom/registration/ProviderHttpTest.java,KEEP,reactor,code,1451,1451,30,30,2,2
+libraries/karabakom-server/src/test/java/org/karabakom/registration/QualificationListener.java,KEEP,reactor,code,3744,3744,60,60,,
+libraries/karabakom-server/src/test/java/org/karabakom/registration/RegistrationTest.java,KEEP,reactor,code,35916,35916,505,505,10,10
+libraries/karabakom-server/src/test/java/org/karabakom/registration/SafeOidcDiscoveryTest.java,KEEP,reactor,code,4991,4991,79,79,4,4
+libraries/karabakom-server/src/test/java/org/karabakom/registry/QualificationCrashTest.java,KEEP,reactor,code,12221,12221,205,205,12,12
+libraries/karabakom-server/src/test/java/org/karabakom/registry/RegistryHttpTestServer.java,KEEP,reactor,code,551,551,15,15,,
+libraries/karabakom-server/src/test/java/org/karabakom/registry/RegistryTest.java,CONSOLIDATE,reactor,code,344756,348146,4461,4449,34,34
+libraries/karabakom-server/src/test/java/org/karabakom/registry/SyntheticProjection.java,KEEP,reactor,code,1791,1791,31,31,,
+libraries/karabakom-server/src/test/java/org/karabakom/runtime/MemoryRuntimeStoreTest.java,KEEP,reactor,code,14229,14229,232,232,12,12
+libraries/karabakom-setup/src/test/java/org/karabakom/setup/IdentityProviderConfigurationTest.java,KEEP,reactor,code,9272,9272,168,168,7,7
+libraries/karabakom-setup/src/test/java/org/karabakom/setup/InstallationTest.java,KEEP,reactor,code,4704,4704,96,96,18,18
+libraries/karabakom-setup/src/test/java/org/karabakom/setup/LocalAdministratorTest.java,KEEP,reactor,code,3918,3918,80,80,3,3
+ontology/karabakom-ontology-bian/tools/VerifyDistribution.java,SEPARATE QUALIFICATION,platform,code,2256,2256,43,43,,
+tests/d34i/English.java,RETAIN HISTORICAL EVIDENCE,research,code,8827,8827,141,141,,
+tests/d34i/README.md,RETAIN HISTORICAL EVIDENCE,research,metadata,413,413,,,,
+tests/d34i/campaign.py,RETAIN HISTORICAL EVIDENCE,research,code,9046,9046,209,209,,
+tests/d34i/cases.tsv,RETAIN HISTORICAL EVIDENCE,research,fixture,5538,5538,,,,
+tests/d34i/catalog.tsv,RETAIN HISTORICAL EVIDENCE,research,fixture,4081,4081,,,,
+tests/d34i/engine.py,RETAIN HISTORICAL EVIDENCE,research,code,951,951,19,19,,
+tests/d34i/panel/Diagnostic.java.txt,RETAIN HISTORICAL EVIDENCE,research,code,4113,4113,75,75,,
+tests/d34i/panel/LanguageProbeTest.java.txt,RETAIN HISTORICAL EVIDENCE,research,code,3947,3947,66,66,,
+tests/d34i/panel/Panel.java.txt,RETAIN HISTORICAL EVIDENCE,research,code,1402,1402,33,33,,
+tests/d34i/panel/Scope.java.txt,RETAIN HISTORICAL EVIDENCE,research,code,905,905,16,16,,
+tests/d34i/panel/SupplementProbe.java.txt,RETAIN HISTORICAL EVIDENCE,research,code,12383,12383,179,179,,
+tests/d34i/panel/business.psv,RETAIN HISTORICAL EVIDENCE,research,fixture,3942,3942,,,,
+tests/d34i/panel/d34B.txt,RETAIN HISTORICAL EVIDENCE,research,fixture,1443,1443,,,,
+tests/d34i/panel/d34C.txt,RETAIN HISTORICAL EVIDENCE,research,fixture,2007,2007,,,,
+tests/d34i/panel/declarations.tsv,RETAIN HISTORICAL EVIDENCE,research,fixture,1143,1143,,,,
+tests/d34i/panel/prefixes.txt,RETAIN HISTORICAL EVIDENCE,research,fixture,494,494,,,,
+tests/d34i/panel/prepare.py,RETAIN HISTORICAL EVIDENCE,research,code,14682,14682,221,221,,
+tests/d34i/panel/registrations.csv,RETAIN HISTORICAL EVIDENCE,research,fixture,20270,20270,,,,
+tests/d34i/panel/supplement.txt,RETAIN HISTORICAL EVIDENCE,research,fixture,26756,26756,,,,
+tests/d34i/routes.py,RETAIN HISTORICAL EVIDENCE,research,code,1167,1167,23,23,,
+tests/d34i/score.py,RETAIN HISTORICAL EVIDENCE,research,code,6492,6492,116,116,,
+tests/d34i/service.py,RETAIN HISTORICAL EVIDENCE,research,code,1859,1859,45,45,,
+tests/d34i/verify.py,KEEP,offline,code,2818,2818,62,62,,
+tests/d34i1/expanded/README.md,RETAIN HISTORICAL EVIDENCE,research,metadata,264,264,,,,
+tests/d34i1/expanded/cases.tsv,RETAIN HISTORICAL EVIDENCE,research,fixture,8144,8144,,,,
+tests/d34i1/expanded/catalog.tsv,RETAIN HISTORICAL EVIDENCE,research,fixture,19413,19413,,,,
+tests/d34i1/expanded/freeze.py,RETAIN HISTORICAL EVIDENCE,research,code,3897,3897,67,67,,
+tests/d34i1/expanded/match.py,RETAIN HISTORICAL EVIDENCE,research,code,797,797,16,16,,
+tests/d34i1/expanded/run.py,RETAIN HISTORICAL EVIDENCE,research,code,6576,6576,148,148,,
+tests/d34i1/lifecycle.py,RETAIN HISTORICAL EVIDENCE,research,code,3610,3610,95,95,,
+tests/d34i1/replay.py,RETAIN HISTORICAL EVIDENCE,research,code,6534,6534,145,145,,
+tests/d34i2/README.md,RETAIN HISTORICAL EVIDENCE,research,metadata,324,324,,,,
+tests/d34i2/ablate.py,RETAIN HISTORICAL EVIDENCE,research,code,1582,1582,38,38,,
+tests/d34i2/data/README.md,RETAIN HISTORICAL EVIDENCE,research,metadata,1645,1645,,,,
+tests/d34i2/data/cases.tsv,RETAIN HISTORICAL EVIDENCE,research,fixture,25120,25120,,,,
+tests/d34i2/data/catalog.tsv,RETAIN HISTORICAL EVIDENCE,research,fixture,27282,27282,,,,
+tests/d34i2/data/freeze.py,RETAIN HISTORICAL EVIDENCE,research,code,8734,8734,96,96,,
+tests/d34i2/data/initial/cases.tsv,RETAIN HISTORICAL EVIDENCE,research,fixture,25120,25120,,,,
+tests/d34i2/data/initial/catalog.tsv,RETAIN HISTORICAL EVIDENCE,research,fixture,26742,26742,,,,
+tests/d34i2/data/initial/freeze.py,RETAIN HISTORICAL EVIDENCE,research,code,8708,8708,96,96,,
+tests/d34i2/diagnose.py,RETAIN HISTORICAL EVIDENCE,research,code,3072,3072,65,65,,
+tests/d34i2/infer.py,RETAIN HISTORICAL EVIDENCE,research,code,6726,6726,152,152,,
+tests/d34i2/rank.py,REFACTOR,research,code,7197,7237,167,167,,
+tests/d34i2/scale/README.md,SEPARATE QUALIFICATION,performance,metadata,1594,1594,,,,
+tests/d34i2/scale/Scale.java,SEPARATE QUALIFICATION,performance,code,5084,5084,91,91,,
+tests/d34i2/scale/governance.py,SEPARATE QUALIFICATION,performance,code,2617,2617,69,69,,
+tests/d34i2/scale/run.py,SEPARATE QUALIFICATION,performance,code,773,773,15,15,,
+tests/d34i2/score.py,RETAIN HISTORICAL EVIDENCE,research,code,5781,5781,120,120,,
+tests/d34i3/context.py,RETAIN HISTORICAL EVIDENCE,research,code,6973,6973,122,122,,
+tests/d34i3/technical.py,RETAIN HISTORICAL EVIDENCE,research,code,5177,5177,126,126,,
+tests/d34i4/blind.json,RETAIN HISTORICAL EVIDENCE,research,fixture,22515,22515,,,,
+tests/d34i4/dev.json,RETAIN HISTORICAL EVIDENCE,research,fixture,4621,4621,,,,
+tests/d34i4/lab.py,REFACTOR,research,code,10575,10815,201,201,,
+tests/d34i4/metrics.py,RETAIN HISTORICAL EVIDENCE,research,code,13736,13736,278,278,,
+tests/d34i4/test_metrics.py,CONSOLIDATE,offline,code,2420,2559,57,59,,
+tests/d34i4/val.json,RETAIN HISTORICAL EVIDENCE,research,fixture,6932,6932,,,,
+tests/d34i4/verify.py,RETAIN HISTORICAL EVIDENCE,research,code,3509,3509,87,87,,
+tests/d34j/CatalogScale.java,SEPARATE QUALIFICATION,performance,code,5499,5499,100,100,,
+tests/d34j/ListenerScale.java,SEPARATE QUALIFICATION,performance,code,7372,7372,127,127,,
+tests/d34j/Timing.java,SEPARATE QUALIFICATION,performance,code,1192,1192,34,34,,
+tests/d34j/UsageScale.java,SEPARATE QUALIFICATION,performance,code,6372,6372,109,109,,
+tests/d34j/profile.py,SEPARATE QUALIFICATION,performance,code,8118,8118,135,135,,
+tests/d34j/usage_scale.py,SEPARATE QUALIFICATION,performance,code,3096,3096,58,58,,
+tests/d34k/AdapterBurst.java,RETAIN HISTORICAL EVIDENCE,research,code,3978,3978,72,72,,
+tests/d34k/Probe.java,RETAIN HISTORICAL EVIDENCE,research,code,3711,3711,62,62,,
+tests/d34k/cases.tsv,RETAIN HISTORICAL EVIDENCE,research,fixture,29056,29056,,,,
+tests/d34k/catalog.tsv,RETAIN HISTORICAL EVIDENCE,research,fixture,4752,4752,,,,
+tests/d34k/compare.py,RETAIN HISTORICAL EVIDENCE,research,code,2166,2166,46,46,,
+tests/d34k/discovery.py,RETAIN HISTORICAL EVIDENCE,research,code,6402,6402,98,98,,
+tests/d34k/freeze.py,RETAIN HISTORICAL EVIDENCE,research,code,5611,5611,81,81,,
+tests/d34k/k1b/detached.py,RETAIN HISTORICAL EVIDENCE,research,code,2684,2684,46,46,,
+tests/d34k/k1b/integrity.py,RETAIN HISTORICAL EVIDENCE,research,code,2186,2186,39,39,,
+tests/d34k/k1b/pipeline.py,RETAIN HISTORICAL EVIDENCE,research,code,5672,5672,90,90,,
+tests/d34k/k1b/run.py,RETAIN HISTORICAL EVIDENCE,research,code,5429,5429,140,140,,
+tests/d34k/k1b/score.py,RETAIN HISTORICAL EVIDENCE,research,code,5724,5724,111,111,,
+tests/d34k/k2/build.py,RETAIN HISTORICAL EVIDENCE,research,code,3992,3992,59,59,,
+tests/d34k/k2/cases.tsv,RETAIN HISTORICAL EVIDENCE,research,fixture,5733,5733,,,,
+tests/d34k/k2/catalog.tsv,RETAIN HISTORICAL EVIDENCE,research,fixture,1677,1677,,,,
+tests/d34k/k2/compare.py,RETAIN HISTORICAL EVIDENCE,research,code,3695,3695,93,93,,
+tests/d34k/k2/review.py,RETAIN HISTORICAL EVIDENCE,research,code,2635,2635,62,62,,
+tests/d34k/k2/score.py,RETAIN HISTORICAL EVIDENCE,research,code,3821,3821,60,60,,
+tests/d34k/k2a.py,RETAIN HISTORICAL EVIDENCE,research,code,4647,4647,85,85,,
+tests/d34k/probe.py,RETAIN HISTORICAL EVIDENCE,research,code,2723,2723,47,47,,
+tests/d34k/score.py,RETAIN HISTORICAL EVIDENCE,research,code,4137,4137,80,80,,
+tests/d34k2b/Labels.java,RETAIN HISTORICAL EVIDENCE,research,code,2075,2075,38,38,,
+tests/d34k2b/baseline.py,RETAIN HISTORICAL EVIDENCE,research,code,3250,3250,78,78,,
+tests/d34k2b/benchmark.json,RETAIN HISTORICAL EVIDENCE,research,fixture,129467,129467,,,,
+tests/d34k2b/benchmark.py,KEEP,offline,code,25212,25212,307,307,,
+tests/d34k2b/cost.py,RETAIN HISTORICAL EVIDENCE,research,code,1733,1733,43,43,,
+tests/d34k2b/experiment.py,RETAIN HISTORICAL EVIDENCE,research,code,10419,10419,218,218,,
+tests/d34k2b/metrics.py,RETAIN HISTORICAL EVIDENCE,research,code,8644,8644,161,161,,
+tests/d34k2b/prepare.py,RETAIN HISTORICAL EVIDENCE,research,code,4797,4797,90,90,,
+tests/d34k2b/stress.py,RETAIN HISTORICAL EVIDENCE,research,code,1662,1662,31,31,,
+tests/d34k2b/verify.py,RETAIN HISTORICAL EVIDENCE,research,code,1287,1287,37,37,,
+tests/d34k3/assess.py,RETAIN HISTORICAL EVIDENCE,research,code,6575,6575,126,126,,
+tests/d34k3/demands.py,RETAIN HISTORICAL EVIDENCE,research,code,1377,1377,27,27,,
+tests/d34k3/engine/Body.java.txt,RETAIN HISTORICAL EVIDENCE,research,code,9159,9159,121,121,,
+tests/d34k3/engine/README.md,RETAIN HISTORICAL EVIDENCE,research,metadata,3445,3445,,,,
+tests/d34k3/engine/run.py,RETAIN HISTORICAL EVIDENCE,research,code,5231,5231,79,79,,
+tests/d34k3/metrics/score.py,RETAIN HISTORICAL EVIDENCE,research,code,6363,6363,145,145,,
+tests/d34k3/queries.tsv,RETAIN HISTORICAL EVIDENCE,research,fixture,4827,4827,,,,
+tests/d34k5/Controls.java,RETAIN HISTORICAL EVIDENCE,research,code,4548,4548,69,69,,
+tests/d34k5/Luna.java,RETAIN HISTORICAL EVIDENCE,research,code,3329,3329,67,67,,
+tests/d34k5/Trial.java,RETAIN HISTORICAL EVIDENCE,research,code,5405,5405,90,90,,
+tests/d34k5/run.py,RETAIN HISTORICAL EVIDENCE,research,code,6052,6052,91,91,,
+tests/d34k5/score.py,RETAIN HISTORICAL EVIDENCE,research,code,7038,7038,136,136,,
+tests/governed-import-publication/.gitattributes,SEPARATE QUALIFICATION,packaged,metadata,36,36,,,,
+tests/governed-import-publication/README.md,SEPARATE QUALIFICATION,packaged,metadata,861,861,,,,
+tests/governed-import-publication/banking/openapi.json,SEPARATE QUALIFICATION,packaged,fixture,909,909,,,,
+tests/governed-import-publication/banking/oracle.json,SEPARATE QUALIFICATION,packaged,fixture,5049,5049,,,,
+tests/governed-import-publication/banking/packet.nq,SEPARATE QUALIFICATION,packaged,fixture,16831,16831,,,,
+tests/governed-import-publication/insurance/openapi.json,SEPARATE QUALIFICATION,packaged,fixture,910,910,,,,
+tests/governed-import-publication/insurance/oracle.json,SEPARATE QUALIFICATION,packaged,fixture,4742,4742,,,,
+tests/governed-import-publication/insurance/packet.nq,SEPARATE QUALIFICATION,packaged,fixture,16818,16818,,,,
+tests/governed-import-publication/manufacturing/openapi.json,SEPARATE QUALIFICATION,packaged,fixture,904,904,,,,
+tests/governed-import-publication/manufacturing/oracle.json,SEPARATE QUALIFICATION,packaged,fixture,4901,4901,,,,
+tests/governed-import-publication/manufacturing/packet.nq,SEPARATE QUALIFICATION,packaged,fixture,17372,17372,,,,
+tests/keycloak/README.md,SEPARATE QUALIFICATION,external,metadata,9681,9681,,,,
+tests/keycloak/browser-callback.py,SEPARATE QUALIFICATION,external,code,2826,2826,76,76,,
+tests/keycloak/invalid-key-ops.json,SEPARATE QUALIFICATION,external,fixture,106,106,,,,
+tests/keycloak/project-jwks.ps1,SEPARATE QUALIFICATION,external,code,2550,2550,47,47,,
+tests/keycloak/prove-https.ps1,SEPARATE QUALIFICATION,external,code,11982,11982,115,115,,
+tests/keycloak/realm.json,SEPARATE QUALIFICATION,external,fixture,11130,11130,,,,
+tests/keycloak/start-https.ps1,SEPARATE QUALIFICATION,external,code,1616,1616,26,26,,
+tests/packaging/AcquisitionCompatibilityCheck.java,SEPARATE QUALIFICATION,packaged,code,1751,1751,33,33,,
+tests/packaging/AiRecreationCheck.java,SEPARATE QUALIFICATION,packaged,code,9516,9516,164,164,,
+tests/packaging/CatalogAdmissionCheck.java,SEPARATE QUALIFICATION,packaged,code,4606,4606,82,82,,
+tests/packaging/CompositionCheck.java,SEPARATE QUALIFICATION,packaged,code,9264,9264,159,159,,
+tests/packaging/D40ContractSourceCheck.java,SEPARATE QUALIFICATION,packaged,code,3360,3360,51,51,,
+tests/packaging/D40IndustrialCatalog.java,SEPARATE QUALIFICATION,packaged,code,21940,21940,294,294,,
+tests/packaging/D40IndustrialFixture.java,SEPARATE QUALIFICATION,packaged,code,78924,78924,1089,1089,,
+tests/packaging/D40NativeFixture.java,SEPARATE QUALIFICATION,packaged,code,15659,15659,229,229,,
+tests/packaging/D40RuntimeControl.java,SEPARATE QUALIFICATION,packaged,code,8845,8845,159,159,,
+tests/packaging/D46LargeSectionFixture.java,SEPARATE QUALIFICATION,packaged,code,17770,17770,269,269,,
+tests/packaging/D46LargeSectionOracle.java,SEPARATE QUALIFICATION,packaged,code,10659,10659,171,171,,
+tests/packaging/D46SparseMappingOracle.java,SEPARATE QUALIFICATION,packaged,code,7612,7612,149,149,,
+tests/packaging/DiscoveryCatalogCheck.java,SEPARATE QUALIFICATION,packaged,code,29046,29046,360,360,,
+tests/packaging/DiscoveryMeasurements.java,SEPARATE QUALIFICATION,performance,code,4537,4537,69,69,,
+tests/packaging/DurationEditionCheck.java,SEPARATE QUALIFICATION,packaged,code,10339,10339,157,157,,
+tests/packaging/ManufacturingRuntime.java,SEPARATE QUALIFICATION,packaged,code,7686,7686,132,132,,
+tests/packaging/McpFoundationCheck.java,SEPARATE QUALIFICATION,packaged,code,3603,3603,76,76,,
+tests/packaging/PackagedA2aCheck.java,SEPARATE QUALIFICATION,packaged,code,17847,17847,257,257,,
+tests/packaging/PackagedA2aProvider.java,SEPARATE QUALIFICATION,packaged,code,4942,4942,72,72,,
+tests/packaging/PackagedAcquisitionEvidenceCheck.java,SEPARATE QUALIFICATION,packaged,code,5344,5344,83,83,,
+tests/packaging/PackagedAcquisitionFailureCheck.java,SEPARATE QUALIFICATION,packaged,code,3693,3693,66,66,,
+tests/packaging/PackagedFourOriginCheck.java,SEPARATE QUALIFICATION,packaged,code,398702,398702,5234,5234,,
+tests/packaging/PackagedGrantPinCheck.java,SEPARATE QUALIFICATION,packaged,code,736,736,17,17,,
+tests/packaging/PackagedMcpCheck.java,SEPARATE QUALIFICATION,packaged,code,17110,17110,248,248,,
+tests/packaging/PackagedMcpProvider.java,SEPARATE QUALIFICATION,packaged,code,4132,4132,61,61,,
+tests/packaging/PackagedNativeCheck.java,SEPARATE QUALIFICATION,packaged,code,21018,21018,276,276,,
+tests/packaging/PackagedOpenApiCheck.java,SEPARATE QUALIFICATION,packaged,code,16774,16774,237,237,,
+tests/packaging/PackagedOpenApiProvider.java,SEPARATE QUALIFICATION,packaged,code,2384,2384,38,38,,
+tests/packaging/PackagedProtocolSource.java,SEPARATE QUALIFICATION,packaged,code,3957,3957,79,79,,
+tests/packaging/PersistenceCheck.java,SEPARATE QUALIFICATION,packaged,code,11771,11771,175,175,,
+tests/packaging/RegistrationCheck.java,SEPARATE QUALIFICATION,packaged,code,62224,62224,877,877,,
+tests/packaging/RegistryCheck.java,SEPARATE QUALIFICATION,packaged,code,31181,31181,412,412,,
+tests/packaging/RuntimeCheck.java,SEPARATE QUALIFICATION,packaged,code,7168,7168,108,108,,
+tests/packaging/RuntimeFootprint.java,SEPARATE QUALIFICATION,performance,code,1781,1781,39,39,,
+tests/packaging/RuntimePinsCheck.java,SEPARATE QUALIFICATION,packaged,code,8760,8760,125,125,,
+tests/packaging/SdkAccessCheck.java,SEPARATE QUALIFICATION,packaged,code,2343,2343,41,41,,
+tests/packaging/SecurityCheck.java,SEPARATE QUALIFICATION,packaged,code,2920,2920,46,46,,
+tests/packaging/SetupCheck.java,SEPARATE QUALIFICATION,packaged,code,9501,9501,150,150,,
+tests/packaging/banking-persistence.ttl,SEPARATE QUALIFICATION,packaged,fixture,451,451,,,,
+tests/packaging/banking-registration.ttl,SEPARATE QUALIFICATION,packaged,fixture,3116,3116,,,,
+tests/packaging/check-cp5-audit-log.py,SEPARATE QUALIFICATION,packaged,code,2164,2164,40,40,,
+tests/packaging/d40-industrial/README.md,SEPARATE QUALIFICATION,packaged,metadata,1571,1571,,,,
+tests/packaging/d40-industrial/coordinate-corrective-maintenance-supplement.json,SEPARATE QUALIFICATION,packaged,fixture,1659,1659,,,,
+tests/packaging/d40-industrial/equipment-diagnostics-tools.json,SEPARATE QUALIFICATION,packaged,fixture,4529,4529,,,,
+tests/packaging/d40-industrial/maintenance-management-openapi-v2.json,SEPARATE QUALIFICATION,packaged,fixture,10353,10353,,,,
+tests/packaging/d40-industrial/maintenance-management-openapi.json,SEPARATE QUALIFICATION,packaged,fixture,10316,10316,,,,
+tests/packaging/d40-industrial/maintenance-planning-agent.json,SEPARATE QUALIFICATION,packaged,fixture,1132,1132,,,,
+tests/packaging/d40-industrial/plan-preventive-maintenance-supplement.json,SEPARATE QUALIFICATION,packaged,fixture,1801,1801,,,,
+tests/packaging/discovery/AdministratorQualification.java,SEPARATE QUALIFICATION,packaged,code,2514,2514,47,47,,
+tests/packaging/discovery/GroupDurationTiming.java,SEPARATE QUALIFICATION,performance,code,3276,3276,51,51,,
+tests/packaging/discovery/MappingProbe.java,SEPARATE QUALIFICATION,packaged,code,2849,2849,44,44,,
+tests/packaging/discovery/MappingRaceServer.java,SEPARATE QUALIFICATION,packaged,code,1997,1997,36,36,,
+tests/packaging/discovery/McpSdkProbe.java,SEPARATE QUALIFICATION,packaged,code,4053,4053,80,80,,
+tests/packaging/discovery/ProofCredentials.java,SEPARATE QUALIFICATION,packaged,code,2345,2345,39,39,,
+tests/packaging/discovery/ProofDescription.java,SEPARATE QUALIFICATION,packaged,code,50644,50644,572,572,,
+tests/packaging/discovery/QualificationStore.java,SEPARATE QUALIFICATION,packaged,code,18562,18562,210,210,,
+tests/packaging/discovery/ReasoningLifecycleCheck.java,SEPARATE QUALIFICATION,packaged,code,7595,7595,143,143,,
+tests/packaging/discovery/ReviewQualification.java,SEPARATE QUALIFICATION,packaged,code,1967,1967,35,35,,
+tests/packaging/discovery/SyntheticProvider.java,SEPARATE QUALIFICATION,packaged,code,8157,8157,125,125,,
+tests/packaging/discovery/administrator_all.py,SEPARATE QUALIFICATION,packaged,code,19409,19409,327,327,,
+tests/packaging/discovery/ai_authorization.py,SEPARATE QUALIFICATION,packaged,code,4506,4506,70,70,,
+tests/packaging/discovery/ai_lab.py,SEPARATE QUALIFICATION,packaged,code,10829,10829,219,219,,
+tests/packaging/discovery/banking_ontology.ttl,SEPARATE QUALIFICATION,packaged,fixture,1567,1567,,,,
+tests/packaging/discovery/consumer.py,SEPARATE QUALIFICATION,packaged,code,5842,5842,113,113,,
+tests/packaging/discovery/cross-domain-item-batch.json,SEPARATE QUALIFICATION,packaged,fixture,564,564,,,,
+tests/packaging/discovery/mcp_parity.py,SEPARATE QUALIFICATION,packaged,code,3026,3026,66,66,,
+tests/packaging/discovery/org/karabakom/mcp/DiscoveryFailureCheck.java,SEPARATE QUALIFICATION,packaged,code,4341,4341,81,81,,
+tests/packaging/discovery/qualify.py,SEPARATE QUALIFICATION,packaged,code,152982,152982,2118,2118,,
+tests/packaging/discovery/repeat_batch_class.py,SEPARATE QUALIFICATION,packaged,code,18302,18302,333,333,,
+tests/packaging/discovery/scoped_agentic_interop.py,SEPARATE QUALIFICATION,packaged,code,4648,4648,89,89,,
+tests/packaging/discovery/sector_contracts.py,SEPARATE QUALIFICATION,packaged,code,7881,7881,132,132,,
+tests/packaging/insurance-persistence.ttl,SEPARATE QUALIFICATION,packaged,fixture,2313,2313,,,,
+tests/packaging/licenses.py,SEPARATE QUALIFICATION,packaged,code,11297,11297,231,231,,
+tests/packaging/luna_h.py,SEPARATE QUALIFICATION,packaged,code,4087,4087,91,91,,
+tests/packaging/manufacturing-offline.ps1,SEPARATE QUALIFICATION,external,code,3181,3181,63,63,,
+tests/packaging/manufacturing-persistence.ttl,SEPARATE QUALIFICATION,packaged,fixture,1713,1713,,,,
+tests/packaging/mcp_conformance_fixture.py,SEPARATE QUALIFICATION,packaged,code,2704,2704,45,45,,
+tests/packaging/mcp_negotiation.py,SEPARATE QUALIFICATION,packaged,code,8926,8926,170,170,,
+tests/packaging/org/karabakom/mcp/ShutdownNativeCheck.java,SEPARATE QUALIFICATION,packaged,code,12673,12673,201,201,,
+tests/packaging/org/karabakom/verification/OntologyUpgradeCheck.java,SEPARATE QUALIFICATION,packaged,code,4081,4081,64,64,,
+tests/packaging/org/karabakom/verification/UpgradeWriteCheck.java,SEPARATE QUALIFICATION,packaged,code,4497,4497,71,71,,
+tests/packaging/reactor_artifacts.py,SEPARATE QUALIFICATION,packaged,code,1397,1397,34,34,,
+tests/packaging/verify-a2a-confirmation.py,SEPARATE QUALIFICATION,packaged,code,3284,3284,59,59,,
+tests/packaging/verify-ai-recreation.py,SEPARATE QUALIFICATION,packaged,code,2755,2755,51,51,,
+tests/packaging/verify-four-origin-canonical.py,SEPARATE QUALIFICATION,packaged,code,50996,50996,790,790,,
+tests/packaging/verify-mcp-confirmation.py,SEPARATE QUALIFICATION,packaged,code,3284,3284,59,59,,
+tests/packaging/verify-mcp.py,SEPARATE QUALIFICATION,packaged,code,60518,60518,959,959,,
+tests/packaging/verify-native-confirmation.py,SEPARATE QUALIFICATION,packaged,code,3366,3366,62,62,,
+tests/packaging/verify-openapi-confirmation.py,SEPARATE QUALIFICATION,packaged,code,3303,3303,58,58,,
+tests/packaging/verify-shutdown.py,SEPARATE QUALIFICATION,packaged,code,27792,27792,426,426,,
+tests/packaging/verify-upgrade.py,SEPARATE QUALIFICATION,packaged,code,19402,19402,280,280,,
+tests/packaging/verify.py,SEPARATE QUALIFICATION,packaged,code,37498,37498,555,555,,
+tests/reasoning/JenaProbe.java,SEPARATE QUALIFICATION,reasoning qualification,code,6129,6129,110,110,,
+tests/reasoning/OwlProbe.java,SEPARATE QUALIFICATION,reasoning qualification,code,7759,7759,127,127,,
+tests/reasoning/README.md,SEPARATE QUALIFICATION,reasoning qualification,metadata,1693,1693,,,,
+tests/reasoning/evidence.py,SEPARATE QUALIFICATION,reasoning qualification,code,3730,3730,61,61,,
+tests/reasoning/fixtures.py,SEPARATE QUALIFICATION,reasoning qualification,code,2963,2963,53,53,,
+tests/reasoning/inventory.py,SEPARATE QUALIFICATION,reasoning qualification,code,3703,3703,55,55,,
+tests/reasoning/prepare.py,SEPARATE QUALIFICATION,reasoning qualification,code,2135,2135,41,41,,
+tests/reasoning/real.py,SEPARATE QUALIFICATION,reasoning qualification,code,1970,1970,31,31,,
+tests/reasoning/run.py,SEPARATE QUALIFICATION,reasoning qualification,code,2154,2154,48,48,,
+tests/reasoning/verify.py,SEPARATE QUALIFICATION,reasoning qualification,code,1543,1543,28,28,,
+tests/semantic-matching/IndexFootprint.java,SEPARATE QUALIFICATION,performance,code,4198,4198,82,82,,
+tests/semantic-matching/README.md,RETAIN HISTORICAL EVIDENCE,research,metadata,11667,11667,,,,
+tests/semantic-matching/clarification-reuse/evaluate.py,RETAIN HISTORICAL EVIDENCE,research,code,6906,6906,114,114,,
+tests/semantic-matching/clarification-reuse/governed-scenarios.md,RETAIN HISTORICAL EVIDENCE,research,metadata,4224,4224,,,,
+tests/semantic-matching/clarification-reuse/independent.json,RETAIN HISTORICAL EVIDENCE,research,fixture,10631,10631,,,,
+tests/semantic-matching/clarification-reuse/methodology.md,RETAIN HISTORICAL EVIDENCE,research,metadata,6774,6774,,,,
+tests/semantic-matching/comparative/evaluate.py,RETAIN HISTORICAL EVIDENCE,research,code,5152,5152,86,86,,
+tests/semantic-matching/comparative/independent.json,RETAIN HISTORICAL EVIDENCE,research,fixture,39774,39774,,,,
+tests/semantic-matching/comparative/methodology.md,RETAIN HISTORICAL EVIDENCE,research,metadata,9659,9659,,,,
+tests/semantic-matching/development.json,RETAIN HISTORICAL EVIDENCE,research,fixture,5559,5559,,,,
+tests/semantic-matching/hardening/evaluate.py,RETAIN HISTORICAL EVIDENCE,research,code,4161,4161,72,72,,
+tests/semantic-matching/hardening/freeze.json,RETAIN HISTORICAL EVIDENCE,research,fixture,649,649,,,,
+tests/semantic-matching/hardening/independent.json,RETAIN HISTORICAL EVIDENCE,research,fixture,25415,25415,,,,
+tests/semantic-matching/hardening/methodology.md,RETAIN HISTORICAL EVIDENCE,research,metadata,5707,5707,,,,
+tests/semantic-matching/held-out.json,RETAIN HISTORICAL EVIDENCE,research,fixture,21541,21541,,,,
+tests/semantic-matching/measure-index.py,SEPARATE QUALIFICATION,performance,code,1390,1390,24,24,,
+tests/semantic-matching/parity/EnterpriseCapture.java,RETAIN HISTORICAL EVIDENCE,research,code,30038,30038,430,430,,
+tests/semantic-matching/parity/FinalCorpusCapture.java,RETAIN HISTORICAL EVIDENCE,research,code,6197,6197,94,94,,
+tests/semantic-matching/parity/OperationalCapture.java,RETAIN HISTORICAL EVIDENCE,research,code,10688,10688,153,153,,
+tests/semantic-matching/parity/ProtocolCapture.java,RETAIN HISTORICAL EVIDENCE,research,code,7655,7655,139,139,,
+tests/semantic-matching/parity/README.md,RETAIN HISTORICAL EVIDENCE,research,metadata,4999,4999,,,,
+tests/semantic-matching/parity/e2b-technical/technical-input.json,RETAIN HISTORICAL EVIDENCE,research,fixture,2731,2731,,,,
+tests/semantic-matching/parity/enterprise.py,RETAIN HISTORICAL EVIDENCE,research,code,14655,14655,234,234,,
+tests/semantic-matching/parity/input.json,RETAIN HISTORICAL EVIDENCE,research,fixture,21800,21800,,,,
+tests/semantic-matching/parity/protocol.py,RETAIN HISTORICAL EVIDENCE,research,code,9031,9031,132,132,,
+tests/semantic-matching/parity/replay.py,RETAIN HISTORICAL EVIDENCE,research,code,11957,11957,183,183,,
+tests/semantic-matching/parity/technical-input.json,RETAIN HISTORICAL EVIDENCE,research,fixture,1930,1930,,,,
+tests/semantic-matching/parity/technical-positive-input.json,RETAIN HISTORICAL EVIDENCE,research,fixture,4667,4667,,,,
+tests/semantic-matching/score.py,RETAIN HISTORICAL EVIDENCE,research,code,6577,6577,136,136,,

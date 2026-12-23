@@ -7,7 +7,7 @@ import csv
 import math
 import sys
 
-sys.path.insert(1, '../d34i')
+sys.path.insert(1, str(Path(__file__).resolve().parents[1] / 'd34i'))
 import campaign as prior
 
 OLD = '../d34i1/expanded'

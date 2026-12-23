@@ -56,10 +56,15 @@ From the repository root with Temurin 27 selected, run the complete reactor and 
 
 ```powershell
 mvn -o -B clean verify
-python tests/packaging/verify.py
+python tests/packaging/verify-native-confirmation.py
+python tests/packaging/verify-four-origin-canonical.py
 ```
 
-The focused command `python tests/packaging/verify.py --sdk-native-only` runs native onboarding, restricted automatic approval, separate operator publication and historical inspection. Both harnesses generate disposable TLS material, local token responses and scoped synthetic provider grants.
+These checks cover independent confirmation and canonical registration across the four origins.
+The default `verify.py` rehearsal and its `--sdk-native-only` mode include historical admission assumptions.
+Keep them for SDK replay and migration analysis. Use the current checks above for publication evidence.
+
+The historical command `python tests/packaging/verify.py --sdk-native-only` runs native onboarding, restricted automatic approval, separate operator publication and historical inspection. The historical harnesses generate disposable TLS material, local token responses and scoped synthetic provider grants.
 
 To author a synthetic native description offline, choose a new output file and the exact installation composition. Pass `false` for the four-statement application or `true` for the richer offering. The administrator must assign the resource IRIs under `urn:fixture:native:` before submission.
 

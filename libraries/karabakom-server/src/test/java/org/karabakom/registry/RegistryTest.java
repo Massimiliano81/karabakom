@@ -811,12 +811,7 @@ public class RegistryTest {
             var client = HttpClient.newHttpClient();
             var uri = URI.create("http://127.0.0.1:" + port + "/api/v1/registrations/"
                     + origin.toLowerCase(Locale.ROOT));
-            for (int count = 0; count < 100; count++) {
-                if (!child.isAlive()) fail("External registration listener exited before admission");
-                try { client.send(HttpRequest.newBuilder(uri).GET().build(),HttpResponse.BodyHandlers.discarding());
-                    break; }
-                catch (java.io.IOException starting) { Thread.sleep(100); }
-            }
+            awaitListener(child, client, uri);
             String body = new com.google.gson.Gson().toJson(Map.of(
                     "source",source,"attempt",attempt.toString(),"revision",revision,"key","startup",
                     "documentBase64",Base64.getEncoder().encodeToString(document.getBytes(StandardCharsets.UTF_8))));
@@ -1547,6 +1542,21 @@ public class RegistryTest {
                 });
     }
 
+    // A response (including a denial) establishes readiness. The real request checks policy.
+    private static void awaitListener(Process process, HttpClient client, URI uri) throws InterruptedException {
+        var probe = HttpRequest.newBuilder(uri).GET().build();
+        for (int attempt = 1; attempt <= 100; attempt++) {
+            if (!process.isAlive()) fail("Listener exited before responding at " + uri);
+            try {
+                client.send(probe, HttpResponse.BodyHandlers.discarding());
+                return;
+            } catch (java.io.IOException starting) {
+                if (attempt == 100) fail("Listener did not respond at " + uri, starting);
+                Thread.sleep(100);
+            }
+        }
+    }
+
     private static void awaitAssisted(SemanticJobs jobs, UUID id) throws InterruptedException {
         long until = System.nanoTime()+30_000_000_000L;
         while (jobs.active(id) && System.nanoTime()<until) Thread.sleep(10);
@@ -1787,11 +1797,7 @@ public class RegistryTest {
         try {
             var client = HttpClient.newHttpClient();
             var uri = URI.create("http://127.0.0.1:" + openApiPort + "/api/v1/registrations/openapi");
-            for (int attempt = 0; attempt < 100; attempt++) {
-                if (!openApiChild.isAlive()) fail("OpenAPI listener exited before admission");
-                try { client.send(HttpRequest.newBuilder(uri).GET().build(), HttpResponse.BodyHandlers.discarding()); break; }
-                catch (java.io.IOException starting) { Thread.sleep(100); }
-            }
+            awaitListener(openApiChild, client, uri);
             String requestBody = new com.google.gson.Gson().toJson(Map.of(
                     "source", source, "attempt", UUID.randomUUID().toString(), "revision", "1",
                     "key", "openapi-http", "documentBase64", Base64.getEncoder().encodeToString(
@@ -1987,13 +1993,7 @@ public class RegistryTest {
         try {
             var client = HttpClient.newHttpClient();
             var uri = URI.create("http://127.0.0.1:" + port + "/api/v1/registrations");
-            for (int attempt = 0; attempt < 100; attempt++) {
-                if (!child.isAlive()) fail("Registration listener exited before admission");
-                try {
-                    client.send(HttpRequest.newBuilder(uri).GET().build(), HttpResponse.BodyHandlers.discarding());
-                    break;
-                } catch (java.io.IOException starting) { Thread.sleep(100); }
-            }
+            awaitListener(child, client, uri);
             var request = HttpRequest.newBuilder(uri)
                     .header("Authorization", "Bearer " + issue(key,"native","registration:submit registration:read"))
                     .header("Content-Type", "application/n-quads")
@@ -2270,12 +2270,7 @@ public class RegistryTest {
         try {
             var uri = URI.create("https://localhost:" + tlsPort + "/api/v1/registry/registrations/"
                     + pendingId + "/confirm");
-            for (int attempt=0;attempt<100;attempt++) {
-                if (!tlsServer.isAlive()) fail("Confirmation listener exited before request");
-                try { tlsClient.send(HttpRequest.newBuilder(uri).GET().build(),
-                        HttpResponse.BodyHandlers.discarding()); break; }
-                catch (java.io.IOException starting) { Thread.sleep(100); }
-            }
+            awaitListener(tlsServer, tlsClient, uri);
             String body = "{\"qualificationRevision\":\"" + qualificationRevision
                     + "\",\"associationDigest\":\"" + confirmedDigest + "\"}";
             var denied = tlsClient.send(HttpRequest.newBuilder(uri)
@@ -2917,14 +2912,7 @@ public class RegistryTest {
         try {
             var client = HttpClient.newHttpClient();
             var uri = URI.create("http://127.0.0.1:" + port + "/api/v1/registrations");
-            for (int attempt = 0; attempt < 100; attempt++) {
-                if (!child.isAlive()) fail("Registration listener exited before replay");
-                try {
-                    var probe = client.send(HttpRequest.newBuilder(uri).GET().build(),
-                            HttpResponse.BodyHandlers.discarding());
-                    if (probe.statusCode() != 0) break;
-                } catch (java.io.IOException starting) { Thread.sleep(100); }
-            }
+            awaitListener(child, client, uri);
             var request = HttpRequest.newBuilder(uri)
                     .header("Authorization", "Bearer " + issue(key,"native","registration:submit registration:read"))
                     .header("Content-Type", "application/n-quads")

@@ -42,3 +42,24 @@ AR.7.1 separates one real production-duration Registry publication deadline test
 Run Maven from the [reactor root](../../pom.xml). With the offline dependencies available, a focused example is `mvn -o -B -pl libraries/karabakom-registry -am test`. Complete regression uses `mvn -o -B clean verify`. The reactor includes the ontology aggregator and the Java libraries. Use the checked-out POMs for module selection and prerequisites.
 
 For packaged HTTPS and independent consumers, select the current scenarios in the [packaging drivers](../../tests/packaging/) according to impact. The default `verify.py` Native rehearsal is obsolete for the AR.7 lifecycle; its applicable assertions have equivalent final-code evidence in AR.7.2. For historical recovery, use the [upgrade harness](../../tests/packaging/verify-upgrade.py) with the required retained originals and archives.
+
+## Execution routes after TEST.1
+
+Select by changed boundary first. Keep the existing fresh milestone and release gates.
+
+| Purpose | Selection |
+| --- | --- |
+| Developer feedback | Select relevant Surefire classes or methods and Flutter files. For scoring, run `python -B -m unittest discover -s tests/d34i4 -p test_metrics.py` from the root with assertions enabled. |
+| Module integration | Use `mvn -o -B -pl libraries/karabakom-server -am test` or the affected module. Include the callers whose contracts changed. In this reactor `*IntegrationTest` classes run under Surefire. |
+| Complete regression | Run the clean reactor above. In `frontend/`, resolve the lockfile, then run `flutter analyze --no-pub` and `flutter test --no-pub`. Compare the discovered classes, cases and individual skips with the expected inventory. |
+| Packaging and deployment | Use the [Native](../../tests/packaging/verify-native-confirmation.py), OpenAPI, MCP, A2A and [four-origin](../../tests/packaging/verify-four-origin-canonical.py) confirmation drivers for current lifecycle evidence. Select setup, sector, discovery, upgrade and deployment checks separately. Preserve historical SDK probes for replay questions. |
+| Performance and capacity | Keep bounded-work assertions with the behavior they protect. Select `EnglishThreeScalingBenchmark` explicitly. Run D34 scale programs, index footprint measurements, packaged load and production-duration tests separately when required. |
+| External prerequisites | Account for Keycloak tokens, private-interface availability, platform runners, retained archives and disposable infrastructure explicitly. A skipped prerequisite supplies no positive evidence. |
+| Research | Never bulk-execute `tests/**/*.py`. Historical simulations and ledger replays cannot qualify current application behavior. Live inference requires separate authorization. Keep scoring keys and holdouts outside development and outbound payloads. |
+
+For a network-free contract check run `python -B verify.py --contracts-only` from
+`tests/d34i/` in a disposable copy with no request log. For a freeze check verify
+that [benchmark.json](../../tests/d34k2b/benchmark.json) exists before running
+`python -B tests/d34k2b/benchmark.py` from the root. The authoring program creates
+the file if absent. Compare the LF digest with the [TEST.1 record](../analysis/test-suite-consolidation.md).
+Never regenerate missing acceptance inputs as part of regression.

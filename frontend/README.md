@@ -72,3 +72,14 @@ The table measures its parent width and uses horizontal scrolling below its read
 ## Table and filter layout convention
 
 Studio tables fill the width of their parent content container and adapt when that container changes, including when a detail panel opens or closes. Avoid fixed table widths unless a documented function requires one. Preserve readable minimum column widths and scroll horizontally only when the parent is too narrow. Keep cells concise so long addresses, descriptions and timestamps do not enlarge rows unnecessarily. Filter toolbars use consistent 16 logical pixel spacing between controls, align control heights, and wrap on narrower containers. Apply this convention when designing Registry, Providers, Capabilities, Approvals, Exception Triage, Semantic Quality and Audit Trail screens; it does not authorize implementation of those screens.
+
+## Visual regression
+
+The [test goldens](test/goldens/) are synthetic Flutter 3.44.8 reference renders.
+Run ordinary tests without `--update-goldens`. Review differences against the
+intended layout before replacing a specific image. Login, Registry and Users &
+Roles desktop captures select Windows. Pending access uses the default test
+platform. Keep these cases isolated when theme initialization depends on the
+first platform used in a test file. The [font helper](test/studio_fonts.dart)
+uses the SDK's Material assets. These comparisons do not qualify native window
+management, browser callbacks or operating-system fonts.
