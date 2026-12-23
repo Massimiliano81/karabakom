@@ -487,6 +487,7 @@ public final class RegistrationHttp {
                             service.supplementA2a(principal, registration, skill, attempt, bytes, correlation);
                             state = management.qualifyTechnical(principal, registration, correlation);
                         }
+                        if ("OFFERING_RESULTS".equals(state)) state = "PRIVATE_QUALIFICATION";
                         reply(exchange, 202, Map.of("registrationId", registration.toString(), "state", state),
                                 correlation, "SUPPLEMENTED", registration);
                     } finally { admission.release(); }
@@ -519,7 +520,7 @@ public final class RegistrationHttp {
                         var result = service.acquireTechnical(principal, source, attempt, revision, key, correlation);
                         String state = management == null ? result.receipt().status()
                                 : management.qualifyTechnical(principal, result.receipt().registrationId(), correlation);
-                        if (state.equals("PENDING_CONFIRMATION") || state.equals("EXCEPTION_TRIAGE"))
+                        if (Set.of("PENDING_CONFIRMATION", "EXCEPTION_TRIAGE", "OFFERING_RESULTS").contains(state))
                             state = "PRIVATE_QUALIFICATION";
                         var original = result.receipt();
                         var receipt = new RegistrationService.Receipt(original.registrationId(), state,
@@ -559,7 +560,7 @@ public final class RegistrationHttp {
                         var result = service.submitTechnical(principal, source, attempt, revision, key, bytes, correlation);
                         String state = management == null ? result.receipt().status()
                                 : management.qualifyTechnical(principal, result.receipt().registrationId(), correlation);
-                        if (state.equals("PENDING_CONFIRMATION") || state.equals("EXCEPTION_TRIAGE"))
+                        if (Set.of("PENDING_CONFIRMATION", "EXCEPTION_TRIAGE", "OFFERING_RESULTS").contains(state))
                             state = "PRIVATE_QUALIFICATION";
                         var original = result.receipt();
                         var receipt = new RegistrationService.Receipt(original.registrationId(), state,
@@ -583,7 +584,7 @@ public final class RegistrationHttp {
                             management.resumeNative(principal,result.receipt().registrationId(),correlation);
                         String state = management == null || !result.created() ? result.receipt().status()
                                 : management.qualifyNative(principal, result.receipt().registrationId(), correlation);
-                        if (state.equals("PENDING_CONFIRMATION") || state.equals("EXCEPTION_TRIAGE"))
+                        if (Set.of("PENDING_CONFIRMATION", "EXCEPTION_TRIAGE", "OFFERING_RESULTS").contains(state))
                             state = "PRIVATE_QUALIFICATION";
                         var original = result.receipt();
                         var receipt = new RegistrationService.Receipt(original.registrationId(), state,

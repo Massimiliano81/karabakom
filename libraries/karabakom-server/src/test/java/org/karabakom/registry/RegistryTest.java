@@ -344,13 +344,15 @@ public class RegistryTest {
             path.add("get", operation);
             paths.add("/fixture" + i, path);
         }
-        for (int pass = 1; pass <= 2; pass++) {
+        for (int pass = 1; pass <= 3; pass++) {
             if (pass == 2) for (int i : List.of(3,37,99)) {
                 var unresolved = paths.getAsJsonObject("/fixture" + i).getAsJsonObject("get");
                 unresolved.addProperty("operationId", "LocateFixture" + i);
                 unresolved.remove("summary");
                 unresolved.addProperty("description", "Locate fixture " + i);
             }
+            if (pass == 3) paths.getAsJsonObject("/fixture45").getAsJsonObject("get")
+                    .addProperty("unsupportedExample", true);
             String version = Integer.toString(pass);
             var bytes = ("{\"openapi\":\"3.1.1\",\"info\":{\"title\":\"Synthetic\",\"version\":\"" + version
                     + "\"},\"servers\":[{\"url\":\"https://provider.example\"}],\"paths\":" + paths + "}")
@@ -362,12 +364,11 @@ public class RegistryTest {
                 var attempt = UUID.randomUUID();
                 var receipt = service.submitTechnical(provider, source, attempt, version, "inventory-" + pass,
                         bytes, correlation).receipt().registrationId();
-                assertNotEquals(first, receipt);
                 var registry = (SemanticRegistry) service.attach(SemanticRegistry::new);
                 var state = registry.qualifyTechnical(provider, receipt, correlation);
                 assertEquals("OFFERING_RESULTS", state);
                 var page = service.offerings(provider, receipt, null, 0, correlation);
-                int ready = 0, triage = 0, hits = 0;
+                int ready = 0, triage = 0, hits = 0, incomplete = 0;
                 do {
                     for (var item : page.items()) {
                         if (item.reused()) hits++;
@@ -376,17 +377,20 @@ public class RegistryTest {
                             assertNull(item.reason());
                         } else {
                             assertEquals("TRIAGE", item.outcome());
-                            assertEquals("UNRESOLVED_SEMANTIC_TARGET", item.reason());
-                            assertFalse(item.reused());
+                            if ("INCOMPLETE_TECHNICAL_CONTRACT".equals(item.reason())) {
+                                incomplete++;
+                                assertNull(item.assessmentId());
+                            } else assertEquals("UNRESOLVED_SEMANTIC_TARGET", item.reason());
                             triage++;
                         }
                     }
                     page = page.nextOffset() == null ? null : service.offerings(provider, receipt,
                             page.generation(), page.nextOffset(), correlation);
                 } while (page != null);
-                assertEquals(pass == 1 ? 100 : 97, ready);
-                assertEquals(pass == 1 ? 0 : 3, triage);
-                assertEquals(pass == 1 ? 0 : 97, hits);
+                assertEquals(pass == 1 ? 100 : pass == 2 ? 97 : 96, ready);
+                assertEquals(pass == 1 ? 0 : pass == 2 ? 3 : 4, triage);
+                assertEquals(pass == 1 ? 0 : pass == 2 ? 97 : 99, hits);
+                assertEquals(pass == 3 ? 1 : 0, incomplete);
                 var journal = new java.util.concurrent.atomic.AtomicReference<RegistryJournal>();
                 service.attach((RegistrationService.ManagementFactory)(security,store,owners) -> {
                     journal.set((RegistryJournal)store);

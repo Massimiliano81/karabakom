@@ -1159,6 +1159,9 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             var evidence = new TreeMap<String,EnglishCatalogAssessment.TechnicalAssessment>();
             boolean firstContractMissing = false;
             String currentBinding = "";
+            boolean deterministic = completion == null && (assistance == null || !assistance.enabled())
+                    && previous.stream().noneMatch(q -> QualificationWork.unknownDelivery(q.evidence()));
+            var blocked = new HashSet<String>();
             OfferingAssessment offerings = null;
             try {
                 validate.run();
@@ -1198,6 +1201,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     if (completion != null && (!completion.original().containsKey(binding)
                             || !contract.equals(completion.original().get(binding).contract())))
                         throw new java.util.ConcurrentModificationException("QUALIFICATION_STALE");
+                    if (deterministic && offerings != null && offerings.multiple())
+                        contract = OfferingQualification.eligible(contract, blocked);
                     int before = issues.size();
                     for (var finding : contract.diagnostics()) {
                         if ("UNSUPPORTED_OUTPUT_SCHEMA".equals(finding.code()))
@@ -1321,8 +1326,6 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     .thenComparing(target -> new com.google.gson.Gson().toJson(target.selector())));
             String retained;
             RegistryJournal.OfferingBatch batch = offerings == null ? null : offerings.batch();
-            boolean deterministic = completion == null && (assistance == null || !assistance.enabled())
-                    && previous.stream().noneMatch(q -> QualificationWork.unknownDelivery(q.evidence()));
             if (deterministic && offerings != null && offerings.multiple()
                     && evidence.size() == bindings.size() && (diagnostic.isEmpty()
                     || diagnostic.equals("UNRESOLVED_SEMANTIC_TARGET")
@@ -1347,6 +1350,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     else if (issue.code().equals("CANONICAL_CAPABILITY_UNAVAILABLE"))
                         checks.block(issue.path().get(1), issue.code());
                 }
+                for (String op : blocked) checks.block(op, "INCOMPLETE_TECHNICAL_CONTRACT");
                 batch = offerings.qualify(checks, shared);
                 state = batch.members().stream().anyMatch(m -> "ACCEPTANCE".equals(m.outcome()))
                         ? "OFFERING_RESULTS" : "EXCEPTION_TRIAGE";

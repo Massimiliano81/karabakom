@@ -2,6 +2,7 @@
 package org.karabakom.registry;
 
 import com.google.gson.Gson;
+import org.karabakom.integration.NormalizedTechnicalContract;
 import java.util.*;
 import org.karabakom.engine.matching.DeterministicMatching.Decision;
 import org.karabakom.engine.matching.DeterministicMatching.Outcome;
@@ -16,6 +17,33 @@ final class OfferingQualification {
     private record Proof(String revision, String assessment, String outcome, String reason, List<Target> targets) {}
     private final Map<String,List<Target>> targets = new HashMap<>();
     private final Map<String,String> failures = new HashMap<>();
+
+    // Only adapter diagnostics with a proven local selector can be isolated.
+    // Shared or ambiguous failures retain the original incomplete contract.
+    static NormalizedTechnicalContract eligible(NormalizedTechnicalContract contract, Set<String> blocked) {
+        if (contract.completeness() == NormalizedTechnicalContract.Completeness.COMPLETE
+                || contract.diagnostics().isEmpty()) return contract;
+        var ids = new HashSet<String>();
+        for (var operation : contract.operations()) ids.add(operation.identity());
+        var excluded = new HashSet<String>();
+        for (var finding : contract.diagnostics()) {
+            boolean local = switch (contract.origin()) {
+                case OPENAPI -> finding.pointer().startsWith("op-")
+                        && "UNSUPPORTED_MEMBER".equals(finding.code());
+                case MCP -> "UNSUPPORTED_OUTPUT_SCHEMA".equals(finding.code());
+                default -> false;
+            };
+            if (!local || !ids.contains(finding.pointer())) return contract;
+            excluded.add(finding.pointer());
+        }
+        var remaining = contract.operations().stream().filter(op -> !excluded.contains(op.identity())).toList();
+        if (remaining.isEmpty()) return contract;
+        var eligible = new NormalizedTechnicalContract(contract.origin(), contract.source(), contract.documentDigest(),
+                contract.revision(), contract.technical(), remaining, List.of(),
+                NormalizedTechnicalContract.Completeness.COMPLETE);
+        blocked.addAll(excluded);
+        return eligible;
+    }
 
     void check(List<Decision> decisions, List<Decision> reviewed) {
         if (decisions.size() != reviewed.size()) throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE");
