@@ -125,3 +125,11 @@ The 0.2.0-SNAPSHOT edition validates the optional observation window using the i
 ## Complete association decisions
 
 [ADR 0034](adr/0034-registration-decisions.md) governs R1.4. Only successful governed publication can expose a confirmed association to discovery. Human rejection retains private evidence and never withdraws a prior publication. Explicit coexistence preserves existing eligible versions. Replacement targets one exact predecessor. Automatic qualification failures remain separate from human rejection. See the [registration API](registration-api.md).
+
+## Offering evidence
+
+AR.10.4 adds an identity and matching layer inside the existing qualification write. Stable identity uses the authenticated issuer and provider, protocol, assigned source and local selector. A Native offering groups its binding revisions and the RDF reachable from those bindings. Acquired operations use normalized selectors and local structures, including transitive OpenAPI schema references and relevant tags and security schemes. The document digest and submission version remain separate provenance. Technical revisions and matcher assessments have independent identities.
+
+Reuse checks the normalized matching inputs, technical revision, submitting identity, installed composition, active enterprise vocabulary revisions, current readable namespaces, matcher and policy context. The authorized index is rebuilt. Unrelated publication graphs do not enter the vocabulary key. Changes to shared vocabulary or policy can conservatively invalidate multiple evaluations. Live authority and canonical validation still run. No AI output, human decision or publication right is inferred from a cache hit.
+
+[Offering pages](registration-api.md#offering-receipt-pages) expose historical identity and reuse. Independent Acceptance and Triage outcomes, migration of publication graph identifiers and the new administration workflow remain governed by [ADR 0037](adr/0037-offering-qualification-lifecycle.md) and the [roadmap](../ROADMAP.md).
