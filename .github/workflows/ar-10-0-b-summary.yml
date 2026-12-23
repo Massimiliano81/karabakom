@@ -1,0 +1,29 @@
+name: AR.10.0.B Surefire summary
+on:
+  push:
+    branches: [ar-10-0-b]
+    paths: ['.github/workflows/ar-10-0-b-summary.yml']
+permissions:
+  actions: read
+jobs:
+  summary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Summarize completed Java verification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/Massimiliano81/karabakom/actions/jobs/158323942701/logs > "$RUNNER_TEMP/reactor.log"
+          python - "$RUNNER_TEMP/reactor.log" <<'PY'
+          import sys, re
+          log=open(sys.argv[1], encoding='utf-8-sig',errors='replace').read().splitlines()
+          lines=[re.sub(r'^\d{4}-\d\d-\d\dT\S+ ','',l) for l in log]
+          for l in lines:
+              if re.match(r'^([0-9a-f]{64} |Default core|Windows CRLF|raw CRLF|Apache Maven|Java version:|Case fingerprint|observed |differences |\-: OK|\[INFO\] (BUILD |Total time|Tests run: .*ResourceServerTest|karabakom-.* FAILURE))',l):
+                  print(l[:1000])
+          errors=[l for l in lines if l.startswith('[ERROR]')]
+          for e in errors[:20]+errors[-18:]:
+              print('Maven',e[:260])
+          PY
