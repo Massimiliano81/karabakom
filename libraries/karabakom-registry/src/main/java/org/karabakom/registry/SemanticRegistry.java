@@ -2756,6 +2756,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         var pin = new RegistryJournal.TriagePin(receipt,generation,offset,request.get("offering"),
                 request.get("revision"),request.get("assessment"));
         if ("TARGETS".equals(action) && generation != null) {
+            if (journal.confirmation(receipt).isPresent()) throw new IllegalStateException("TERMINAL_REGISTRATION");
             var evidence = journal.selectors(pin);
             var active = journal.corrections(Set.of(pin.offering()));
             var inputs = new com.google.gson.Gson().fromJson(evidence.selectors(),MatchingInput[].class);

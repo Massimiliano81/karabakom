@@ -1777,6 +1777,22 @@ public class RegistryTest {
             publishedHead = reopened.current().id();
             publishedReceipt = ((RegistryJournal)reopened).latest(registration).orElseThrow().id();
             publishedConfirmation = ((RegistryJournal)reopened).confirmation(registration).orElseThrow().id();
+            if (!assisted && !minimal && origin.equals("A2A")) {
+                var latePage = reopened.offeringPage(registration,null,0);
+                var lateMember = latePage.items().getFirst();
+                var latePin = new RegistryJournal.TriagePin(registration,latePage.generation(),0,lateMember.offeringId(),
+                        lateMember.revisionId(),lateMember.assessmentId());
+                var lateOffered = Set.of(lateMember.offeringId());
+                var lateBefore = reopened.corrections(lateOffered);
+                var lateEdit = new RegistryJournal.Correction(UUID.randomUUID(),null,latePin,"context","selector",
+                        "urn:test:concept","urn:test:edition","issuer","client","author","late edit",
+                        java.time.Instant.now().toString(),UUID.randomUUID(),false);
+                var lateTerminal = assertThrows(IllegalStateException.class,
+                        () -> reopened.correct(lateEdit,publishedHead,() -> fail("late write")));
+                assertEquals("TERMINAL_REGISTRATION",lateTerminal.getMessage());
+                assertEquals(lateBefore,reopened.corrections(lateOffered));
+                assertEquals(publishedHead,reopened.current().id());
+            }
         }
         UUID duplicateRegistration;
         try (var service = RegistrationService.open(directory)) {

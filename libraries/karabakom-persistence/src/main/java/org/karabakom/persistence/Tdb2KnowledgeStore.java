@@ -1758,6 +1758,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         return transaction(true, () -> {
             requireBase(head);
             requireNotRejected(change.pin().receipt());
+            if (confirmationInTransaction(change.pin().receipt()).isPresent())
+                throw new IllegalStateException("TERMINAL_REGISTRATION");
             new OfferingRecords(inbox()).correct(workflow(change.pin().receipt()),change);
             authorize.run();
             return change;
