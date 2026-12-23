@@ -42,7 +42,7 @@ def copy_volume(server, source, target):
     print("Verified cold copy:", target)
 
 
-def rehearse(retain=False, offerings_only=False):
+def rehearse(retain=False, offerings_only=False, queues=False):
     env = {k: v for k, v in os.environ.items() if not k.startswith(
         ("D40_", "D46_", "D36B_", "R13B_", "AR72_", "CP6_"))}
     mvn = "mvn.cmd" if os.name == "nt" else "mvn"
@@ -66,6 +66,7 @@ def rehearse(retain=False, offerings_only=False):
     workspace = (nullcontext(tempfile.mkdtemp(prefix="industrial-", dir=base)) if retain
                  else tempfile.TemporaryDirectory(prefix="studio-manufacturing-"))
     with workspace as work:
+        env["STUDIO_DEMO_QUEUES"] = "1" if queues else "0"
         env.update(D40_INDUSTRIAL_CHECK="1", D40_INDUSTRIAL_DIR=str(Path(work) / "fixture"),
                    D40_INDUSTRIAL_SKIP_SUCCESSOR="1")
         subprocess.run([sys.executable, "-B", "tests/packaging/verify-four-origin-canonical.py"],
@@ -75,6 +76,7 @@ def rehearse(retain=False, offerings_only=False):
             if not (installation / "karabakom.yaml").is_file():
                 raise RuntimeError("Missing retained installation")
             print("Isolated installation (private test data):", installation)
+            return installation
     print("Isolated rehearsal complete. Live Registry unchanged.")
 
 
