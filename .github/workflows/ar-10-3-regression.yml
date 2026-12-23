@@ -1,4 +1,4 @@
-name: AR.10.3 resolve test provider and verify unchanged writer
+name: AR.10.3 verify unchanged writer using named admission subject
 on:
   push:
     branches: [ar-10-3]
@@ -17,14 +17,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fcbe4761507a655f30dc0189b49eae14123e0111
+          ref: fa37deafd4e4c26e46c36980b24780678e548a16
           persist-credentials: false
       - name: Verify source and index
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "fcbe4761507a655f30dc0189b49eae14123e0111"
-          test "$(git rev-parse HEAD^{tree})" = "055f4214f0394c26072d61bb3247c59e18abcf48"
+          test "$(git rev-parse HEAD)" = "fa37deafd4e4c26e46c36980b24780678e548a16"
+          test "$(git rev-parse HEAD^{tree})" = "93c2788d71a1061d21357027b30011d58bc3d420"
           test -z "$(git --no-optional-locks status --porcelain)"
           git --no-optional-locks ls-files -s -z | sha256sum > "$RUNNER_TEMP/index.sha"
           cat "$RUNNER_TEMP/index.sha"
@@ -40,7 +40,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mvn -B -ntp test -Dtest=StoreTest#qualificationReplayAndConditionalAdvanceStayAtomicAcrossReopen -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/test.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|Tests run: .* -- in ' "$RUNNER_TEMP/test.txt" | tail -35; exit 1; }
+          mvn -B -ntp test -Dtest=StoreTest#qualificationReplayAndConditionalAdvanceStayAtomicAcrossReopen -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/test.txt" 2>&1 || { grep -E '^\[ERROR\]|NullPointer|at org.karabakom|Exception in thread|^Caused by:|Tests run: .* -- in ' "$RUNNER_TEMP/test.txt" | tail -35; exit 1; }
           grep 'Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, .* -- in org.karabakom.persistence.StoreTest' "$RUNNER_TEMP/test.txt"
       - if: always()
         name: Recheck source and logical index
@@ -48,7 +48,7 @@ jobs:
         run: |
           set -euo pipefail
           git --no-optional-locks ls-files -s -z | sha256sum -c "$RUNNER_TEMP/index.sha"
-          test "$(git rev-parse HEAD)" = "fcbe4761507a655f30dc0189b49eae14123e0111"
+          test "$(git rev-parse HEAD)" = "fa37deafd4e4c26e46c36980b24780678e548a16"
           git --no-optional-locks diff --exit-code --stat
           git --no-optional-locks diff --cached --exit-code --stat
           git --no-optional-locks status --short

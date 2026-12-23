@@ -1007,7 +1007,8 @@ class StoreTest {
 
     @Test void qualificationReplayAndConditionalAdvanceStayAtomicAcrossReopen() throws Exception {
         var installation = install();
-        var definition = packet();
+        var definition = ModelFactory.createDefaultModel();
+        definition.createResource("urn:test:item").addProperty(RDFS.label, "synthetic");
         RegistryJournal.Qualification committed;
         var digest = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
         try (var store = Tdb2KnowledgeStore.create(installation)) {
