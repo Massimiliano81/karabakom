@@ -2476,22 +2476,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get offManual => 'Manual correction';
 
   @override
-  String get offIndependent => 'Manual corrections require confirmation by an independent reviewer.';
+  String get offIndependent =>
+      'Manual corrections require confirmation by an independent reviewer.';
 
   @override
-  String get offChanged => 'The record has changed or is unavailable. Refresh and check the latest receipt.';
+  String get offChanged =>
+      'The record has changed or is unavailable. Refresh and check the latest receipt.';
 
   @override
   String get offAutomatic => 'Automatic approvals';
 
   @override
-  String get offPolicyInfo => 'Allow eligible deterministic proposals to proceed automatically. Leave off for human review.';
+  String get offPolicyInfo =>
+      'Allow eligible deterministic proposals to proceed automatically. Leave off for human review.';
 
   @override
   String get offLocked => 'AI assistance is disabled for this release.';
 
   @override
-  String get offPolicyWarning => 'Saving will enable automatic approval for eligible new proposals.';
+  String get offPolicyWarning =>
+      'Saving will enable automatic approval for eligible new proposals.';
 
   @override
   String get offMode => 'Approval method';
@@ -2506,7 +2510,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get offReview => 'Review offerings';
 
   @override
-  String get offFailed => 'Could not verify the outcome. Refresh before trying again.';
+  String get offFailed =>
+      'Could not verify the outcome. Refresh before trying again.';
 
   @override
   String get offRetired => 'Retired correction';
@@ -2533,13 +2538,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get offEdition => 'Active edition IRI';
 
   @override
-  String get offEvidence => 'These results describe the original assessment. Check publication history for the active version.';
+  String get offEvidence =>
+      'These results describe the original assessment. Check publication history for the active version.';
 
   @override
   String get offReused => 'Reused assessment';
 
   @override
-  String get offConflict => 'The submitted meaning conflicts with a manual correction.';
+  String get offConflict =>
+      'The submitted meaning conflicts with a manual correction.';
 
   @override
   String get offSynonyms => 'Enterprise synonyms';
@@ -2551,7 +2558,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get offRemove => 'Synonym to remove';
 
   @override
-  String get offImpact => 'Estimated impact on retained selectors. Reassess affected offerings after saving.';
+  String get offImpact =>
+      'Estimated impact on retained selectors. Reassess affected offerings after saving.';
 
   @override
   String get offExamined => 'Examined';

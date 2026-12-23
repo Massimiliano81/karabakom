@@ -140,7 +140,9 @@ class _ApplicationShellState extends State<ApplicationShell> {
                 child: ListTile(
                   contentPadding: compact
                       ? EdgeInsets.zero
-                      : const EdgeInsets.symmetric(horizontal: StudioLayout.gap),
+                      : const EdgeInsets.symmetric(
+                          horizontal: StudioLayout.gap,
+                        ),
                   minLeadingWidth: 24,
                   horizontalTitleGap: compact ? 0 : StudioLayout.gap,
                   selected: false,
@@ -221,9 +223,12 @@ class _ApplicationShellState extends State<ApplicationShell> {
                     selected: selected == 'ai',
                     onSelected: () => _select('ai'),
                   ),
-                item(s.policies, Icons.policy_outlined,
-                    selected: selected == 'policies',
-                    onSelected: usersAvailable ? () => _select('policies') : null),
+                item(
+                  s.policies,
+                  Icons.policy_outlined,
+                  selected: selected == 'policies',
+                  onSelected: usersAvailable ? () => _select('policies') : null,
+                ),
                 item(s.auditTrail, Icons.history_outlined),
               ]),
             ],
@@ -388,7 +393,9 @@ class _ApplicationShellState extends State<ApplicationShell> {
                         authenticationService: widget.authenticationService,
                       )
                     : selected == 'policies' && usersAvailable
-                    ? ApprovalPolicy(authentication: widget.authenticationService)
+                    ? ApprovalPolicy(
+                        authentication: widget.authenticationService,
+                      )
                     : selected == 'ai' &&
                           widget.authenticationService.canManageAiProviders
                     ? Material(

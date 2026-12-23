@@ -25,7 +25,9 @@ class _ApprovalsState extends State<Approvals> {
   String? origin, head, notice, matchSource, inspection;
   int inspected = 0, assistedSeen = 0, manualSeen = 0;
 
-  int _total(_Row row) => row['assistedCount'] + row['deterministicCount'] +
+  int _total(_Row row) =>
+      row['assistedCount'] +
+      row['deterministicCount'] +
       (row['manualCount'] ?? 0);
   late int generation;
   Timer? expiry;
@@ -80,8 +82,13 @@ class _ApprovalsState extends State<Approvals> {
       final contract = current['contract'];
       if (contract['canonical'] is! String ||
           contract['edition'] is! String ||
-          !const ['ENGLISH_3', 'AI', 'MANUAL'].contains(current['matchingSource']) ||
-          (current['matchingSource'] == 'MANUAL') != (contract['overrideVersion'] is String) ||
+          !const [
+            'ENGLISH_3',
+            'AI',
+            'MANUAL',
+          ].contains(current['matchingSource']) ||
+          (current['matchingSource'] == 'MANUAL') !=
+              (contract['overrideVersion'] is String) ||
           (current['matchingSource'] == 'AI') !=
               (contract['assistance'] != null)) {
         throw const FormatException();
@@ -245,7 +252,13 @@ class _ApprovalsState extends State<Approvals> {
         throw const FormatException();
       }
       if (item != null) {
-        for (final key in ['assistedCount', 'deterministicCount', 'manualCount', 'effect', 'offeringSelector']) {
+        for (final key in [
+          'assistedCount',
+          'deterministicCount',
+          'manualCount',
+          'effect',
+          'offeringSelector',
+        ]) {
           if (result[key] != item[key]) throw const FormatException();
         }
         final comparison = [
@@ -595,7 +608,9 @@ class _ApprovalsState extends State<Approvals> {
   String? _aggregate(_Row row) {
     final ai = row['assistedCount'], auto = row['deterministicCount'];
     final manual = row['manualCount'] ?? 0;
-    if (manual is! int || manual < 0 || ai is! int ||
+    if (manual is! int ||
+        manual < 0 ||
+        ai is! int ||
         auto is! int ||
         ai < 0 ||
         auto < 0 ||
@@ -734,8 +749,13 @@ class _ApprovalsState extends State<Approvals> {
           _block(s.reviewDescription, _description(c) ?? s.reviewUnavailable),
           _block(s.reviewDefinition, item['definition'] ?? s.reviewUnavailable),
           if (confidence is num)
-            _block(s.reviewModelConfidence,
-                NumberFormat.decimalPercentPattern(locale: s.localeName, decimalDigits: 2).format(confidence)),
+            _block(
+              s.reviewModelConfidence,
+              NumberFormat.decimalPercentPattern(
+                locale: s.localeName,
+                decimalDigits: 2,
+              ).format(confidence),
+            ),
         ]),
         if (explanation != null &&
             !_restates(explanation, [
@@ -750,7 +770,9 @@ class _ApprovalsState extends State<Approvals> {
             s.reviewWhy,
             item['matchingSource'] == 'ENGLISH_3'
                 ? s.reviewAutomaticWhy
-                : item['matchingSource'] == 'MANUAL' ? s.offIndependent : s.reviewNoEvidence,
+                : item['matchingSource'] == 'MANUAL'
+                ? s.offIndependent
+                : s.reviewNoEvidence,
           ),
         if (alternatives.isNotEmpty)
           _block(
@@ -767,6 +789,7 @@ class _ApprovalsState extends State<Approvals> {
               (s.reviewSuggestion, explanation),
               (s.reviewEdition, c['edition']),
               (s.reviewIdentity, c['canonical']),
+              (s.offManual, c['overrideVersion']),
               (s.reviewSource, item['matchingSource']),
               (s.reviewRequested, ai?['provider']?['model']),
               (s.reviewModel, ai?['returnedModel']),
@@ -816,6 +839,7 @@ class _ApprovalsState extends State<Approvals> {
       else ...[
         if (a['canonical'] != b['canonical']) s.approvalMapping,
         if (a['edition'] != b['edition']) s.reviewEditionChanged,
+        if (a['overrideVersion'] != b['overrideVersion']) s.offManual,
         if (_description(a) != _description(b)) s.reviewDescriptionChanged,
         if (before['matchingSource'] != null &&
             after['matchingSource'] != null &&
@@ -929,9 +953,7 @@ class _ApprovalsState extends State<Approvals> {
             if (_aggregate(proposal) != null) ...[
               Text(
                 [
-                  s.reviewTotal(
-                    _total(proposal),
-                  ),
+                  s.reviewTotal(_total(proposal)),
                   if (proposal['deterministicCount'] > 0)
                     s.reviewAutoCount(proposal['deterministicCount']),
                   if ((proposal['manualCount'] ?? 0) > 0)

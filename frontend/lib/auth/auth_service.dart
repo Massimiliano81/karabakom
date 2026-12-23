@@ -92,19 +92,23 @@ class AuthenticationService extends ChangeNotifier {
     final parts = bearer.split('.');
     if (parts.length != 3) return null;
     try {
-      final claims = jsonDecode(utf8.decode(base64Url.decode(
-        base64Url.normalize(parts[1]),
-      )));
+      final claims = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+      );
       if (claims is! Map ||
           claims['iss'] != session['issuer'] ||
-          claims['sub'] != session['subject']) { return null; }
+          claims['sub'] != session['subject']) {
+        return null;
+      }
       for (final field in ['name', 'preferred_username']) {
         final value = claims[field];
         if (value is! String) continue;
         final label = value.trim();
         if (label.isNotEmpty &&
-            !RegExp(r'^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$',
-                caseSensitive: false).hasMatch(label)) {
+            !RegExp(
+              r'^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$',
+              caseSensitive: false,
+            ).hasMatch(label)) {
           return label;
         }
       }
@@ -113,6 +117,7 @@ class AuthenticationService extends ChangeNotifier {
     }
     return null;
   }
+
   bool registryRead = false;
   String? accountState;
   Set<String> effectivePermissions = {};
@@ -739,7 +744,8 @@ class AuthenticationService extends ChangeNotifier {
 
   /// Use the same session and logout cancellation as other private Registry reads.
   Future<http.Response> synonymRequest(Map<String, String> fields) {
-    if (administrator) throw const AuthenticationException(AuthFailure.forbidden);
+    if (administrator)
+      throw const AuthenticationException(AuthFailure.forbidden);
     return _registryRead('POST', '/api/v1/registry/synonyms', body: fields);
   }
 

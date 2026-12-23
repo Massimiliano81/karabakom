@@ -36,10 +36,12 @@ class _ApprovalPolicyState extends State<ApprovalPolicy> {
     });
     try {
       final result = await widget.authentication.administratorRequest(
-        save ? 'POST' : 'GET', path,
+        save ? 'POST' : 'GET',
+        path,
         save ? {'revision': expected, 'automaticApprovals': draft} : null,
       );
-      if (!mounted || session != widget.authentication.sessionGeneration) return;
+      if (!mounted || session != widget.authentication.sessionGeneration)
+        return;
       if (result.statusCode != 200) {
         failure = result.statusCode;
         return;
@@ -47,7 +49,8 @@ class _ApprovalPolicyState extends State<ApprovalPolicy> {
       final data = jsonDecode(utf8.decode(result.bodyBytes));
       if (data['independentManualReview'] != true ||
           data['automaticApprovals'] is! bool ||
-          data['revision'] is! String || data['revision'].isEmpty ||
+          data['revision'] is! String ||
+          data['revision'].isEmpty ||
           save && data['automaticApprovals'] != draft) {
         throw const FormatException();
       }
@@ -66,28 +69,44 @@ class _ApprovalPolicyState extends State<ApprovalPolicy> {
     if (session != widget.authentication.sessionGeneration) {
       return Text(s.registryUnauthorized);
     }
-    return ListView(padding: const EdgeInsets.all(24), children: [
-      Text(s.policies, style: Theme.of(context).textTheme.headlineSmall),
-      const SizedBox(height: 16),
-      if (loading) const LinearProgressIndicator(),
-      if (failure != null) Text(failure == 409 ? s.offChanged : s.approvalFailed),
-      if (revision != null) ...[
-        SwitchListTile(
-          title: Text(s.offAutomatic),
-          subtitle: Text(s.offPolicyInfo),
-          value: draft,
-          onChanged: (value) => setState(() => draft = value),
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        Text(s.policies, style: Theme.of(context).textTheme.headlineSmall),
+        const SizedBox(height: 16),
+        if (loading) const LinearProgressIndicator(),
+        if (failure != null)
+          Text(failure == 409 ? s.offChanged : s.approvalFailed),
+        if (revision != null) ...[
+          SwitchListTile(
+            title: Text(s.offAutomatic),
+            subtitle: Text(s.offPolicyInfo),
+            value: draft,
+            onChanged: (value) => setState(() => draft = value),
+          ),
+          ListTile(
+            leading: const Icon(Icons.verified_user_outlined),
+            title: Text(s.offIndependent),
+            subtitle: Text(s.offLocked),
+          ),
+          if (draft && !current) Text(s.offPolicyWarning),
+        ],
+        Wrap(
+          spacing: 12,
+          children: [
+            FilledButton(
+              onPressed: revision != null && draft != current
+                  ? () => request(true)
+                  : null,
+              child: Text(s.usersSave),
+            ),
+            TextButton(
+              onPressed: loading ? null : () => request(false),
+              child: Text(s.refresh),
+            ),
+          ],
         ),
-        ListTile(leading: const Icon(Icons.verified_user_outlined),
-          title: Text(s.offIndependent), subtitle: Text(s.offLocked)),
-        if (draft && !current) Text(s.offPolicyWarning),
       ],
-      Wrap(spacing: 12, children: [
-        FilledButton(onPressed: revision != null && draft != current
-            ? () => request(true) : null, child: Text(s.usersSave)),
-        TextButton(onPressed: loading ? null : () => request(false),
-            child: Text(s.refresh)),
-      ]),
-    ]);
+    );
   }
 }

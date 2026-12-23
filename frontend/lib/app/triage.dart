@@ -454,20 +454,18 @@ class _TriageState extends State<Triage> {
             const Icon(Icons.warning_amber_rounded, color: Colors.orange),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
-                switch (code) {
-                  'INSUFFICIENT_EVIDENCE' => s.triageInsufficient,
-                  _ => codes[code] ?? s.triageFailed,
-                },
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
+              child: Text(switch (code) {
+                'INSUFFICIENT_EVIDENCE' => s.triageInsufficient,
+                _ => codes[code] ?? s.triageFailed,
+              }, style: Theme.of(context).textTheme.titleMedium),
             ),
           ],
         ),
         if (confidence is num)
-          Text('${s.reviewModelConfidence} · ≈${NumberFormat.decimalPercentPattern(locale: s.localeName, decimalDigits: 2).format(confidence)}'),
-        if (threshold is num)
-          Text('${s.reviewThreshold} · $threshold'),
+          Text(
+            '${s.reviewModelConfidence} · ≈${NumberFormat.decimalPercentPattern(locale: s.localeName, decimalDigits: 2).format(confidence)}',
+          ),
+        if (threshold is num) Text('${s.reviewThreshold} · $threshold'),
         if (issue['description'] case final String description
             when description.isNotEmpty)
           SelectableText(description),
@@ -571,12 +569,18 @@ class _TriageState extends State<Triage> {
       Text(
         '${source(row)} · ${DateFormat.yMMMd().add_jm().format(DateTime.parse(row['received']).toLocal())}',
       ),
-      if (row['triageCount'] != null) ...[
-        Text('${s.offReceipt} · ${row["acceptanceCount"]} ${s.offReady} · ${row["triageCount"]} ${s.triage}'),
-        if (row['canManageOfferings'] == true && detail != null)
-          OfferingTriage(key: ValueKey(row['registration']),
-            auth: widget.authentication, registration: row['registration'],
-            changed: () => load(reset: true)),
+      if (detail?['triageCount'] != null) ...[
+        Text(
+          '${s.offReceipt} · ${detail!["acceptanceCount"]} ${s.offReady} · ${detail!["triageCount"]} ${s.triage}',
+        ),
+        SelectableText('${s.detailRegistrationId} · ${row["registration"]}'),
+        if (detail?['canManageOfferings'] == true)
+          OfferingTriage(
+            key: ValueKey(('offerings', row['registration'])),
+            auth: widget.authentication,
+            registration: row['registration'],
+            changed: () => load(reset: true),
+          ),
       ],
       DefaultTabController(
         key: ValueKey(row['registration']),
@@ -632,9 +636,22 @@ class _TriageState extends State<Triage> {
       Text(s.triageTitle, style: Theme.of(context).textTheme.headlineSmall),
       const SizedBox(height: 4),
       if (selected == null) Text(s.triageIntro),
-      if (head != null && widget.authentication.effectivePermissions.contains('registry:declaration'))
-        SynonymEditor(key: ValueKey(head), auth: widget.authentication, head: head!,
-          changed: () => load(reset: true)),
+      if (selected == null &&
+          widget.authentication.effectivePermissions.contains('registry:approve'))
+        ReceiptLookup(
+          auth: widget.authentication,
+          changed: () => load(reset: true),
+        ),
+      if (head != null &&
+          widget.authentication.effectivePermissions.contains(
+            'registry:declaration',
+          ))
+        SynonymEditor(
+          key: ValueKey(head),
+          auth: widget.authentication,
+          head: head!,
+          changed: () => load(reset: true),
+        ),
       const SizedBox(height: 12),
       if (selected == null || MediaQuery.sizeOf(context).width >= 820)
         Wrap(
@@ -644,7 +661,9 @@ class _TriageState extends State<Triage> {
             filter('group', s.triageGroup, groups),
             filter('origin', s.columnOrigin, origins),
             filter('category', s.triageCategory, codes),
-            filter('severity', s.triageSeverity, {'BLOCKING': s.triageBlocking}),
+            filter('severity', s.triageSeverity, {
+              'BLOCKING': s.triageBlocking,
+            }),
             TextButton.icon(
               icon: const Icon(Icons.date_range),
               label: Text(
