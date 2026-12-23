@@ -24,7 +24,7 @@ public final class D40NativeFixture {
 
     static List<String> resourceIds() {
         var names = new ArrayList<>(List.of("asset","asset1","role","contract","contract1",
-                "iface","iface1","endpoint","spec","spec1"));
+                "iface","iface1","listIface","listIface1","endpoint","spec","spec1"));
         for (int i=1;i<=2;i++) for (String part : List.of("cap","offer","offer1","op",
                 "binding","binding1","in","out","inputSelector","outputSelector"))
             names.add(part+i);
@@ -89,6 +89,10 @@ public final class D40NativeFixture {
                 .type(G,P+"iface1","core/ResourceVersion")
                 .link(G,P+"iface1","core/isVersionOf",P+"iface")
                 .literal(G,P+"iface1","core/versionIdentifier","1.4.0","string")
+                .type(G,P+"listIface","interface/TechnicalInterface")
+                .type(G,P+"listIface1","core/ResourceVersion")
+                .link(G,P+"listIface1","core/isVersionOf",P+"listIface")
+                .literal(G,P+"listIface1","core/versionIdentifier","1.4.0","string")
                 .type(G,P+"endpoint","interface/Endpoint")
                 .literal(G,P+"endpoint","interface/accessLocation","https://assets.example.invalid","anyURI")
                 .literal(G,P+"endpoint","interface/transport","HTTPS","string")
@@ -124,9 +128,7 @@ public final class D40NativeFixture {
         b.type(G,slot,"capability/ContractParameter")
                 .label(G,slot,field,"")
                 .link(G,slot,"capability/direction",ROOT+"capability/"+(input?"INPUT":"OUTPUT"))
-                // This revision covers two operations. The shared semantic slot is
-                // optional across bindings; operation-specific requiredness lives
-                // in each authoritative technical JSON schema above.
+                // Shared contract slots are optional across operations. Each schema defines requiredness.
                 .literal(G,slot,"capability/minimumCardinality","0","integer")
                 .literal(G,slot,"capability/valueDatatype","http://www.w3.org/2001/XMLSchema#string","anyURI")
                 .link(G,P+"contract1","capability/hasParameter",slot);
@@ -163,7 +165,7 @@ public final class D40NativeFixture {
                 .link(G,P+"contract1","capability/hasParameter",P+"out"+s)
                 .type(G,P+"op"+s,"interface/InterfaceOperation")
                 .label(G,P+"op"+s,name,"en")
-                .link(G,P+"iface1","interface/hasOperation",P+"op"+s)
+                .link(G,P+(n == 1 ? "iface1" : "listIface1"),"interface/hasOperation",P+"op"+s)
                 .literal(G,P+"op"+s,"interface/operationIdentifier",id,"string")
                 .comment(G,P+"op"+s,description)
                 .link(G,P+"op"+s,"interface/protocol",ROOT+"interface/REST")
@@ -206,17 +208,23 @@ public final class D40NativeFixture {
                     .qualifyNative(principal,registration,UUID.randomUUID());
         }
         try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
-            var qualification = ((RegistryJournal)store).qualification(registration).orElseThrow();
-            if (!"PENDING_CONFIRMATION".equals(state))
-                throw new AssertionError("Native qualification "+state+" "+qualification.evidence());
-            var evidence = JsonParser.parseString(qualification.evidence()).getAsJsonObject();
+            var journal = (RegistryJournal)store;
+            var page = journal.offeringPage(registration,null,0);
+            if (!"OFFERING_RESULTS".equals(state) || page.total()!=2 || page.items().size()!=2)
+                throw new AssertionError("Native qualification " + state + " " + page);
             var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
             HumanAuthorizationBinding.bind(security,store);
             var reviewer = security.authenticate(D40IndustrialFixture.reviewerToken(key),UUID.randomUUID());
-            var result = (RegistryJournal.Decision)SemanticRegistry.fromStorage(security,store,
-                    installation.registrationAssignments()).confirmNative(reviewer,registration,
-                    qualification.id(),evidence.get("digest").getAsString(),UUID.randomUUID());
-            if (!"PUBLISHED".equals(result.state())) throw new AssertionError("Native publication "+result.state());
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            for (var link : page.items()) {
+                if (!"ACCEPTANCE".equals(link.outcome()) || link.reviewId()==null)
+                    throw new AssertionError("Native offering " + link.selector() + " " + link.reason());
+                var qualification = journal.qualification(link.reviewId()).orElseThrow();
+                var evidence = JsonParser.parseString(qualification.evidence()).getAsJsonObject();
+                var result = (RegistryJournal.Decision)registry.confirmNative(reviewer,link.reviewId(),
+                        qualification.id(),evidence.get("digest").getAsString(),UUID.randomUUID());
+                if (!"PUBLISHED".equals(result.state())) throw new AssertionError("Native publication "+result.state());
+            }
         }
         Files.writeString(dir.resolve("d40-native-registration"),registration.toString());
         System.out.println("D40_INDUSTRIAL_PUBLISHED origin=native registration="+registration);
