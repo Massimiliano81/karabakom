@@ -1,4 +1,4 @@
-name: AR.10.7 supplemental 777cc09b
+name: AR.10.7 supplemental db6a853c
 on:
   push:
     branches: [ar-10-7]
@@ -18,14 +18,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 777cc09bdc4ee2a5fdf01bcc693ec62d15e3c308
+          ref: db6a853ce087d94d09e034b9b1c49eaa4b9abd11
           persist-credentials: false
       - name: Verify source and index
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "777cc09bdc4ee2a5fdf01bcc693ec62d15e3c308"
-          test "$(git rev-parse HEAD^{tree})" = "8f4a5c77ec2197475b53847b5dde72205514c6bf"
+          test "$(git rev-parse HEAD)" = "db6a853ce087d94d09e034b9b1c49eaa4b9abd11"
+          test "$(git rev-parse HEAD^{tree})" = "139c1dc86b659025a1a09e777a7652cd6f37aeb5"
           test -z "$(git --no-optional-locks status --porcelain)"
           git --no-optional-locks ls-files -s -z | sha256sum > "$RUNNER_TEMP/index.sha"
           cat "$RUNNER_TEMP/index.sha"
@@ -44,6 +44,6 @@ jobs:
           set -euo pipefail
           mvn -v
           export MAVEN_ARGS="-Dmaven.wagon.http.retryHandler.count=3"
-          mvn -B -ntp clean verify "-Dtest=RegistryTest#automaticOfferingApproval" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/test.txt" 2>&1 || { grep -E '^\[ERROR\]|^PROBE|^Caused by:|at org.karabakom|expected:' "$RUNNER_TEMP/test.txt" | tail -40; exit 1; }
+          mvn -B -ntp clean verify "-Dtest=RegistryTest#nativeOfferingClosure+protocolNativePublication" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/test.txt" 2>&1 || { grep -E '^\[ERROR\]|^PROBE|^Caused by:|at org.karabakom|expected:' "$RUNNER_TEMP/test.txt" | tail -40; exit 1; }
           grep -E '^PROBE|Tests run: .* -- in .*RegistryTest|BUILD SUCCESS' "$RUNNER_TEMP/test.txt"
           git --no-optional-locks ls-files -s -z | sha256sum -c "$RUNNER_TEMP/index.sha"
