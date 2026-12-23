@@ -206,6 +206,11 @@ class HybridMatchingTest {
 
     @Test void blind4ValidPlausibleSelectionsRemainPrivate() {
         var blind = gap("collectionId","Identifier of the individual item, never the collection",false);
+        var malformed = classify(List.of(blind),B,MODEL,
+                r -> reply(MATCH.replace("0.99","null")),Long.MAX_VALUE).getFirst();
+        assertEquals(Outcome.INVALID,malformed.outcome());
+        assertEquals("CONFIDENCE_UNAVAILABLE",malformed.explanation());
+        assertNull(malformed.selected());
         var operation = new Gap("binding",new MatchingInput(MatchingInput.Category.CAPABILITY,
                 List.of("operations","query"),new TechnicalEvidence("fetch","","Look up a collection record",
                 "","","","","operation","","",Map.of(),List.of(),false,false)),blind.purpose(),List.of(),

@@ -277,8 +277,13 @@ public final class SemanticClassification {
                     continue;
                 }
                 // Negative qualifications signal uncertainty, not a datatype contradiction.
-                if (gap.input().technical().description().matches("(?is).*\\b(never|not|except|excluding)\\b.*"))
-                    outcome = Outcome.CONFLICT;
+                if (gap.input().technical().description().matches("(?is).*\\b(never|not|except|excluding)\\b.*")) {
+                    if (outcome == Outcome.MATCH && confidence == null) {
+                        outcome = Outcome.INVALID;
+                        selected = null;
+                        explanation = "CONFIDENCE_UNAVAILABLE";
+                    } else outcome = Outcome.CONFLICT;
+                }
                 parsed.put(gap,new Evidence(gap.binding(),gap.input().category(),gap.input().path(),selected,
                         gap.pool(),provider,reply.model(),VERSION,pass,outcome,explanation,
                         outcome == Outcome.MATCH ? confidence : null,outcome == Outcome.MATCH ? threshold : null));

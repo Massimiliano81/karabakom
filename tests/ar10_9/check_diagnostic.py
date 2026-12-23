@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as work:
     panel.replay(root)
     command = panel.compile_trial(root)
     source = (panel.TESTS / 'ar10_9/Rehearse.java').read_text(encoding='utf8')
-    source = panel.once(source, 'target+"c0"', 'target+"c999"')
+    source = panel.once(source, 'target+"c0"', 'target+(target.equals("t0") ? "c999" : "c0")')
     (root / 'Rehearse.java').write_text(source, encoding='utf8')
     panel.subprocess.run([panel.runtime()[0] / 'javac', '-cp', command[-1], '-d', root,
                           'Rehearse.java'], cwd=root, check=True)
@@ -33,6 +33,8 @@ with tempfile.TemporaryDirectory() as work:
         assert not data['qualified'] and not Path('luna-panel.json').exists()
         assert len(data['observations']) == 144 and data['counts']['INVALID'] > 0
         assert all(set(key.split(',')) == {'UNLISTED_CANDIDATE'} for key in data['rejection_sites'])
+        assert any(row['status'] == 'INVALID' and any(row[key].startswith('MATCH:')
+                   for key in ('cap', 'arg', 'result')) for row in data['observations'])
         assert 'Synthetic selection.' not in json.dumps(data)
         print('OFFLINE diagnostic export passed')
     finally:
