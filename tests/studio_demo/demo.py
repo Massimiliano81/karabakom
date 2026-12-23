@@ -1,0 +1,105 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Local Studio controls and isolated Manufacturing rehearsals."""
+import argparse
+import datetime
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import urllib.request
+
+ROOT = Path(__file__).resolve().parents[2]
+NAME = "karabakom-ar1010"
+VOL = "karabakom-ar1010-installation"
+BASE = "https://localhost:8443"
+TEST = "RegistryTest#mixedOfferingQualification+independentOfferingPublication+automaticOfferingApproval"
+
+
+def docker(*args):
+    return subprocess.check_output(["docker", *args], text=True).strip()
+
+
+def inspect_server():
+    server = json.loads(docker("inspect", "--type", "container", NAME))[0]
+    mounts = [m for m in server["Mounts"] if m["Destination"] == "/var/lib/karabakom"]
+    if len(mounts) != 1 or mounts[0].get("Name") != VOL or server["Config"]["Image"] != "karabakom:ar-10-10":
+        raise RuntimeError("Unexpected installation or image")
+    return server
+
+
+def copy_volume(server, source, target):
+    if server["State"]["Status"] != "exited" or docker("ps", "-q", "--filter", "volume=" + source):
+        raise RuntimeError("Stop the installation before a cold copy")
+    docker("volume", "inspect", source)
+    if target in docker("volume", "ls", "-q").splitlines():
+        raise RuntimeError("Destination exists")
+    docker("volume", "create", target)
+    docker("run", "--rm", "--network", "none", "--user", "0",
+           "-v", source + ":/src:ro", "-v", target + ":/dst", "--entrypoint", "sh",
+           server["Image"], "-ec", "test -f /src/karabakom.yaml; test -z \"$(ls -A /dst)\"; "
+           "cp -a /src/. /dst/; chown 10001:10001 /dst; chmod 700 /dst; diff -r /src /dst")
+    print("Verified cold copy:", target)
+
+
+def rehearse():
+    env = {k: v for k, v in os.environ.items() if not k.startswith(
+        ("D40_", "D46_", "D36B_", "R13B_", "AR72_", "CP6_"))}
+    mvn = "mvn.cmd" if os.name == "nt" else "mvn"
+    subprocess.run([mvn, "-B", "-ntp", "-pl", "libraries/karabakom-server", "-am",
+                    "package", "-Dtest=" + TEST, "-Dsurefire.failIfNoSpecifiedTests=false"],
+                   env=env, cwd=ROOT, check=True)
+    import xml.etree.ElementTree as ET
+    reports = ROOT / "libraries/karabakom-server/target/surefire-reports"
+    cases = {c.get("name") for f in reports.glob("TEST-*.RegistryTest.xml")
+             for c in ET.parse(f).iter("testcase") if not len(list(c.iter("skipped")))}
+    if not set(TEST.split("#")[1].split("+")) <= cases:
+        raise RuntimeError("Incomplete offering tests")
+    import sys
+    with tempfile.TemporaryDirectory(prefix="studio-manufacturing-") as work:
+        env.update(D40_INDUSTRIAL_CHECK="1", D40_INDUSTRIAL_DIR=str(Path(work) / "fixture"),
+                   D40_INDUSTRIAL_SKIP_SUCCESSOR="1")
+        subprocess.run([sys.executable, "-B", "tests/packaging/verify-four-origin-canonical.py"],
+                       env=env, cwd=ROOT, check=True)
+    print("Isolated rehearsal complete. Live Registry unchanged.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices="status start stop verify snapshot restore rehearse".split())
+    parser.add_argument("--snapshot")
+    args = parser.parse_args()
+    if args.action == "rehearse":
+        return rehearse()
+    server = inspect_server()
+    action = args.action
+    if action == "status":
+        print(NAME, server["State"]["Status"], server["Image"], VOL)
+    elif action == "start":
+        print(docker("start", NAME))
+    elif action == "stop":
+        print(docker("stop", "-t", "60", NAME))
+    elif action == "verify":
+        if not server["State"]["Running"]:
+            raise RuntimeError("Server stopped")
+        for path in ("/api/v1/auth/configuration", "/studio/"):
+            with urllib.request.urlopen(BASE + path, timeout=10) as response:
+                if response.status != 200 or response.url != BASE + path:
+                    raise RuntimeError("Unexpected HTTP response")
+                if path.startswith("/api") and json.load(response).get("bootstrap") is not False:
+                    raise RuntimeError("Expected active OIDC configuration")
+            print("HTTPS OK", path)
+    else:
+        stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d%H%M%S")
+        prefix = VOL + "-snapshot-"
+        if action == "snapshot":
+            copy_volume(server, VOL, prefix + stamp)
+        else:
+            import re
+            if not re.fullmatch(prefix + r"[0-9]{14}", args.snapshot or ""):
+                parser.error("Provide --snapshot with the full snapshot volume name")
+            copy_volume(server, args.snapshot, VOL + "-restored-" + stamp)
+
+
+if __name__ == "__main__":
+    main()
