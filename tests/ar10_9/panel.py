@@ -2,6 +2,7 @@
 """Isolated K.9 panel. Default mode sends nothing. No codec or matcher rewrites."""
 import argparse
 import csv
+from collections import Counter
 from decimal import Decimal
 import json
 import os
@@ -30,6 +31,21 @@ def compile_trial(folder):
     trial = (TESTS / 'd34k5/Trial.java').read_text(encoding='utf8')
     trial = once(trial, 'proof.selected().iri().substring(English.NS.length());',
                  'proof.selected().iri().substring(English.NS.length()) + ":" + proof.confidence();')
+    # Record only the validator location, never exception messages or model content.
+    trial = once(trial, r'status\tcap', r'status\trejection\tcap')
+    trial = once(trial, 'String status = "SKIP";', 'String status = "SKIP", rejection = "-";')
+    trial = once(trial, 'for (var gap : gaps) fields', '''for (var frame : failure.getStackTrace()) {
+                                String owner = frame.getClassName();
+                                if (owner.equals(SemanticClassification.class.getName())
+                                        || owner.equals(SemanticCandidates.class.getName())) {
+                                    rejection = owner.substring(owner.lastIndexOf('.')+1) + "."
+                                            + frame.getMethodName() + ":" + frame.getLineNumber();
+                                    break;
+                                }
+                            }
+                            for (var gap : gaps) fields''')
+    trial = once(trial, r'+status+"\t"+String.join', r'+status+"\t"+rejection+"\t"+String.join')
+    trial = once(trial, 'row[1]+" "+status);', 'row[1]+" "+status+" "+rejection);')
     (folder / 'Trial.java').write_text(trial, encoding='utf8')
     subprocess.run([java / 'javac', '-cp', str(folder) + os.pathsep + cp, '-d', folder,
                     'Trial.java', 'Luna.java', TESTS / 'ar10_9/Rehearse.java'], cwd=folder, check=True)
@@ -59,6 +75,15 @@ def measure(cases, results, held, threshold):
                 incorrect_above=wrong, fully_selected=complete, correct_complete=correct)
 
 
+def save_diagnostic(rows, expected):
+    counts = Counter(r['status'] for r in rows)
+    sites = Counter(r['rejection'] for r in rows if r['status'] not in ('OK', 'SKIP'))
+    with Path('luna-diagnostic.json').open('x', encoding='utf8') as out:
+        json.dump(dict(qualified=False, calibrated=False, expected=len(expected),
+                       counts=counts, rejection_sites=sites, observations=rows), out, indent=2)
+    print('Saved luna-diagnostic.json', dict(counts), dict(sites))
+
+
 def run(folder, live):
     cases = prepare(folder)
     replay(folder)
@@ -66,14 +91,22 @@ def run(folder, live):
     (folder / 'reference.tsv').write_text('\n'.join(lines[:379]) + '\n', encoding='utf8')
     command = compile_trial(folder)
     main = 'org.karabakom.registration.Luna' if live else 'org.karabakom.registry.Rehearse'
-    subprocess.run(command + [main], cwd=folder, check=True, timeout=5400)
+    try:
+        process = subprocess.run(command + [main], cwd=folder, timeout=5400)
+        failed = process.returncode != 0
+    except subprocess.TimeoutExpired:
+        failed = True
+    if not (folder / 'runs.tsv').exists():
+        raise SystemExit('Trial stopped before producing observations. See the Java error above.')
     with (folder / 'runs.tsv').open(encoding='utf8') as stream:
         rows = list(csv.DictReader(stream, delimiter='\t'))
     expected = [(str(p), c['id']) for p in range(3) for i, c in enumerate(cases) if p == 0 or i % 42 < 3]
-    if [(r['pass'], r['reg']) for r in rows] != expected:
-        raise ValueError('incomplete panel')
-    if any(r['status'] not in ('OK', 'SKIP') for r in rows) or not any(r['status'] == 'OK' for r in rows):
-        raise ValueError('inference failed or absent, no qualification')
+    complete = [(r['pass'], r['reg']) for r in rows] == expected
+    valid = all(r['status'] in ('OK', 'SKIP') for r in rows) and any(r['status'] == 'OK' for r in rows)
+    if failed or not complete or not valid:
+        if live:
+            save_diagnostic(rows, expected)
+        raise SystemExit('Incomplete or rejected inference. No qualification.')
     summary = [measure(cases, rows[:126], held, Decimal(t))
                for held in (False, True) for t in ('0.95', '0.97', '0.99', '1')]
     if not live:
@@ -89,7 +122,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument('--live', action='store_true')
     args = parser.parse_args()
-    if args.live and (os.environ.get('CI') or Path('luna-panel.json').exists()):
+    if args.live and (os.environ.get('CI') or Path('luna-panel.json').exists()
+                      or Path('luna-diagnostic.json').exists()):
         parser.error('Use a private workstation and a fresh output directory')
     with tempfile.TemporaryDirectory() as work:
         run(Path(work), args.live)
