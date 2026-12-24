@@ -101,6 +101,17 @@ def switch(original, target):
         raise
 
 
+def create_demo(source, name, image):
+    mount = ["-v", name + ":" + ROOT]
+    docker("create","--name",name,"--label",LABEL+"="+source,"--init","--read-only",
+           "--cap-drop","ALL","--security-opt","no-new-privileges:true","--memory","4g",
+           "--tmpfs","/tmp:rw,noexec,nosuid,size=64m","-p","127.0.0.1:8443:8443",*mount,
+           "-v",TLS+":/run/karabakom-tls:ro","-e","KARABAKOM_TLS_BIND=0.0.0.0",
+           "-e","KARABAKOM_TLS_KEYSTORE=/run/karabakom-tls/server.p12",
+           "-e","KARABAKOM_TLS_PASSWORD_FILE=/run/karabakom-tls/password",
+           "-e","KARABAKOM_STUDIO_ASSETS=/opt/karabakom/studio",image)
+
+
 def install(original, fixture):
     image = original["Image"]
     config, resources = configuration((fixture / "karabakom.yaml").read_text(encoding="utf-8"))
@@ -130,13 +141,7 @@ chmod 600 *.json karabakom.yaml"""
     for task in ("plan","apply","verify"):
         docker("run","--rm","--network","none",*mount,*JAVA,image,"-cp","/opt/karabakom/lib/*",
                "org.karabakom.setup.Setup",task,"--config-dir",ROOT)
-    docker("create","--name",LIVE,"--label",LABEL+"="+original["Id"],"--init","--read-only",
-           "--cap-drop","ALL","--security-opt","no-new-privileges:true","--memory","4g",
-           "--tmpfs","/tmp:rw,noexec,nosuid,size=64m","-p","127.0.0.1:8443:8443",*mount,
-           "-v",TLS+":/run/karabakom-tls:ro","-e","KARABAKOM_TLS_BIND=0.0.0.0",
-           "-e","KARABAKOM_TLS_KEYSTORE=/run/karabakom-tls/server.p12",
-           "-e","KARABAKOM_TLS_PASSWORD_FILE=/run/karabakom-tls/password",
-           "-e","KARABAKOM_STUDIO_ASSETS=/opt/karabakom/studio",image)
+    create_demo(original["Id"], LIVE, image)
     print("Prepared", LIVE, "with",len(resources),"available resource identifiers")
 
 
@@ -167,12 +172,81 @@ def grant(original, subject):
         request("admin/logout",token,method="POST")
 
 
+UX = LIVE + "-ux-c135049"
+UX_IMAGE = "karabakom:ux-c135049"
+
+
+def ready(name):
+    for _ in range(30):
+        try:
+            auth = request("auth/configuration")
+            if auth.get("bootstrap") is False and auth.get("issuer") == ISSUER:
+                with local_opener().open(BASE + "/studio/", timeout=8) as response:
+                    if response.status == 200 and b"flutter" in response.read().lower():
+                        print("Ready:", name, BASE + "/studio/")
+                        return
+        except OSError:
+            pass
+        time.sleep(2)
+    raise RuntimeError("Readiness failed; inspect docker logs " + name)
+
+
+def ux_switch(original, rollback=False):
+    live = check_live(original)
+    if original["State"]["Running"]:
+        raise RuntimeError("Expected the original server to be stopped")
+    exists = UX in docker("ps","-a","--format","{{.Names}}").splitlines()
+    if exists:
+        candidate = json.loads(docker("inspect","--type","container",UX))[0]
+        if (candidate["Config"]["Labels"].get(LABEL) != live["Id"]
+                or candidate["Config"]["Image"] != UX_IMAGE
+                or not any(m.get("Name") == UX and m["Destination"] == ROOT for m in candidate["Mounts"])):
+            raise RuntimeError("Unexpected UX container")
+    elif rollback or UX in docker("volume","ls","-q").splitlines():
+        raise RuntimeError("Missing UX container or previous incomplete copy. Existing volumes preserved.")
+    if not rollback:
+        docker("image","inspect",UX_IMAGE)
+        if exists and candidate["Image"] != docker("image","inspect","--format","{{.Id}}",UX_IMAGE):
+            raise RuntimeError("Existing UX demo uses another build. Preserved.")
+    current, target = (UX, LIVE) if rollback else (LIVE, UX)
+    running = {n for n in docker("ps","--format","{{.Names}}").splitlines() if n in (LIVE,UX)}
+    if running == {target}:
+        ready(target)
+        return
+    if running != {current}:
+        raise RuntimeError("Expected exactly one running demo: " + current)
+    if not exists:
+        ready(LIVE)
+    docker("stop","-t","60",current)
+    try:
+        if not exists:
+            stopped = check_live(original)
+            if stopped["State"]["ExitCode"] not in (0,143):
+                raise RuntimeError("Unclean shutdown; refusing to copy")
+            copy_volume(stopped,LIVE,UX)
+            docker("run","--rm","--network","none","-v",UX+":"+ROOT,*JAVA,UX_IMAGE,
+                   "-cp","/opt/karabakom/lib/*","org.karabakom.setup.Setup","verify","--config-dir",ROOT)
+            create_demo(live["Id"],UX,UX_IMAGE)
+        docker("start",target)
+        ready(target)
+    except BaseException:
+        if target in docker("ps","--format","{{.Names}}").splitlines():
+            docker("stop","-t","60",target)
+        docker("start",current)
+        ready(current)
+        raise
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action",choices=["prepare","resume","original","grant","checkpoint"])
+    parser.add_argument("action",choices=["prepare","resume","original","grant","checkpoint","ux","rollback"])
     parser.add_argument("--subject")
     args = parser.parse_args()
     original = inspect_server()
+    if args.action in ("ux","rollback"):
+        return ux_switch(original, args.action == "rollback")
+    if UX in docker("ps","--format","{{.Names}}").splitlines():
+        raise RuntimeError("Use live rollback before running legacy demo commands")
     if args.action == "prepare":
         if not original["State"]["Running"] or request("auth/configuration").get("bootstrap") is not False:
             raise RuntimeError("Start the original configured server first")

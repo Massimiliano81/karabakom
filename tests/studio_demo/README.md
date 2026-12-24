@@ -90,3 +90,25 @@ The four-provider scenario is independent of the 100-offering test. No live AI, 
 The isolated fixture now selects the target issuer before admitting and qualifying the mixed maintenance revision. The fixture uses independent test keys only during offline preparation. The Docker server verifies tokens with the original installation's trusted JWKS. No existing evidence is rewritten. Read access is separate from permission to approve.
 
 [Control](https://github.com/Massimiliano81/karabakom/actions/runs/51507520936) returned zero pending and one triage row both before and after restart. [Corrected Docker test](https://github.com/Massimiliano81/karabakom/actions/runs/51507570721) built Flutter Web, assigned Registry Operator through live.grant, verified stored resources and asserted one scoped pending offering and one triage row for maintenance-management-api twice. The CI-only smoke test requires PyJWT with cryptography (tested with pyjwt[crypto]==2.10.1). Its ephemeral signing key is independent from the fixture. The test exercises signed human HTTPS requests rather than browser PKCE. Actual Windows Keycloak, Web and Desktop visual verification remain open.
+
+## UX.D | Integrated Web and Windows inspection
+
+Use a fresh detached worktree of this change with JDK 27, Maven, Python, Flutter 3.44.8, Visual Studio Windows desktop tooling and Docker Desktop. Close existing Studio sessions. Keep Keycloak and the previous Manufacturing D server running. In PowerShell, run `.\demo.ps1 upgrade` from the worktree root. The command builds the Web/server image and desktop before interrupting the demo, then opens both clients. The first run stops Manufacturing D, makes a verified cold copy and verifies Setup on the clone. The original installation, previous demo volume and external TLS and Keycloak volumes are retained. The copy contains sensitive data and must be protected like the original.
+
+Use `.\demo.ps1 live rollback` to return to the previous demo or `.\demo.ps1 live ux` to resume the clone. Changes on each volume stay on that volume. Failed starts attempt to restart the previous container. A failed copy is retained for diagnosis. Do not prepare, reseed or reset permissions to perform this check.
+
+### Operator checklist
+
+1. Open https://localhost:8443/studio/ and connect Windows to https://localhost:8443. Check both languages, narrow and wide layouts, account menu and local last-login time. Record any clipping or untranslated controls.
+2. As Local Administrator, check Users & Roles and preview exact resources by provider and capability. Compare assigned and newly added counts. Cancel without changing the reviewer. Check Identity Provider status. Test initial bootstrap only on a separate empty installation.
+3. Sign in through SSO on both clients. Compare visible providers and queues with the existing account. For the unmodified Manufacturing D fixture expect four providers, one approval and one triage row. Compare pagination, permission-dependent actions, approval origin, current and pending revisions. The independent 100-offering exercise is separate.
+4. Open Maintenance Planning Agent → Plan preventive maintenance → Contract. Compare with [the skill supplement](../packaging/d40-industrial/plan-preventive-maintenance-supplement.json). The second diagnosticSeverity and maintenanceWindow labels are expansion controls for enum values and nested properties. Confirm Low/Medium/High and availableFrom/availableUntil, and record whether the controls and provenance are clear.
+5. With a scoped reviewer authorized to manage offerings, open maintenance-management-api → Triage → Review offerings. Select the capability, search for Get maintenance work order and inspect the proposed meaning and technical details. Check the reason requirement and clear the draft. Do not publish or approve during visual inspection. A Registry Operator alone cannot perform this action.
+
+Record results separately for Web and Windows. CI cannot certify the operator's Keycloak sign-in or desktop appearance.
+
+### Qualification evidence
+
+[Windows release](https://github.com/Massimiliano81/karabakom/actions/runs/51543033614) built the x64 desktop client and passed 20 Flutter tests. [Disposable Linux run](https://github.com/Massimiliano81/karabakom/actions/runs/51543197335) built Web and Java, exercised signed reviewer access, used a verified cold copy, checked four administrator previews and ordinary-user denial, and switched back and forth while retaining the two queues. This uses synthetic identities, temporary HTTPS and a runner-built Ubuntu image on both sides of the switch. It does not prove migration from an older local binary, the Alpine distribution build or interactive Keycloak access.
+
+[Integrated rerun](https://github.com/Massimiliano81/karabakom/actions/runs/51543426611) also checked PowerShell syntax on Windows and confirmed 66 exact resources on the disposable account. With scoped management rights, the capability search returned Get maintenance work order with its edition. No correction was submitted.
