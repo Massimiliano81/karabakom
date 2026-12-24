@@ -1,6 +1,6 @@
 # R1.9 — Discovery Lab
 
-24 December 2026 · Design and access approved. Implementation awaiting maintainer acceptance · [Roadmap](../../ROADMAP.md#r19--discovery-lab)
+24 December 2026 · Design and access approved. Implementation accepted by the maintainer at `dae90df9e190002253f76928dcfd09246f6b3b9d` with the limitations below · [Roadmap](../../ROADMAP.md#r19--discovery-lab)
 
 ## Try the screen
 
