@@ -1,6 +1,6 @@
 # R1.6 — Enterprise Semantic Catalog and Semantic Editor
 
-24 December 2026 · Design approved · First Studio increment in review · [Roadmap](../../ROADMAP.md#proposed-r1-execution-and-approval-boundary)
+24 December 2026 · Design approved · First Studio increment accepted with limitations · [Roadmap](../../ROADMAP.md#proposed-r1-execution-and-approval-boundary)
 
 [Open the interactive prototype](r1-6-semantic-editor.html) locally in a browser. The examples stay in the tab. Reloading or resetting restores the original list. There is no connection to an installation. The existing Karabakom logo and compact header are retained.
 
@@ -58,4 +58,4 @@ The server checks proposed names and synonyms with English-3, checks normalized 
 - All seven editor widget tests passed, including English, Italian at 320 pixels, read-only terms, conflicts, draft recovery and denied or uncertain saves. Flutter analysis passed. The release Web build succeeded.
 - The Studio suite recorded 153 passing tests and four failed image comparisons in the same login, Registry, users and access tests as the prior baseline. Reference images remain unchanged.
 - Search uses the current matching vocabulary and its eligible labels. Results show up to six possible matches. Details look back up to 64 snapshots for the previous version. The editor supports simple concepts with comma-separated synonyms. A steward remains responsible for confirming that a clarification preserves the meaning. No automated semantic equivalence, second-review workspace, provider change, AI or publication is introduced.
-- Live end-to-end Studio checks with a steward, desktop validation, independent review and the [D34 release checks](d34-12-acceptance.md#checks-retained-before-release) remain open. The first implementation awaits maintainer review.
+- Live end-to-end Studio checks with a steward, desktop validation, independent review and the [D34 release checks](d34-12-acceptance.md#checks-retained-before-release) remain open. The maintainer accepted this increment at `adc3474` on 24 December 2026 with these limitations. The outstanding checks remain due before release.
