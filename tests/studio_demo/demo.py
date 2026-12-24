@@ -1,6 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """Local Studio controls and isolated Manufacturing rehearsals."""
 import argparse
+import functools
+import http.client
+import re
+import ssl
 import datetime
 import json
 import os
@@ -26,6 +30,55 @@ def inspect_server():
     if len(mounts) != 1 or mounts[0].get("Name") != VOL or server["Config"]["Image"] != "karabakom:ar-10-10":
         raise RuntimeError("Unexpected installation or image")
     return server
+
+
+TLS = "karabakom_karabakom-demo-tls"
+
+
+@functools.lru_cache(maxsize=1)
+def local_leaf():
+    image = inspect_server()["Image"]
+    docker("volume", "inspect", TLS)
+    listing = docker("run", "--rm", "--network", "none", "--read-only",
+                     "-v", TLS + ":/tls:ro", "--entrypoint", "keytool", image,
+                     "-J-Duser.language=en", "-J-Duser.country=US", "-list", "-rfc",
+                     "-keystore", "/tls/server.p12", "-storetype", "PKCS12",
+                     "-storepass:file", "/tls/password")
+    entries = listing.split("Entry type: PrivateKeyEntry")
+    if len(entries) != 2:
+        raise ValueError("Expected one server private-key entry in demo TLS volume")
+    pem = re.search(r"-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----", entries[1], re.S)
+    if not pem:
+        raise ValueError("Missing server certificate in demo keystore")
+    return pem.group()
+
+
+def local_opener():
+    # Trust only the leaf from the operator-owned volume. Never learn trust from the network.
+    pem = local_leaf()
+    expected = ssl.PEM_cert_to_DER_cert(pem)
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.load_verify_locations(cadata=pem)
+    context.verify_flags |= ssl.VERIFY_X509_PARTIAL_CHAIN
+
+    class Connection(http.client.HTTPSConnection):
+        def connect(self):
+            if self.host != "localhost" or self.port != 8443:
+                raise ValueError("Unexpected demo endpoint")
+            super().connect()
+            if self.sock.getpeercert(binary_form=True) != expected:
+                self.close()
+                raise ssl.SSLCertVerificationError("Unexpected Studio certificate")
+
+    class Handler(urllib.request.HTTPSHandler):
+        def https_open(self, req):
+            return self.do_open(Connection, req, context=context)
+
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args):
+            raise ValueError("Unexpected redirect")
+
+    return urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect(), Handler())
 
 
 def copy_volume(server, source, target):
@@ -99,7 +152,7 @@ def main():
         if not server["State"]["Running"]:
             raise RuntimeError("Server stopped")
         for path in ("/api/v1/auth/configuration", "/studio/"):
-            with urllib.request.urlopen(BASE + path, timeout=10) as response:
+            with local_opener().open(BASE + path, timeout=10) as response:
                 if response.status != 200 or response.url != BASE + path:
                     raise RuntimeError("Unexpected HTTP response")
                 if path.startswith("/api") and json.load(response).get("bootstrap") is not False:

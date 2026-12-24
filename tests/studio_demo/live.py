@@ -10,10 +10,9 @@ import time
 import urllib.request
 import uuid
 
-from demo import BASE, NAME, VOL, copy_volume, docker, inspect_server, rehearse
+from demo import BASE, NAME, VOL, copy_volume, docker, inspect_server, rehearse, local_opener, TLS
 
 LIVE = NAME + "-manufacturing"
-TLS = "karabakom_karabakom-demo-tls"
 ISSUER = "https://localhost:19443/realms/karabakom-demo"
 ROOT = "/var/lib/karabakom"
 LABEL = "org.karabakom.demo.source"
@@ -55,15 +54,12 @@ def configuration(source):
 
 
 def request(path, session=None, body=None, method=None):
-    class NoRedirect(urllib.request.HTTPRedirectHandler):
-        def redirect_request(self, *args):
-            raise ValueError("Unexpected redirect")
     req = urllib.request.Request(BASE + "/api/v1/" + path,
             data=None if body is None else json.dumps(body).encode(), method=method)
     req.add_header("Content-Type", "application/json")
     if session:
         req.add_header("Authorization", "Bearer " + session)
-    with urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect()).open(req, timeout=8) as reply:
+    with local_opener().open(req, timeout=8) as reply:
         return json.loads(reply.read() or b"{}")
 
 
