@@ -840,7 +840,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get usersInvalidResources =>
-      'Use unique exact URNs and a valid review jurisdiction JSON object.';
+      'Use exact resource URNs and valid review jurisdiction JSON.';
 
   @override
   String get usersDenied => 'Administrator access was denied.';
@@ -956,15 +956,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get usersRegistryOperatorDescription =>
-      'Operational Registry inspection and management.';
+      'Registry inspection and management without approval.';
 
   @override
   String get usersStewardDescription =>
-      'Management of the enterprise semantic catalog.';
+      'Enterprise catalog management and Registry approval.';
 
   @override
   String get usersReviewerDescription =>
-      'Independent semantic review and confirmation.';
+      'Independent mapping review. Registry approval is separate.';
 
   @override
   String get usersConsumerDescription =>

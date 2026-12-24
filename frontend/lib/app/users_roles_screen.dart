@@ -349,7 +349,10 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
         return;
       }
     }
-    if (body.length == 1) return;
+    if (body.length == 1) {
+      setState(() => _apply(detail));
+      return;
+    }
     final current = ++selectionEpoch;
     var verifying = false;
     setState(() {

@@ -1631,7 +1631,7 @@ abstract class AppLocalizations {
   /// No description provided for @usersInvalidResources.
   ///
   /// In en, this message translates to:
-  /// **'Use unique exact URNs and a valid review jurisdiction JSON object.'**
+  /// **'Use exact resource URNs and valid review jurisdiction JSON.'**
   String get usersInvalidResources;
 
   /// No description provided for @usersDenied.
@@ -1853,19 +1853,19 @@ abstract class AppLocalizations {
   /// No description provided for @usersRegistryOperatorDescription.
   ///
   /// In en, this message translates to:
-  /// **'Operational Registry inspection and management.'**
+  /// **'Registry inspection and management without approval.'**
   String get usersRegistryOperatorDescription;
 
   /// No description provided for @usersStewardDescription.
   ///
   /// In en, this message translates to:
-  /// **'Management of the enterprise semantic catalog.'**
+  /// **'Enterprise catalog management and Registry approval.'**
   String get usersStewardDescription;
 
   /// No description provided for @usersReviewerDescription.
   ///
   /// In en, this message translates to:
-  /// **'Independent semantic review and confirmation.'**
+  /// **'Independent mapping review. Registry approval is separate.'**
   String get usersReviewerDescription;
 
   /// No description provided for @usersConsumerDescription.

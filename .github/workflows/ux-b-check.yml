@@ -19,7 +19,6 @@ jobs:
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
       - run: flutter pub get
       - run: flutter gen-l10n
-      - run: dart format lib/app/registry_resource_picker.dart lib/app/users_roles_screen.dart lib/app/registry_screen.dart test/registry_resource_picker_test.dart
       - run: flutter analyze --no-pub
       - run: flutter test --no-pub --reporter expanded test/registry_resource_picker_test.dart test/ux_correction_test.dart
         if: always()
