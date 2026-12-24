@@ -1,0 +1,46 @@
+name: AR.10.12.H consolidated checks
+on:
+  push:
+    branches: [ar-10-12-h]
+permissions:
+  contents: read
+jobs:
+  reactor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+      - run: |
+          echo '<settings><mirrors><mirror><id>central-google</id><mirrorOf>central</mirrorOf><url>https://maven-central.storage-download.googleapis.com/maven2</url></mirror></mirrors></settings>' > "$RUNNER_TEMP/central.xml"
+          mvn -B -ntp -s "$RUNNER_TEMP/central.xml" clean verify > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E '^\[ERROR\]' "$RUNNER_TEMP/build.log" | cut -c1-220 | head -40; tail -30 "$RUNNER_TEMP/build.log"; exit 1; }
+          python3 - <<'PY'
+          import glob,xml.etree.ElementTree as ET
+          suites=[ET.parse(f).getroot() for f in glob.glob('**/target/surefire-reports/TEST-*.xml',recursive=True)]
+          print('H TOTAL',len(suites),{k:sum(int(s.get(k,0)) for s in suites) for k in ('tests','failures','errors','skipped')})
+          assert any(any(t.get('name')=='independentOfferingPublication' for t in s.iter('testcase')) for s in suites)
+          PY
+          sha256sum libraries/karabakom-server/target/*.jar ontology/karabakom-ontology/target/*.jar
+      - run: |
+          mvn -B -ntp -s "$RUNNER_TEMP/central.xml" -Pextended-timeout -pl libraries/karabakom-server -am '-Dtest=RegistryTest#timedOutRegistryPublicationKeepsModelsUntilProtectedUseCompletes' -Dsurefire.failIfNoSpecifiedTests=false test > "$RUNNER_TEMP/extended.log" 2>&1 || { tail -35 "$RUNNER_TEMP/extended.log"; exit 1; }
+          grep 'Tests run:' "$RUNNER_TEMP/extended.log" | tail -2
+  studio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          git clone -q --depth 1 --branch 3.44.8 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+          cd frontend
+          flutter pub get
+          flutter gen-l10n
+          flutter analyze --no-pub
+          flutter test --no-pub
