@@ -1,8 +1,12 @@
 # Accepted first-public-release roadmap
 
+## R1.9 — Discovery Lab
+
+**24 December 2026 · Design ready for review.** Try the [interactive example](docs/analysis/r1-9-discovery-lab.html). The [screen and access proposal](docs/analysis/r1-9-discovery-lab.md) reuses authorized search and recommends deferring the SPARQL Console. Both decisions await maintainer approval.
+
 ## R1.8 — Semantic Quality
 
-**24 December 2026 · Design and permissions approved. Implementation ready for review.** Open Tools → Semantic Quality to inspect publication, availability, reuse and gaps for a steward-selected collection. Only authorized stewards can compare private proposals. See the [implementation and remaining checks](docs/analysis/r1-8-semantic-quality.md) and [approved example](docs/analysis/r1-8-semantic-quality.html).
+**24 December 2026 · Accepted with limitations at `ce32505586e5081a97b24e5fc43f6593d3ae10a1`.** Open Tools → Semantic Quality to inspect publication, availability, reuse and gaps for a steward-selected collection. Only authorized stewards can compare private proposals. See the [implementation and remaining checks](docs/analysis/r1-8-semantic-quality.md) and [approved example](docs/analysis/r1-8-semantic-quality.html).
 
 ## R1.7 — Semantic Explorer
 
@@ -474,8 +478,8 @@ twenty-area inventory is not a mandate for twenty screens.
 | D34 Administrative Ontology Management (before R1.6) | First-release **Administration → Ontologies** workspace, exclusively for the Local Administrator. [Accepted with documented limitations](docs/analysis/d34-12-acceptance.md). Residual checks remain due before release. |
 | R1.6 Enterprise Semantic Catalog and Semantic Editor | [First Studio increment accepted with limitations](docs/analysis/r1-6-semantic-editor.md). Governed catalog browsing and creation through `resolve`, plus supported revision/stewardship operations with namespace, exact-head and validation controls. Detailed graphical authoring requires its own approved design. |
 | R1.7 Semantic Explorer | [Accepted with limitations](docs/analysis/r1-7-semantic-explorer.md). Separate read-only menu entry; bounded relationship exploration with graphical layout changes local to the view. Share graph presentation with Editor where justified. |
-| R1.8 Semantic Quality | [Implemented, awaiting acceptance](docs/analysis/r1-8-semantic-quality.md). Expected capability coverage, readiness, reuse, duplicate findings, operational coverage and bounded private proposal grouping using existing evidence. |
-| R1.9 Discovery Lab and SPARQL Console decision | Simple authorized discovery request/results. Console is conditional on an approved bounded read-only access contract and is not an implicit arbitrary query endpoint. |
+| R1.8 Semantic Quality | [Accepted with limitations](docs/analysis/r1-8-semantic-quality.md). Expected capability coverage, readiness, reuse, duplicate findings, operational coverage and bounded private proposal grouping using existing evidence. |
+| R1.9 Discovery Lab and SPARQL Console decision | [Design proposed for review](docs/analysis/r1-9-discovery-lab.md). Simple authorized discovery request/results. Console is conditional on an approved bounded read-only access contract and is not an implicit arbitrary query endpoint. |
 | R1.10 System Health, Administration, Users and Roles, Policies, Audit Trail | Coherent operator views for status, relevant decision history and effective configuration; editing of users/policies requires an explicit provisioning contract decision. No unnecessary dashboard. |
 | R1.11 Integrated Studio qualification | Complete accepted screens across web and selected desktop artifacts, authorization and negative cases, accessibility, localization, semantic isolation and packaged workflow. |
 

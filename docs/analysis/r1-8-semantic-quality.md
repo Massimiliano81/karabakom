@@ -1,6 +1,6 @@
 # R1.8 — Semantic Quality
 
-24 December 2026 · Prototype and access rules approved. Implementation awaiting maintainer review · [Roadmap](../../ROADMAP.md#r18--semantic-quality)
+24 December 2026 · Prototype and access rules approved. Implementation accepted by the maintainer with the limitations below at `ce32505586e5081a97b24e5fc43f6593d3ae10a1` · [Roadmap](../../ROADMAP.md#r18--semantic-quality)
 
 [Open the interactive prototype](r1-8-semantic-quality.html) locally. It uses fictional service and capability records, makes no external requests and writes nothing. The sample counts describe the selected department in the example.
 
