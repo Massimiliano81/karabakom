@@ -1024,6 +1024,16 @@ public final class D40IndustrialFixture {
     }
 
     private static void studioQueues(Path dir, Path sources) throws Exception {
+        // Only the disposable fixture uses its own signing material. Bind the new
+        // revision to the destination policy before admission, never edit evidence.
+        String issuer = "https://localhost:19443/realms/karabakom-demo";
+        Path config = dir.resolve("karabakom.yaml");
+        String yaml = Files.readString(config);
+        if (!yaml.contains("issuer-uri: https://identity.example.org/machines"))
+            throw new IllegalStateException("Expected disposable fixture policy");
+        Files.writeString(config,yaml.replace("issuer-uri: https://identity.example.org/machines",
+                "issuer-uri: " + issuer));
+        new Installation(dir).apply();
         var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
         var doc = com.google.gson.JsonParser.parseString(Files.readString(
                 sources.resolve("maintenance-management-openapi-v2.json"))).getAsJsonObject();
@@ -1035,7 +1045,7 @@ public final class D40IndustrialFixture {
         UUID receipt;
         try (var service = RegistrationService.open(dir)) {
             var provider = service.authenticate(RegistrationCheck.token(key,"maintenance-management-api-client",
-                    "maintenance-management-api","registration:submit registration:read integration:write integration:read"),
+                    "maintenance-management-api","registration:submit registration:read integration:write integration:read",issuer,"karabakom"),
                     UUID.randomUUID());
             receipt = service.submitTechnical(provider,source("openapi"),UUID.randomUUID(),"2.2.0","studio-mixed",
                     doc.toString().getBytes(StandardCharsets.UTF_8),UUID.randomUUID()).receipt().registrationId();
