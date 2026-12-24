@@ -87,7 +87,7 @@ These checkpoints are proposals for the maintainer. They do not change the seque
 
 Use one synthetic provider throughout the inspection. Begin with AI and automatic approvals off. Across the 100 offerings, ask the reviewer to locate the three exceptions, explain why each is private and identify who can act. After an independent approval show the difference between acceptance, publication and runtime availability. On a separate run enable automatic approvals and verify that the existing queue stays unchanged. Resubmit a local change against a manual override and inspect the conflict, preserved live revision and audit history. Run this scenario with English and Italian labels, using formal identifiers only on demand.
 
-D34.2 remains gated by explicit K acceptance. Full ontology management and R1.6 retain their existing dependency order. R1.7–R1.11, R2 packaging and SDKs, and R3 qualification remain in scope. Revise provider SDK and R3 acceptance criteria for mixed outcomes before implementing them. Keep independent human review as the default scenario and add automatic-policy coverage. Do not remove SDK or recovery gates.
+D34.2 remains gated by explicit K acceptance. Full ontology management and R1.6 retain their existing dependency order. R1.7–R1.11, R2 packaging and SDKs, and R3 qualification remain in scope. Apply the [provider responsibility rule](#r2-sdk-deliverables) to mixed outcomes. Verify per-offering decisions in Karabakom during R3. Keep independent human review as the default scenario and add automatic-policy coverage. Do not remove SDK or recovery gates.
 
 ## Previously recorded milestones
 
@@ -275,6 +275,8 @@ Model protocol-native optionality in typed contracts and onboarding examples.
 MCP input is mandatory, MCP output is optional and A2A skill schemas are
 optional. Preserve the difference between absent, explicitly empty and unknown
 evidence. Retain the Native and OpenAPI profiles.
+
+**Provider responsibility (24 December 2026).** Provider SDKs do not need to expose individual qualification outcomes. Applications register at startup and retain the receipt without polling or handling semantic decisions. Karabakom owns qualification and Triage. The provider team changes and resubmits the affected declaration only after an authorized reviewer [requests resubmission](docs/registration-api.md#offering-triage-commands). A Triage entry alone requires no provider action. Existing Java inspection methods remain optional for compatibility.
 
 R2.SDK.3 and Java provider onboarding must demonstrate registration retry
 idempotency. Reuse the attempt identity for exact retries, preserve independent

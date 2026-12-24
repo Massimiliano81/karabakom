@@ -52,7 +52,9 @@ An authenticated exact Native replay recovers the retained receipt and recorded 
 
 ## Inspect offering results
 
-With the original submission identity, call `client.offerings(receipt.registrationId())`. Each page holds up to 25 recorded assessments. The parent receipt can contain both ACCEPTANCE and TRIAGE outcomes. ACCEPTANCE indicates readiness for review. A reused evaluation can still require Triage. Use a returned child `reviewId` to check that review workflow separately.
+This section documents optional Java inspection methods for existing clients. The application can finish startup after registration without reading individual outcomes. Karabakom handles semantic qualification and Triage. Only an explicit request for resubmission asks the provider team to correct the affected declaration and submit a new revision. A Triage entry alone requires no change.
+
+For optional inspection with the original submission identity, call `client.offerings(receipt.registrationId())`. Each page holds up to 25 recorded assessments. The parent receipt can contain both ACCEPTANCE and TRIAGE outcomes. ACCEPTANCE indicates readiness for review. A reused evaluation can still require Triage. Use a returned child `reviewId` to check that review workflow separately.
 
 ```java
 var page = client.offerings(receipt.registrationId());
