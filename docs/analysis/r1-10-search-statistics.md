@@ -1,6 +1,6 @@
 # R1.10 — Search statistics
 
-24 December 2026 · Screen, Local Administrator access and seven-day in-memory history approved. Implementation awaiting maintainer acceptance. [Roadmap](../../ROADMAP.md#r110--search-statistics)
+24 December 2026 · Screen, Local Administrator access and seven-day in-memory history approved. Implementation accepted by the maintainer with the limitations below at `ed0cbb355b6df907ebf1e8b313cec96fa8098825`. See [R1.11](r1-11-integrated-studio.md) for subsequent checks. [Roadmap](../../ROADMAP.md#r110--search-statistics)
 
 ## Try Statistics
 

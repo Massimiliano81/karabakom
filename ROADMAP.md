@@ -1,8 +1,12 @@
 # Accepted first-public-release roadmap
 
+## R1.11 — Integrated Studio qualification
+
+**24 December 2026 · NOT PASS.** The [integrated checks](docs/analysis/r1-11-integrated-studio.md) cover Studio Web with four Manufacturing providers and a cross-screen session test. Desktop, visual comparisons and the full Java run remain open. R1 remains under review.
+
 ## R1.10 — Search statistics
 
-**24 December 2026 · Screen, local administrator access and seven-day in-memory history approved. Implementation awaiting acceptance.** The maintainer replaced the remaining R1.10 work with one Statistics page for query times and the most frequent semantic searches. See the [interactive prototype](docs/analysis/r1-10-search-statistics.html) and [implementation and checks](docs/analysis/r1-10-search-statistics.md). The former System Health page, additional policy and administration work and Audit Trail are deferred for later consideration. Existing administration features and the accepted historical R1.10.A and R1.10.B remain in place. R2 readiness and server audit requirements are unchanged.
+**24 December 2026 · Screen, local administrator access and seven-day in-memory history approved. Implementation accepted with limitations at `ed0cbb355b6df907ebf1e8b313cec96fa8098825`.** The maintainer replaced the remaining R1.10 work with one Statistics page for query times and the most frequent semantic searches. See the [interactive prototype](docs/analysis/r1-10-search-statistics.html) and [implementation and checks](docs/analysis/r1-10-search-statistics.md). The former System Health page, additional policy and administration work and Audit Trail are deferred for later consideration. Existing administration features and the accepted historical R1.10.A and R1.10.B remain in place. R2 readiness and server audit requirements are unchanged.
 
 ## R1.9 — Discovery Lab
 
@@ -285,16 +289,16 @@ relevant inputs remain equivalent.
 | Provider lease status and operational availability distinction | IQ | Runtime Registry and Discovery; [runtime](docs/runtime-registry.md), AR7/AR8 | Studio display gap below; no backend blocker. |
 | Native Java Provider SDK, startup receipt/retry and credential isolation | IQ | `libraries/karabakom-provider-sdk`, [SDK contract](docs/provider-sdk.md), SDK tests/packaged AR7/AR8 | Release onboarding examples and stale documentation remain; no SDK rewrite. |
 | Python and Java Consumer SDKs, Python Provider SDK and TypeScript Consumer SDK | NI | Existing REST/MCP Discovery, Describe, Registry and runtime contracts provide the server boundary; the qualified Java Provider SDK remains available. | Deliver R2.SDK.1–R2.SDK.4 as versioned, documented, tested packages; integrated packaged-server qualification in R3; **yes, all four are first-release blockers**. |
-| Enterprise catalog management through Studio | NI | Internal catalog service exists; `frontend/` empty, no catalog HTTP route | Expose existing service under authentication/grants and implement steward UI; R1; **yes**. |
+| Enterprise catalog management through Studio | PI | [R1.6 Semantic Editor](docs/analysis/r1-6-semantic-editor.md) accepted with limitations. | Complete live stewardship checks in R1.11. |
 | Studio authentication and role-sensitive Registry, Providers and Provider Detail | PI | Accepted Login, shell, Users & Roles and Registry/Providers workspace. R1.4 supersedes the D35 navigation. | R1.3.D visual acceptance and R1.3.E integrated qualification accepted and closed. Preserve D46 and D47. Remaining blocker for this row **no**. |
 | Studio Approvals, complete association confirmation and Exception Triage | IQ | Registry → Approvals accepted in R1.4. R1.5 places historical validation in Providers, Approvals and Triage. | R1.4 PASS. R1.5 PASS WITH DOCUMENTED LIMITATIONS. Mandatory R3 contention check remains. No further R1.5 implementation blocker. |
 | Studio validation findings and concept context for stewardship/confirmation | PI | R1.5 accepted contextual, revision-specific validation in Registry. | No standalone Validation destination. Read-only Semantic Explorer is accepted with limitations for R1.7 under [ADR 0024](docs/adr/0024-semantic-exploration.md). |
 | Separate Studio Discovery Lab | PI | R1.9 implements authorized search with automatic input and output choices. | See [checks and limits](docs/analysis/r1-9-discovery-lab.md#checks-and-limits). |
-| Studio Semantic Quality | NI | No quality backend or Studio | Minimal coverage/readiness view above; R1; **yes**. |
+| Studio Semantic Quality | PI | [R1.8 Semantic Quality](docs/analysis/r1-8-semantic-quality.md) accepted with limitations. | Verify scoped access and private proposal isolation in the integrated workflow. |
 | Studio operator status and provider lease display | PI | Registry displays instance and lease data. | Standalone System Health deferred. Keep R2 readiness checks. |
 | Studio search statistics | PI | R1.10 displays timed Discovery searches and ranked meanings for the Local Administrator. | Review the [implementation](docs/analysis/r1-10-search-statistics.md). |
 | Studio Administration, Users and Roles, Policies and Audit Trail | PI | Existing identity, account and automatic approval controls remain. | Further administration and policy work and the Audit Trail screen are deferred for reassessment. |
-| Studio Administration → Ontologies (D34) | NI | File-based Setup and the existing engine support verified installed compositions, local dependency resolution, provenance and editions. | Dedicated Local Administrator workspace and governed ontology lifecycle, with a technical assessment and separate implementation approval before Semantic Editor; R1; **yes**. |
+| Studio Administration → Ontologies (D34) | PI | [D34 accepted with limitations](docs/analysis/d34-12-acceptance.md). | Preserve outstanding qualification and licensing checks before release. |
 | Studio internationalization, pagination and operational usability | PI | English localization and responsive Users & Roles layouts; Registry receipt listing has bounded pagination | Qualify accessible responsive tables at full container width and bounded provider paging. Keep the approved language menu and enable only supported locales; R1; **yes**. |
 | Studio SPARQL Console | PI | Scoped engine support only. | Deferred by the maintainer beyond R1. No Studio route. |
 | Ordinary manual provider import, mapping, separate publication and second catalog/lifecycle | S | Legacy compatibility paths may remain; [ADR 0032](docs/adr/0032-consolidated-semantic-platform-architecture.md) and [registry](docs/semantic-registry.md) own current lifecycle | Do not restore or surface as ordinary Studio workflow; no. |
@@ -485,8 +489,8 @@ twenty-area inventory is not a mandate for twenty screens.
 | R1.7 Semantic Explorer | [Accepted with limitations](docs/analysis/r1-7-semantic-explorer.md). Separate read-only menu entry; bounded relationship exploration with graphical layout changes local to the view. Share graph presentation with Editor where justified. |
 | R1.8 Semantic Quality | [Accepted with limitations](docs/analysis/r1-8-semantic-quality.md). Expected capability coverage, readiness, reuse, duplicate findings, operational coverage and bounded private proposal grouping using existing evidence. |
 | R1.9 Discovery Lab and SPARQL Console decision | [Accepted with limitations](docs/analysis/r1-9-discovery-lab.md). The console is deferred. |
-| R1.10 Search statistics | [Implemented, awaiting acceptance](docs/analysis/r1-10-search-statistics.md). Chart Discovery response times and most frequent semantic searches. Former unfinished R1.10 screens deferred. |
-| R1.11 Integrated Studio qualification | Complete accepted screens across web and selected desktop artifacts, authorization and negative cases, accessibility, localization, semantic isolation and packaged workflow. |
+| R1.10 Search statistics | [Accepted with limitations](docs/analysis/r1-10-search-statistics.md). Chart Discovery response times and most frequent semantic searches. Former unfinished R1.10 screens deferred. |
+| R1.11 Integrated Studio qualification | [NOT PASS](docs/analysis/r1-11-integrated-studio.md). Complete accepted screens across web and selected desktop artifacts, authorization and negative cases, accessibility, localization, semantic isolation and packaged workflow. |
 
 **D47 follow-up backlog (non-blocking; no implementation authorization):** Evaluate explicit authoritative provider `displayName` and description metadata during automatic registration. Investigate “Unnamed resource” business labels, separating missing source data from projection limitations. Evaluate minor responsive improvements to Runtime Instances table column sizing. These items do not reopen D47; each requires its own applicable scope and approval before implementation.
 
