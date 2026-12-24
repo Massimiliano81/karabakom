@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'studio_theme.dart';
 import 'semantic_editor.dart';
+import 'semantic_explorer.dart';
 import 'package:karabakom_studio/l10n/app_localizations.dart';
 
 import '../auth/auth_service.dart';
@@ -61,6 +62,7 @@ class _ApplicationShellState extends State<ApplicationShell> {
     final canRegistry = admin
         ? !bootstrap && adminNavigation.contains('registry')
         : widget.authenticationService.accountState == 'ACTIVE' && registryRead;
+    final canExplore = widget.authenticationService.canExploreConcepts;
     final usersSelected = selected == 'users';
     final destination = selected == 'identity'
         ? s.identityProvider
@@ -68,6 +70,8 @@ class _ApplicationShellState extends State<ApplicationShell> {
         ? s.policies
         : selected == 'users'
         ? s.usersAndRoles
+        : canExplore && selected == 'explorer'
+        ? s.semanticExplorer
         : canRegistry && selected == 'editor'
         ? s.semanticEditor
         : canRegistry
@@ -204,7 +208,13 @@ class _ApplicationShellState extends State<ApplicationShell> {
                 selected: canRegistry && selected == 'editor',
                 onSelected: canRegistry ? () => _select('editor') : null,
               ),
-              item(s.semanticExplorer, Icons.account_tree_outlined),
+              if (canExplore)
+                item(
+                  s.semanticExplorer,
+                  Icons.account_tree_outlined,
+                  selected: selected == 'explorer',
+                  onSelected: () => _select('explorer'),
+                ),
               item(s.semanticQuality, Icons.assessment_outlined),
             ]),
             group(s.playground, Icons.science_outlined, [
@@ -415,6 +425,11 @@ class _ApplicationShellState extends State<ApplicationShell> {
                     ? RegistryScreen(
                         onSectors: (values) => setState(() => sectors = values),
                         authenticationService: widget.authenticationService,
+                      )
+                    : canExplore && selected == 'explorer'
+                    ? SemanticExplorer(
+                        key: ValueKey(widget.authenticationService.sessionGeneration),
+                        authentication: widget.authenticationService,
                       )
                     : canRegistry && selected == 'editor'
                     ? SemanticEditor(

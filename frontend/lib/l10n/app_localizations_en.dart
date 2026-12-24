@@ -156,6 +156,65 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tools => 'Tools';
 
   @override
+  String get exploreIntro => 'Find a term and see how it connects to others.';
+
+  @override
+  String get exploreHint => 'Enter a term';
+
+  @override
+  String get exploreSearch => 'Search';
+
+  @override
+  String get exploreSub => 'More specific';
+
+  @override
+  String get exploreSuper => 'More general';
+
+  @override
+  String get exploreEq => 'Equivalent';
+
+  @override
+  String get exploreMap => 'Map';
+
+  @override
+  String get exploreList => 'List';
+
+  @override
+  String get exploreReset => 'Reset layout';
+
+  @override
+  String get exploreDrag =>
+      'Open a term or drag it to move it. Layout changes only affect this view.';
+
+  @override
+  String get exploreNone => 'No links of this kind. Try another relationship.';
+
+  @override
+  String get exploreChanged =>
+      'The catalog changed. Search again to see the latest terms.';
+
+  @override
+  String get explorePartial => 'Some terms have no available details.';
+
+  @override
+  String get exploreLimit => 'Narrow your search to see fewer results.';
+
+  @override
+  String get exploreWait => 'Too many requests. Wait a moment and try again.';
+
+  @override
+  String get explorePrevious => 'Previous';
+
+  @override
+  String get exploreMore => 'More';
+
+  @override
+  String get exploreMissing => 'Details unavailable';
+
+  @override
+  String get exploreEnd => 'You reached the browsing limit.';
+
+  @override
   String get semanticExplorer => 'Semantic Explorer';
 
   @override

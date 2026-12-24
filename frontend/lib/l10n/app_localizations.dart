@@ -374,6 +374,120 @@ abstract class AppLocalizations {
   /// **'Tools'**
   String get tools;
 
+  /// No description provided for @exploreIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a term and see how it connects to others.'**
+  String get exploreIntro;
+
+  /// No description provided for @exploreHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a term'**
+  String get exploreHint;
+
+  /// No description provided for @exploreSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get exploreSearch;
+
+  /// No description provided for @exploreSub.
+  ///
+  /// In en, this message translates to:
+  /// **'More specific'**
+  String get exploreSub;
+
+  /// No description provided for @exploreSuper.
+  ///
+  /// In en, this message translates to:
+  /// **'More general'**
+  String get exploreSuper;
+
+  /// No description provided for @exploreEq.
+  ///
+  /// In en, this message translates to:
+  /// **'Equivalent'**
+  String get exploreEq;
+
+  /// No description provided for @exploreMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get exploreMap;
+
+  /// No description provided for @exploreList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get exploreList;
+
+  /// No description provided for @exploreReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset layout'**
+  String get exploreReset;
+
+  /// No description provided for @exploreDrag.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a term or drag it to move it. Layout changes only affect this view.'**
+  String get exploreDrag;
+
+  /// No description provided for @exploreNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No links of this kind. Try another relationship.'**
+  String get exploreNone;
+
+  /// No description provided for @exploreChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The catalog changed. Search again to see the latest terms.'**
+  String get exploreChanged;
+
+  /// No description provided for @explorePartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Some terms have no available details.'**
+  String get explorePartial;
+
+  /// No description provided for @exploreLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Narrow your search to see fewer results.'**
+  String get exploreLimit;
+
+  /// No description provided for @exploreWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests. Wait a moment and try again.'**
+  String get exploreWait;
+
+  /// No description provided for @explorePrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get explorePrevious;
+
+  /// No description provided for @exploreMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get exploreMore;
+
+  /// No description provided for @exploreMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Details unavailable'**
+  String get exploreMissing;
+
+  /// No description provided for @exploreEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'You reached the browsing limit.'**
+  String get exploreEnd;
+
   /// No description provided for @semanticExplorer.
   ///
   /// In en, this message translates to:

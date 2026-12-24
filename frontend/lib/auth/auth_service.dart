@@ -627,6 +627,45 @@ class AuthenticationService extends ChangeNotifier {
     return _sendAdministrator(method, path, body);
   }
 
+  bool get canExploreConcepts =>
+      administrator &&
+      !administratorBootstrap &&
+      administratorNavigation.contains('discovery') &&
+      administratorPermissions.contains('concepts:read');
+
+  Future<http.Response> conceptRequest(
+    int generation,
+    String mode,
+    String value, {
+    int offset = 0,
+  }) async {
+    if (!canExploreConcepts || _server == null ||
+        generation != _sessionGeneration) {
+      throw const AuthenticationException(AuthFailure.forbidden);
+    }
+    const limits = {
+      'LABEL': 8,
+      'EXACT': 1,
+      'SUBCLASSES': 4,
+      'SUPERCLASSES': 4,
+      'EQUIVALENT_CLASSES': 4,
+    };
+    if (!limits.containsKey(mode) || value.trim().isEmpty ||
+        value.length > 1024 || offset < 0 || offset > 4096 ||
+        (mode == 'EXACT' && offset != 0)) {
+      throw ArgumentError('Invalid concept request');
+    }
+    final result = await _sendAdministrator(
+      'POST',
+      '/api/v1/discovery/concepts',
+      {'mode': mode, 'value': value, 'limit': limits[mode], 'offset': offset},
+    );
+    if (!canExploreConcepts || generation != _sessionGeneration) {
+      throw const AuthenticationException(AuthFailure.cancelled);
+    }
+    return result;
+  }
+
   bool get canManageOntologies =>
       administrator && !administratorBootstrap &&
       administratorNavigation.contains('administration');

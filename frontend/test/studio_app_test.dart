@@ -335,10 +335,10 @@ void main() {
     await tester.tap(find.byIcon(Icons.menu).first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Semantic Explorer'), findsOneWidget);
+    expect(find.text('Semantic Explorer'), findsNothing);
     expect(
       tester.getTopLeft(find.text('Semantic Editor')).dy,
-      lessThan(tester.getTopLeft(find.text('Semantic Explorer')).dy),
+      lessThan(tester.getTopLeft(find.text('Semantic Quality')).dy),
     );
     await tester.scrollUntilVisible(
       find.text('Playground'),

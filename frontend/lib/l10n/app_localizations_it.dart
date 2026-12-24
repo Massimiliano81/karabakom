@@ -156,6 +156,69 @@ class AppLocalizationsIt extends AppLocalizations {
   String get tools => 'Strumenti';
 
   @override
+  String get exploreIntro =>
+      'Cerca un termine e scopri come si collega agli altri.';
+
+  @override
+  String get exploreHint => 'Inserisci un termine';
+
+  @override
+  String get exploreSearch => 'Cerca';
+
+  @override
+  String get exploreSub => 'Più specifici';
+
+  @override
+  String get exploreSuper => 'Più generali';
+
+  @override
+  String get exploreEq => 'Equivalenti';
+
+  @override
+  String get exploreMap => 'Mappa';
+
+  @override
+  String get exploreList => 'Elenco';
+
+  @override
+  String get exploreReset => 'Riordina mappa';
+
+  @override
+  String get exploreDrag =>
+      'Apri un termine o trascinalo per spostarlo. La disposizione cambia solo qui.';
+
+  @override
+  String get exploreNone =>
+      'Nessun collegamento di questo tipo. Prova un’altra relazione.';
+
+  @override
+  String get exploreChanged =>
+      'Il catalogo è cambiato. Ripeti la ricerca per vedere i termini aggiornati.';
+
+  @override
+  String get explorePartial =>
+      'Per alcuni termini i dettagli non sono disponibili.';
+
+  @override
+  String get exploreLimit =>
+      'Restringi la ricerca per ottenere meno risultati.';
+
+  @override
+  String get exploreWait => 'Troppe richieste. Attendi un momento e riprova.';
+
+  @override
+  String get explorePrevious => 'Precedenti';
+
+  @override
+  String get exploreMore => 'Altri';
+
+  @override
+  String get exploreMissing => 'Dettagli non disponibili';
+
+  @override
+  String get exploreEnd => 'Hai raggiunto il limite di consultazione.';
+
+  @override
   String get semanticExplorer => 'Esplora semantica';
 
   @override
