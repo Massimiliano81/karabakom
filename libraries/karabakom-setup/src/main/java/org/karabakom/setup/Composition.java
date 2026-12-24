@@ -277,7 +277,8 @@ final class Composition {
             body.put("intent", intent);
             body.put("configurationDigest", identity(JSON.toJsonTree(intent)));
             body.put("compositionIdentity", identity);
-            return new Installation.Loaded(engine, identity, JSON.toJson(canonical(JSON.toJsonTree(body))) + "\n");
+            return new Installation.Loaded(engine, identity, JSON.toJson(canonical(JSON.toJsonTree(body))) + "\n",
+                    intent.validationOptions());
         } catch (IOException | RuntimeException | Error failure) {
             engine.close();
             throw failure;
@@ -292,7 +293,7 @@ final class Composition {
             // Edition-specific shapes target assertions supplied by the selected edition.
             var scope = "edition-specific".equals(profile.get("scope").getAsString())
                     ? QueryScope.semanticUnion() : QueryScope.ontologyUnion();
-            var result = engine.validate(scope, shapes, ValidationOptions.defaults());
+            var result = engine.validate(scope, shapes, intent.validationOptions());
             conformant(result, profile.get("identity").getAsString());
         }
     }
@@ -308,7 +309,7 @@ final class Composition {
             for (var file : m.getAsJsonArray("resources")) {
                 var edition = RESOURCES.load(file.getAsJsonObject().get("path").getAsString());
                 try {
-                    conformant(engine.validate(edition, shapes, ValidationOptions.defaults()), m.get("releaseIdentity").getAsString());
+                    conformant(engine.validate(edition, shapes, intent.validationOptions()), m.get("releaseIdentity").getAsString());
                     var citations = edition.listSubjectsWithProperty(org.apache.jena.vocabulary.RDF.type,
                             edition.getResource("https://karabakom.org/karabakom/ontology/core/SemanticReference")).toSet();
                     for (var item : m.getAsJsonArray("sources")) {

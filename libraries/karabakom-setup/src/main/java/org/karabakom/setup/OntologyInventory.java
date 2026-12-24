@@ -85,7 +85,7 @@ public final class OntologyInventory {
         var choices = new TreeMap<>(intent.ontologies());
         if (choices.putIfAbsent(distribution,new Intent.Selection(true,edition.entry(),Map.of())) != null)
             throw new IllegalStateException("EXPLICIT_SELECTION");
-        var proposed = new Intent(choices,intent.alignments(),intent.profiles(),intent.administrationState());
+        var proposed = intent.withOntologies(choices);
         try (var loaded = new Composition(proposed).open()) {
             var result = JsonParser.parseString(loaded.lockJson()).getAsJsonObject();
             if (!Composition.hasSelectedRoot(result,distribution,edition.entry()))

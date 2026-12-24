@@ -41,7 +41,7 @@ class OntologyLifecycleTest {
     @Test void switchRetainsTheOriginalEditionAndRestoresBaselineWithoutEditingSetup() throws Exception {
         Files.writeString(directory.resolve("karabakom.yaml"),"""
                 karabakom:
-                  setup: {version: 1}
+                  setup: {version: 1, max-data-triples: 250000}
                   persistence: {version: 1, type: tdb2, directory: db}
                 """);
         var installation = new Installation(directory);
@@ -59,6 +59,7 @@ class OntologyLifecycleTest {
             assertEquals(installation.verify(),store.current().metadata().composition());
         }
         try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            assertEquals(250000, store.validationOptions().maxDataTriples());
             prior = store.currentHead();
             old = store.current().metadata().composition();
             assertTrue(store.ontologyState().active().contains(first));

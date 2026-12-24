@@ -18,6 +18,42 @@ class InstallationTest {
     private Installation service() { return new Installation(directory); }
     private void write(String text) throws IOException { Files.writeString(directory.resolve("karabakom.yaml"), text); }
 
+    @Test void validationBudgetIsLocalAndPreservesDefaultLocks() throws Exception {
+        String config = BASE + "    profiles: [core]\n";
+        write(config);
+        var original = service().apply();
+        assertFalse(original.contains("maxDataTriples"));
+        var identity = service().verify();
+        write(config + "    max-data-triples: 200000\n");
+        assertEquals(original, service().plan());
+        assertEquals(identity, service().verify());
+        write(config + "    max-data-triples: 862\n");
+        assertTrue(assertThrows(IOException.class, service()::apply).getMessage().contains("INPUT_LIMIT"));
+        assertEquals(original, service().show());
+        write(config + "    max-data-triples: 863\n");
+        assertThrows(IOException.class, service()::startup);
+        assertNotEquals(original, service().apply());
+        try (var loaded = service().startup()) {
+            assertEquals(identity, loaded.identity());
+            assertEquals(863, loaded.validationOptions().maxDataTriples());
+        }
+        write(config + "    max-data-triples: 500000\n");
+        assertThrows(IOException.class, service()::verify);
+        service().apply();
+        try (var loaded = service().startup()) {
+            assertEquals(500000, loaded.validationOptions().maxDataTriples());
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "-1", "500001", "999999999999", "01", "1.5", "true", "'1000'", "null",
+            "{}", "1000\n    max-data-triples: 1200"})
+    void rejectsInvalidDataBudget(String value) throws Exception {
+        write(BASE + "    max-data-triples: " + value + "\n");
+        assertThrows(IllegalArgumentException.class, service()::plan);
+        assertFalse(Files.exists(directory.resolve("karabakom.lock.json")));
+    }
+
     @Test void restart() throws Exception {
         write(BASE + "    profiles: [core]\n");
         assertThrows(IOException.class, service()::startup);

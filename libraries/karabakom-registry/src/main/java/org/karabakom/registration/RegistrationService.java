@@ -13,6 +13,7 @@ import java.security.*;
 import java.util.*;
 import org.apache.jena.rdf.model.ModelFactory;
 import org.apache.jena.riot.RiotException;
+import org.karabakom.engine.validation.ValidationOptions;
 import org.karabakom.persistence.*;
 import org.karabakom.integration.*;
 import org.karabakom.registry.acquisition.AuthorizedAcquisition;
@@ -135,7 +136,7 @@ public final class RegistrationService implements AutoCloseable {
         this.inbox = inbox;
         this.journal = journal;
         this.owners = owners;
-        this.registryPolicy = publicationPolicyIdentity(security, owners);
+        this.registryPolicy = installationPolicyIdentity(security, owners, store.validationOptions());
         this.policy = policy;
         this.context = context;
         this.ownsStore = ownsStore;
@@ -201,17 +202,29 @@ public final class RegistrationService implements AutoCloseable {
     /** Bind administrative grants to the pinned validator implementation and its processing limits.
      * Each plan separately binds the installation lock, including the selected profile resources. */
     public static String publicationPolicyIdentity(ResourceServer verifier, Map<String,String> owners) {
-        String context = String.join("\n", verifier.registryPolicyIdentity(owners), org.apache.jena.Jena.VERSION,
-                org.karabakom.engine.validation.ValidationOptions.defaults().toString());
-        return sha256(context.getBytes(StandardCharsets.UTF_8));
+        return installationPolicyIdentity(verifier, owners, ValidationOptions.defaults());
+    }
+
+    /** Global policy for the verified installation. */
+    public static String installationPolicyIdentity(ResourceServer verifier, Map<String,String> owners,
+            ValidationOptions options) {
+        return validatorIdentity(verifier.registryPolicyIdentity(owners), options);
     }
 
     /** Qualification identity scoped to its submitting provider and shared application policy. */
     public static String publicationPolicyIdentity(ResourceServer verifier, Map<String,String> owners,
             String providerClient) {
-        String context = String.join("\n", verifier.registryPublicationPolicyIdentity(owners, providerClient),
-                org.apache.jena.Jena.VERSION,
-                org.karabakom.engine.validation.ValidationOptions.defaults().toString());
+        return publicationPolicyIdentity(verifier, owners, providerClient, ValidationOptions.defaults());
+    }
+
+    /** Provider-scoped policy for the verified installation. */
+    public static String publicationPolicyIdentity(ResourceServer verifier, Map<String,String> owners,
+            String providerClient, ValidationOptions options) {
+        return validatorIdentity(verifier.registryPublicationPolicyIdentity(owners, providerClient), options);
+    }
+
+    private static String validatorIdentity(String policy, ValidationOptions options) {
+        String context = String.join("\n", policy, org.apache.jena.Jena.VERSION, options.toString());
         return sha256(context.getBytes(StandardCharsets.UTF_8));
     }
 

@@ -209,7 +209,7 @@ The two [packaged setup checks](../tests/packaging/verify.py) use current editio
 - Industrial identity `a606e1fd2879849b887a2654907f3a914b9e3d4b75c73f74110d62db354d472d`. Manufacturing selects SSN as infrastructure and imports building vocabulary. Neither warrants separate sector attribution here.
 - The [TDB2 matching test](../libraries/karabakom-registry/src/test/java/org/karabakom/integration/IntegratedSectorsTest.java) preserves separate SOSA and FHIR Observation identities and editions. The bare label remains ambiguous. Medication Request and Contractual Power Limit retain their expected leading candidates. An unrelated query remains unmatched. These checks cover candidate selection only.
 
-**D34.11 capacity finding — OPEN.** Adding FHIR 5.0.0 to Industrial loads 218 documents, 30 graphs and 211,972 quads. The union contains 202,835 distinct triples, exceeding the [SHACL default](shacl-validation-engine.md) by 2,835. Banking alignment validation returns `INPUT_LIMIT/UNDETERMINED`. This is an unevaluated composition, with no conclusion about conformance. The first combined apply failed. A separate regression test then confirmed that the rejected change preserves the accepted lock byte for byte and that restoring the prior configuration verifies. The rejection safeguard passed. The larger combination remains unsupported at this limit. Any change to the validation budget needs its own resource and failure-boundary qualification.
+**D34.11 capacity finding — [addressed for this composition in D34.11.A](#configurable-shacl-budget).** Adding FHIR 5.0.0 to Industrial loads 218 documents, 30 graphs and 211,972 quads. The union contains 202,835 distinct triples, exceeding the [SHACL default](shacl-validation-engine.md) by 2,835. Banking alignment validation returns `INPUT_LIMIT/UNDETERMINED`. This is an unevaluated composition, with no conclusion about conformance. The first combined apply failed. A separate regression test then confirmed that the rejected change preserves the accepted lock byte for byte and that restoring the prior configuration verifies. The rejection safeguard passed. The larger combination remains unsupported at the default limit. The following D34.11.A record covers the opt-in budget.
 
 ### Lifecycle and regression
 
@@ -229,3 +229,33 @@ The two [packaged setup checks](../tests/packaging/verify.py) use current editio
 - KeycloakCompatibilityTest and three server network checks were skipped. Rerun with Keycloak prerequisites and a private interface. RegistryTest passed 53 cases and QualificationCrashTest passed 12. These process-level checks do not qualify physical storage failure.
 
 **Evidence boundaries.** Multi-sector coexistence and the capacity boundary were previously unqualified. The affected matching and packaged setup cases and uncertain regression paths were rerun. D34.6 usage limits, D34.7 visual deferral, D34.9 attribution and D34.10 licensing restrictions remain in force. No earlier pass substitutes for an integrated run. Independent review, Windows desktop, live Keycloak, licensed RF2, physical failure recovery, full OWL consistency and a provider rehearsal inside both large catalogs remain NOT_RUN here. Production AI stays outside first-release qualification. Recheck networking on a private IPv4 runner and disposition the capacity and visual findings before final acceptance.
+
+## Configurable SHACL budget
+
+D34.11.A · 24 December 2026 · [D34.11 baseline](https://github.com/Massimiliano81/karabakom/commit/ac93f2c79d5ecf571b75023d4faeff1ff7d830ba)
+
+**PASS for the capacity finding with explicit configuration.** Add `max-data-triples: 250000` under `karabakom.setup` while keeping the Industrial selections and FHIR release 5.0.0. Follow the [installation procedure](domain-setup.md#shacl-data-budget). The 500,000 upper bound is a configuration guardrail selected for this implementation. The largest union exercised here contained 202,835 distinct triples before enterprise writes.
+
+### Packaged checks
+
+The [current-edition checks](../tests/packaging/verify.py) ran separately with Temurin 27.0.1.1 and a 3 GiB maximum heap per setup JVM. Nine recipes passed both apply and reversed-classpath startup. Industrial plus FHIR still failed closed with the default 200,000 budget, preserving the previous lock. At 250,000 the [packaged consumer](../tests/packaging/SetupCheck.java) verified 218 documents, 30 named graphs, 211,972 quads, the distinct union count and all six expected sectors. Both orders produced identity `9c07164d973961f71c00048a2d2900ca1b80cff80b3a9a393449c18ef120d142`.
+
+| Fixture | Operation | Elapsed seconds | Observed process high-water RSS (KiB) |
+|---|---|---:|---:|
+| Industrial | Apply and open | 13.49 | 1,976,940 |
+| Industrial | Verify | 11.70 | 1,890,624 |
+| Industrial with FHIR | Apply and open | 13.39 | 1,987,056 |
+| Industrial with FHIR | Verify | 14.02 | 1,966,592 |
+
+Each observation covers one JVM including snapshot checks. Linux process memory was sampled from VmHWM at roughly 100 ms intervals. Other tests ran concurrently. These observations cannot establish a performance guarantee or the cost of the budget setting alone.
+
+### Regression and scope
+
+The focused Java 27 package build passed 154 tests with no errors, failures or skips. The selection covered ShaclValidationEngineTest, InstallationTest, StoreTest, IntegratedSectorsTest, OntologyLifecycleTest, RegistrationTest, AdministrativeHttpTest and the RegistryTest methods validationBudgetBindsGlobalAndProviderPolicies and retainedSdkNativeDeclarationProducesAuthorizedTechnicalContract.
+
+- At 863 Native triples a budget of 862 failed and 863 succeeded. Explicit 200000 matched the omitted default lock. A different budget required reapplying intent without changing the catalog identity. Invalid types, duplicate keys and out-of-range values failed.
+- An enterprise write over the accepted budget left the head unchanged. Reopening with the default allowed the same packet. The expanded Industrial fixture committed an enterprise graph and recovered it on reopen. A customer ontology activation preserved the limit across restart.
+- Changing the budget changed global and provider policy fingerprints. The offline notice check covered 26 project JARs, 245 ontology sources and 59 pinned runtime dependencies.
+- The [four-origin driver](../tests/packaging/verify-four-origin-canonical.py) passed with AR72_BATCH unset. In the disposable fixture, immediately after preparation, add `max-data-triples: 250000` to the setup mapping and invoke Setup apply before registering providers. Native, OpenAPI, MCP and A2A passed independent confirmation, publication, restricted reads, exact replay and unchanged resubmission. Ambiguous evidence reached Triage. This driver used its own catalog.
+
+The scope is the focused capacity correction. Full reactor regression, independent review, private-interface and live Keycloak checks, Flutter visuals and production-scale load testing remain outside this result. The D34.11 release disposition is unchanged.

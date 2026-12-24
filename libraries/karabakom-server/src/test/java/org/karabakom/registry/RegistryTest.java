@@ -190,6 +190,23 @@ public class RegistryTest {
         assertFalse(denied.body().contains(result.get("providerId").getAsString()));
     }
 
+    @Test void validationBudgetBindsGlobalAndProviderPolicies() throws Exception {
+        Files.writeString(directory.resolve("keys.json"), new JWKSet(testKey.toPublicJWK()).toString());
+        var yaml = directory.resolve("karabakom.yaml");
+        Files.writeString(yaml, YAML.replace("setup: {version: 1}", "setup: {version: 1, max-data-triples: 250000}"));
+        var installation = new Installation(directory);
+        installation.apply();
+        var verifier = configuredVerifier(yaml);
+        var owners = installation.registrationAssignments();
+        try (var loaded = installation.startup()) {
+            var options = loaded.validationOptions();
+            assertNotEquals(RegistrationService.publicationPolicyIdentity(verifier, owners),
+                    RegistrationService.installationPolicyIdentity(verifier, owners, options));
+            assertNotEquals(RegistrationService.publicationPolicyIdentity(verifier, owners, "native"),
+                    RegistrationService.publicationPolicyIdentity(verifier, owners, "native", options));
+        }
+    }
+
     @Test void receiptReusesNinetyNineIndependentEnglishAssessmentsAcrossRestart() throws Exception {
         var source = new ContractSource(UUID.randomUUID(), "local-offerings",
                 new IntegrationAdapter.Format("openapi", "application/json", "3.1.1"),

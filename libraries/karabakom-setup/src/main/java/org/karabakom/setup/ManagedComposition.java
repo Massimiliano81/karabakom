@@ -41,7 +41,7 @@ public final class ManagedComposition {
                     throw new IllegalStateException("EDITION_CONFLICT");
             }
         }
-        var proposed = new Intent(choices,intent.alignments(),intent.profiles(),intent.administrationState());
+        var proposed = intent.withOntologies(choices);
         var composition = new Composition(proposed);
         var loaded = composition.open();
         try {
@@ -87,7 +87,7 @@ public final class ManagedComposition {
                 var runtime = com.google.gson.JsonParser.parseString(loaded.lockJson()).getAsJsonObject();
                 runtime.addProperty("compositionIdentity",identity);
                 for (String root : customers.keySet()) runtime.getAsJsonArray("entryPoints").add(root);
-                return new Installation.Loaded(engine,identity,Inventory.JSON.toJson(runtime));
+                return new Installation.Loaded(engine,identity,Inventory.JSON.toJson(runtime),loaded.validationOptions());
             } catch (RuntimeException | Error failure) { engine.close(); throw failure; }
         } finally { models.values().forEach(Model::close); }
     }

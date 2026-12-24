@@ -5,6 +5,7 @@ import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.file.*;
 import java.util.Map;
+import org.karabakom.engine.validation.ValidationOptions;
 import org.karabakom.engine.SemanticEngine;
 
 /** File-based installation service. Each operation reads fresh intent from its
@@ -191,7 +192,13 @@ public final class Installation {
 
     /** Owns the engine produced by verification and its deterministic composition
      * identity. Closing this handle releases the underlying Knowledge Graph. */
-    public record Loaded(SemanticEngine engine, String identity, String lockJson) implements AutoCloseable {
+    public record Loaded(SemanticEngine engine, String identity, String lockJson,
+                         ValidationOptions validationOptions) implements AutoCloseable {
+        /** Retain the default validation limits for directly constructed snapshots. */
+        public Loaded(SemanticEngine engine, String identity, String lockJson) {
+            this(engine, identity, lockJson, ValidationOptions.defaults());
+        }
+
         /** Report selected sector recipes using the verified lock. Installed context
          * alone conveys no sector association for any provider or published resource. */
         public java.util.List<Sector> installedSectors() {

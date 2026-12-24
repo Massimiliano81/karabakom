@@ -1,5 +1,6 @@
 karabakom:
   setup:
     version: 1
+    # max-data-triples: 250000  # Optional SHACL budget. Default 200000.
     ontologies:
       native: {}

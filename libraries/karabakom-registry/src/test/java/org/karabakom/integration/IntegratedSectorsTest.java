@@ -19,9 +19,32 @@ import org.karabakom.setup.Installation;
 import org.karabakom.setup.Installation.Sector;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Cross-sector homonyms must not silently resolve to one publisher. */
+/** Integration across large sector catalogs, including identity and validation limits. */
 class IntegratedSectorsTest {
     @TempDir Path directory;
+
+    @Test void expandedIndustrialCatalogValidatesEnterpriseChanges() throws Exception {
+        var recipe = Files.readString(Path.of("../../tests/packaging/industrial.yaml"))
+                .replace("    version: 1", "    version: 1\n    max-data-triples: 250000")
+                .replace("    alignments:", "      fhir: {release: \"5.0.0\"}\n    alignments:");
+        Files.writeString(directory.resolve("karabakom.yaml"), recipe +
+                "  persistence: {version: 1, type: tdb2, directory: db}\n");
+        var installation = new Installation(directory);
+        installation.apply();
+        var graph = "urn:karabakom:enterprise:assertions:test";
+        var packet = org.apache.jena.rdf.model.ModelFactory.createDefaultModel();
+        try (var store = Tdb2KnowledgeStore.create(installation)) {
+            packet.createResource("urn:test:asset").addProperty(org.apache.jena.vocabulary.RDFS.label, "Asset");
+            var snapshot = store.commit(store.currentHead(), Map.of(graph,packet), Set.of(graph), Set.of()).snapshot();
+            assertEquals(snapshot.id(), store.currentHead());
+            assertTrue(snapshot.active().contains(graph));
+        } finally { packet.close(); }
+        try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
+            assertEquals(250000, reopened.validationOptions().maxDataTriples());
+            assertTrue(reopened.current().active().contains(graph));
+            assertTrue(reopened.installedSectors().containsAll(List.of(Sector.MANUFACTURING, Sector.HEALTHCARE)));
+        }
+    }
 
     @Test void observationRemainsAmbiguousAcrossHealthcareAndIoT() throws Exception {
         var recipe = Files.readString(Path.of("../../tests/packaging/connected.yaml"));

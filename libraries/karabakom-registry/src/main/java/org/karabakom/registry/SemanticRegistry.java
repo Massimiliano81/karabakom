@@ -120,7 +120,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         this.journal = Objects.requireNonNull(journal);
         this.inbox = Objects.requireNonNull(inbox);
         this.owners = Map.copyOf(owners);
-        this.policy = RegistrationService.publicationPolicyIdentity(security, owners);
+        this.policy = RegistrationService.installationPolicyIdentity(security, owners, store.validationOptions());
         this.attestations=new AuthorityAttestations(store,journal,inbox,security,this.owners,policy,grammar);
         this.reviews = new MappingReviews(security,store,journal,inbox,descriptions,this.owners,policy,grammar);
         this.technicalAssessment = imports == null ? new EnglishCatalogAssessment()
@@ -133,7 +133,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     public EnterpriseSemanticCatalog catalog() { return catalog; }
 
     private String qualificationPolicy(RegistrationInbox.Envelope admitted) {
-        return RegistrationService.publicationPolicyIdentity(security, owners, admitted.client());
+        return RegistrationService.publicationPolicyIdentity(security, owners, admitted.client(), store.validationOptions());
     }
 
     private boolean currentPolicy(RegistrationInbox.Envelope admitted, String retained) {

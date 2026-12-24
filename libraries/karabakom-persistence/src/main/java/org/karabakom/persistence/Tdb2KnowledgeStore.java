@@ -2007,7 +2007,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                     .filter(g -> g.role() == GraphRole.ONTOLOGY || active.contains(g.graphIri())
                             || !vocabularyHistory && g.role() == GraphRole.ASSERTIONS)
                     .map(GraphDescriptor::graphIri).toList());
-            var report = engine.validate(scope, configuration.shapes(), ValidationOptions.defaults());
+            var report = engine.validate(scope, configuration.shapes(), validationOptions());
             if (report.status() != ValidationResult.Status.COMPLETE || report.outcome() != ValidationResult.Outcome.CONFORMANT)
                 throw new IllegalArgumentException("Enterprise validation failed: " + report.status() + "/"
                         + report.outcome() + " " + report.limitation() + " " + report.findings().stream().limit(10).toList());
@@ -7000,6 +7000,10 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         return count;
     }
 
+    @Override public ValidationOptions validationOptions() {
+        return configuration.ontology().validationOptions();
+    }
+
     private ValidationResult validateCandidate(Model assertions, Set<String> names) {
         var proposed = ModelFactory.createDefaultModel();
         try {
@@ -7014,7 +7018,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                     Optional.empty(), GraphRole.ASSERTIONS, Optional.empty());
             ValidationResult report;
             try (var engine = configuration.ontology().engine().withAssertions(Map.of(descriptor, proposed))) {
-                report = engine.validate(QueryScope.semanticUnion(), configuration.shapes(), ValidationOptions.defaults());
+                report = engine.validate(QueryScope.semanticUnion(), configuration.shapes(), validationOptions());
                 if (report.status() != ValidationResult.Status.COMPLETE || report.outcome() != ValidationResult.Outcome.CONFORMANT)
                     throw new IllegalArgumentException("SEMANTIC_ADMISSION_FAILED");
             }

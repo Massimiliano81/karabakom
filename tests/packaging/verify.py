@@ -330,12 +330,22 @@ class NativeScenario {
             original = lock_path.read_bytes()
             config = folder / "karabakom.yaml"
             desired = config.read_text()
-            config.write_text(desired.replace("    alignments:", '      fhir: {release: "5.0.0"}\n    alignments:'))
+            expanded = desired.replace("    alignments:", '      fhir: {release: "5.0.0"}\n    alignments:')
+            config.write_text(expanded)
             cli([*base[1:], *packs, artifact(native.with_name(native.name + "-fhir"))],
                 "apply", folder, "INPUT_LIMIT/UNDETERMINED")
             assert lock_path.read_bytes() == original
             config.write_text(desired)
             cli([*base[1:], *packs], "verify", folder)
+            # The same selection can be accepted with an explicit installation budget.
+            expanded_folder = directory / "setup-industrial-fhir"
+            expanded_folder.mkdir()
+            (expanded_folder / "karabakom.yaml").write_text(expanded.replace(
+                "    version: 1", "    version: 1\n    max-data-triples: 250000"))
+            expanded_jars = [*jars, artifact(native.with_name(native.name + "-fhir"))]
+            for order, action in [(expanded_jars, "apply"), (expanded_jars[::-1], "verify")]:
+                run([directory, *order, yaml, *runtime], HERE / "SetupCheck.java", expanded_folder, action,
+                    "218", "30", "211972", ENGINE / "src/test/resources", "industrial-fhir")
         if mode == "energy":
             cli([*base[1:], *packs[:-1]], "verify", folder, "Missing local distribution saref")
 

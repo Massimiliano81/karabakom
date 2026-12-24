@@ -42,6 +42,27 @@ class StoreTest {
         System.out.println("STORE_LOCK_COPIES=" + fixtureCopies.get() + " STORE_LOCK_APPLIES=1");
     }
 
+    @Test void commitHonorsTheAcceptedValidationBudgetAfterReopen() throws Exception {
+        var installation = install();
+        var config = directory.resolve("karabakom.yaml");
+        Files.writeString(config, CONFIG.replace("version: 1", "version: 1, max-data-triples: 863") + STORAGE);
+        installation.apply();
+        try (var store = Tdb2KnowledgeStore.create(installation)) {
+            var head = store.currentHead();
+            assertEquals(863, store.validationOptions().maxDataTriples());
+            var error = assertThrows(IllegalArgumentException.class, () ->
+                    store.commit(head, Map.of(GRAPH, packet()), Set.of(GRAPH), Set.of()));
+            assertTrue(error.getMessage().contains("INPUT_LIMIT"), error::getMessage);
+            assertEquals(head, store.currentHead());
+        }
+        Files.writeString(config, CONFIG + STORAGE);
+        installation.apply();
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            assertEquals(200000, store.validationOptions().maxDataTriples());
+            store.commit(store.currentHead(), Map.of(GRAPH, packet()), Set.of(GRAPH), Set.of());
+        }
+    }
+
     private Model packet() {
         var m = ModelFactory.createDefaultModel();
         m.createResource("urn:test:asset").addProperty(RDFS.label, m.createResource().addProperty(RDFS.label, "label"));

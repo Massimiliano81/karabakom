@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
+import org.karabakom.engine.validation.ValidationOptions;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.nodes.*;
@@ -13,7 +14,29 @@ import org.yaml.snakeyaml.nodes.*;
  * mappings and schema-appropriate scalars are accepted. No constructor is invoked
  * for a tag. Normalized selections retain the administrator's exact coordinate
  * constraints independently of which artifacts happen to be installed. */
-record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignments, List<String> profiles, String administrationState) {
+record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignments, List<String> profiles, String administrationState,
+              Integer maxDataTriples) {
+    // Omit the default from serialized intent to preserve existing lock digests.
+    private static Integer dataLimit(Node node) {
+        if (node == null) return null;
+        var raw = scalar(node, Tag.INT, "setup.max-data-triples");
+        if (!raw.matches("[1-9][0-9]{0,5}") || Integer.parseInt(raw) > 500_000)
+            throw new IllegalArgumentException("setup.max-data-triples must be between 1 and 500000");
+        int value = Integer.parseInt(raw);
+        return value == ValidationOptions.defaults().maxDataTriples() ? null : value;
+    }
+
+    ValidationOptions validationOptions() {
+        var defaults = ValidationOptions.defaults();
+        return maxDataTriples == null ? defaults : new ValidationOptions(maxDataTriples,
+                defaults.maxShapeTriples(), defaults.maxFindings(), defaults.preparationBudget(),
+                defaults.validationBudget(), defaults.maxReportTriples());
+    }
+
+    Intent withOntologies(Map<String,Selection> choices) {
+        return new Intent(choices, alignments, profiles, administrationState, maxDataTriples);
+    }
+
     record Selection(boolean enabled, String entry, Map<String, String> pins) {}
     static final Selection DEFAULT = new Selection(true, "default", Map.of());
 
@@ -46,7 +69,7 @@ record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignmen
                 directory = Optional.of(path.toAbsolutePath().resolveSibling(
                         scalar(storage.get("directory"), Tag.STR, "persistence.directory")).normalize());
             }
-            var setup = mapping(product.get("setup"), "setup", "version", "ontologies", "alignments", "profiles", "resolution");
+            var setup = mapping(product.get("setup"), "setup", "version", "ontologies", "alignments", "profiles", "resolution", "max-data-triples");
             if (!scalar(setup.get("version"), Tag.INT, "setup.version").equals("1"))
                 throw new IllegalArgumentException("Unsupported setup.version");
             if (setup.containsKey("resolution")) {
@@ -100,7 +123,8 @@ record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignmen
             var admin = Optional.ofNullable(product.get("administration")).map(AdminPolicy::parse);
             String adminState = admin.map(value -> value.bootstrap() + "|" + value.verifierFile() + "|" + value.webOrigin().orElse("")
                     + (value.oidcTestHosts().isEmpty() ? "" : "|" + new TreeSet<>(value.oidcTestHosts()))).orElse(null);
-            return new Configuration(new Intent(ontologies, selections(setup.get("alignments")), List.copyOf(profiles), adminState), directory,
+            return new Configuration(new Intent(ontologies, selections(setup.get("alignments")), List.copyOf(profiles),
+                    adminState, dataLimit(setup.get("max-data-triples"))), directory,
                     Optional.ofNullable(product.get("security")).map(node -> ProviderPolicy.parse(node, path)), Map.copyOf(assignments), Map.copyOf(importSources), Map.copyOf(importConfigurations), maxPending,
                     Optional.ofNullable(product.get("runtime")).map(RuntimePolicy::parse), Optional.ofNullable(product.get("discovery")).map(DiscoveryPolicy::parse),
                     McpPolicy.parse(product.get("mcp")), admin);

@@ -36,12 +36,16 @@ class SetupCheck {
                     org.karabakom.example.LoanExample.demonstrate(loaded.engine(),session);
                 }
             }
-            if (Set.of("connected", "industrial").contains(args[6])) {
+            if (Set.of("connected", "industrial", "industrial-fhir").contains(args[6])) {
                 var expected = new HashSet<>(Set.of(Installation.Sector.BANKING, Installation.Sector.INSURANCE,
                         Installation.Sector.RETAIL, Installation.Sector.ENERGY));
-                if (args[6].equals("industrial")) expected.add(Installation.Sector.MANUFACTURING);
-                else expected.addAll(Set.of(Installation.Sector.IOT, Installation.Sector.SMART_BUILDINGS,
-                        Installation.Sector.HEALTHCARE));
+                if (args[6].equals("connected"))
+                    expected.addAll(Set.of(Installation.Sector.IOT, Installation.Sector.SMART_BUILDINGS));
+                else expected.add(Installation.Sector.MANUFACTURING);
+                if (!args[6].equals("industrial")) expected.add(Installation.Sector.HEALTHCARE);
+                if (args[6].equals("industrial-fhir") && (graph.unionTripleCount() != 202835
+                        || loaded.validationOptions().maxDataTriples() != 250000))
+                    throw new AssertionError("Unexpected expanded composition or SHACL budget");
                 var roots = loaded.sectorOntologyRoots();
                 if (!expected.equals(roots.keySet()) || !expected.equals(Set.copyOf(loaded.installedSectors()))
                         || roots.values().stream().anyMatch(Map::isEmpty))

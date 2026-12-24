@@ -39,6 +39,23 @@ java -cp "lib/*" org.karabakom.setup.Setup verify --config-dir installation
 
 Edit the YAML and explicitly apply again to accept a change. Apply writes into a temporary file beside the lock, reads the serialized candidate back and requests atomic replacement from the filesystem. An unsupported atomic move fails. A failed validation leaves the old lock in place. Correct the intent or restore the pinned resources before restarting. The protocol assumes stable local JARs during an operation and a single administering writer. It makes no power-loss durability guarantee.
 
+## SHACL data budget
+
+The optional `karabakom.setup.max-data-triples` sets the number of distinct data triples allowed per SHACL validation. For the [Industrial plus FHIR check](multi-domain-packs.md#configurable-shacl-budget), add one field under the existing setup section. Retain the selected ontologies, alignments and profiles.
+
+```yaml
+karabakom:
+  setup:
+    version: 1
+    max-data-triples: 250000
+```
+
+Use a plain decimal integer from 1 through 500000 without quotes, separators or leading zeros. The default is 200000. The upper bound is an administrative guardrail. It does not guarantee that a given catalog fits in memory or meets the validation deadline. Size the budget for the largest validation scope including enterprise assertions. Counts of quads across graphs can exceed the number of distinct triples.
+
+Run `plan`, review the proposed lock, then `apply` and `verify` before restarting. A rejected apply leaves the accepted lock intact. Restore the accepted YAML before restarting if the proposed change fails. Omission and explicit 200000 produce identical lock bytes. A different value changes the configuration digest and both global and provider validation policies. Existing plans and qualifications may require fresh validation. The composition identity stays stable when only this budget changes.
+
+This installation setting follows profile and alignment validation, managed ontology rebuilds, candidate admission and enterprise SHACL commits. Shape, report, deadline, individual request, graph assembly and traversal limits remain unchanged. The application cannot use a registration request to raise the installation budget.
+
 ## YAML format 1
 
 ```yaml
@@ -91,7 +108,7 @@ Shared dependencies and terms with ambiguous provenance supply no sector.
 | Field | Contents |
 | --- | --- |
 | `lockVersion`, `configurationVersion` | Integer format versions. |
-| `intent`, `configurationDigest` | Normalized selections, pins and profile choices, and SHA-256 of that canonical object. |
+| `intent`, `configurationDigest` | Normalized selections, pins, profile choices and any nondefault `maxDataTriples`, and SHA-256 of that canonical object. |
 | `distributions`, `required`, `entryPoints` | Selected descriptors, automatically required distribution IDs, and native root followed by sorted additional roots. |
 | `documents` | Requested IRI to stable and version identities, imports, relative path, declaring catalog, artifact and named graph. |
 | `graphs` | Named graph IRI to family, source version, role and supplementary resource path when present. |

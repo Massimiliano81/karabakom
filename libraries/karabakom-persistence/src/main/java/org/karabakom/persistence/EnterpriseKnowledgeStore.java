@@ -7,6 +7,7 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import org.apache.jena.rdf.model.Model;
+import org.karabakom.engine.validation.ValidationOptions;
 import org.karabakom.engine.SemanticEngine;
 import org.karabakom.engine.validation.ValidationResult;
 
@@ -20,6 +21,9 @@ import org.karabakom.engine.validation.ValidationResult;
  * Callers own each independently closeable read view. All methods except close
  * require an open handle. Concurrent callers must supply the snapshot they inspected. */
 public interface EnterpriseKnowledgeStore extends AutoCloseable {
+    /** SHACL budgets for this installation, shared with the publication policy. */
+    default ValidationOptions validationOptions() { return ValidationOptions.defaults(); }
+
     /** Registration metadata for the verified runtime. Static installations use the accepted file. */
     default String registrationLock(String accepted) { return accepted; }
 

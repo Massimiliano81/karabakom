@@ -1,5 +1,9 @@
 # Accepted first-public-release roadmap
 
+## D34.11.A — Configurable SHACL budget
+
+**24 December 2026.** The maintainer authorized alternative B. [Implementation and focused qualification](docs/multi-domain-packs.md#configurable-shacl-budget) submitted for review. Industrial with FHIR passed at 250,000 distinct data triples configured per validation. The default stays at 200,000. The earlier D34.11 regression and review gaps remain open. No D34.12 acceptance or release.
+
 ## D34.11 — Integrated qualification
 
 **24 December 2026.** [Integrated evidence and capacity finding](docs/multi-domain-packs.md#integrated-qualification) — NOT PASS. Two current-edition compositions passed. Industrial with FHIR exceeds the SHACL input budget. The prior installation survived the rejected change. Java networking prerequisites and Flutter image comparisons remain open. No release or D34.12 acceptance.
@@ -652,6 +656,7 @@ dependencies and historical publication traceability.
 | D34.9 | [Energy, IoT and Smart Buildings](docs/multi-domain-packs.md#energy-iot-and-smart-buildings) approved with documented limitations. |
 | D34.10 | [Healthcare](docs/multi-domain-packs.md#healthcare) submitted for review. FHIR R5 projection tested. SNOMED CT limited to synthetic offline checks. |
 | D34.11 | [Integrated qualification](docs/multi-domain-packs.md#integrated-qualification) — NOT PASS. |
+| D34.11.A | [Configurable SHACL budget](docs/multi-domain-packs.md#configurable-shacl-budget) submitted for review. |
 | D34.12 | Final maintainer acceptance |
 
 Backend gaps and unresolved design choices require reconciliation before implementation. No executable graph proof
