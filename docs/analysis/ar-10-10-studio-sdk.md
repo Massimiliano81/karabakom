@@ -39,3 +39,13 @@ The language selector starts in English and applies Italian to this session on r
 Use one disposable installation with the same authorized identities and data in Web and Windows. Start with AI and automatic approvals off. Inspect a 97/3 receipt and a separate one-change revision with 99 reuses. Check the original publication during a pending replacement. Verify approval mode in history, role visibility after a permission change, independent correction, resubmission, conflict and the same preview invalidation in both languages. In a separate automatic-policy run, verify the prior queue stays unchanged. Confirm bounded reads under the original scale and resource budgets. The Java fixture covers a one-change revision with 99 reuses and checks compact evidence. This does not remeasure all D46 budgets.
 
 The Windows process launcher was unavailable in the shared workspace. The runner builds and controlled widget sessions do not establish this live scenario or visual equivalence to every view of the standalone prototype. Keep AR.10.10 open for that inspection. No full reactor, packaged deployment, recovery campaign or live AI trial is claimed.
+
+## AR.10.10.UX.A — 24 December 2026
+
+The correction editor now searches enterprise terms by label and description under the active reviewer and offering pin. Confirm the capability or field, select a compatible meaning, enter the decision reason and save. Technical details remain expandable. Search has no write effect. The existing command revalidates the submitted edition and correction version before saving and reassessing. A different reviewer must confirm. Existing manual corrections use the local part of the concept IRI as a display fallback.
+
+[Flutter candidate](https://github.com/Massimiliano81/karabakom/actions/runs/51512605615/job/159197357717) passed analysis, the correction widget test and the Web release build. The [broader Linux run](https://github.com/Massimiliano81/karabakom/actions/runs/51512325997/job/159196444675) recorded 123 passes and four visual failures. [Baseline comparison](https://github.com/Massimiliano81/karabakom/actions/runs/51512605615/job/159197357976) reproduced the same pixel differences on 9a6018eb for Registry, login, users and pending access. Reference images remain unchanged.
+
+[Java 27 focused build](https://github.com/Massimiliano81/karabakom/actions/runs/51512887318) compiled through the server and passed six catalog and fingerprint tests. These do not exercise the new SEARCH route end to end.
+
+Authenticated Manufacturing inspection is pending. Exercise a denied namespace, a changed edition, an incompatible target and independent confirmation on Web and Windows Desktop. No live approval or publication is claimed.
