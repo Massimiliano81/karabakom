@@ -1325,9 +1325,13 @@ public class RegistryTest {
                         next = (UUID)page.get("inspection");
                         assertNotNull(next);
                         if (!Boolean.TRUE.equals(page.get("more"))) break;
-                        UUID incomplete = next;
-                        assertThrows(IllegalStateException.class,() -> registry.confirmAssisted(reviewer,id,q.id(),
-                                digest,null,null,incomplete,UUID.randomUUID()));
+                        // A continuation must still use the correct offset.
+                        var skipped = new HashMap<>(pageRequest);
+                        skipped.put("offset",Integer.toString(rows.size()+1));
+                        skipped.put("inspection",next.toString());
+                        if (rows.size()+1 < ((List<?>)details.get("items")).size())
+                            assertThrows(IllegalStateException.class,() -> registry.approvals(reviewer,skipped,
+                                    UUID.randomUUID(),new ProviderReadBudget()));
                         pageRequest.put("inspection",next.toString());
                     } while (rows.size() < 64);
                     assertEquals(details.get("items"),rows);
@@ -1359,7 +1363,9 @@ public class RegistryTest {
                             digest,null,null,inspection,UUID.randomUUID()));
                     assertTrue(reopened.confirmation(id).isEmpty());
                     catalogVisible.set(true);
-                    var refreshed = (Map<?,?>)registry.approvals(reviewer,reviewPin,UUID.randomUUID(),new ProviderReadBudget());
+                    var firstPage = new HashMap<>(reviewPin);
+                    firstPage.put("pageSize","1");
+                    var refreshed = (Map<?,?>)registry.approvals(reviewer,firstPage,UUID.randomUUID(),new ProviderReadBudget());
                     UUID currentInspection = (UUID)refreshed.get("inspection");
                     if (change != null) {
                         var steward = security.authenticate(issue(key,"steward","registry:read registry:declaration"),
@@ -4783,6 +4789,8 @@ public class RegistryTest {
 
     private void providersRejectRevocationDuringRead(Tdb2KnowledgeStore store,Installation installation,RSAKey key)
             throws Exception {
+        // Direct store opens skip server startup. Verify the provider index before unrestricted reads.
+        assertTrue(store.backfillJournalEffects(256));
         var paused = new java.util.concurrent.CountDownLatch(1);
         var release = new java.util.concurrent.CountDownLatch(1);
         UUID controlled = UUID.randomUUID();
@@ -4812,7 +4820,9 @@ public class RegistryTest {
                 user.registeredAt(),user.lastLoginAt(),Instant.now(),"fixture",1,managed);
         store.updateHuman(allowed,0);
         var providers = new ProviderRegistry(store,SemanticRegistry.fromStorage(security,store,owners),security,owners,null);
-        assertEquals(Set.of("four"),providers.read(caller,null,Optional.empty(),false,false,
+        // The pre-upgrade selection covers only four. Role access now covers the entire Registry.
+        assertFalse(scope.isEmpty());
+        assertEquals(Set.of("one","two","three","four"),providers.read(caller,null,Optional.empty(),false,false,
                 UUID.randomUUID(),new org.karabakom.persistence.ProviderReadBudget()).providers().keySet());
         try (var executor = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
             var result = executor.submit(() -> providers.read(caller,"four",Optional.empty(),false,false,

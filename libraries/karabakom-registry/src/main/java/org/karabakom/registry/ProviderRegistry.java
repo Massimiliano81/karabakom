@@ -2342,7 +2342,7 @@ public final class ProviderRegistry {
             budget.examine();
             authority = security.registryReadAuthority(caller,correlation);
             var jurisdiction = authority.resources();
-            unrestrictedAdministrator = jurisdiction.isEmpty();
+            unrestrictedAdministrator = authority.administrator();
             searchProjection = search;
             historySummary = includeHistory && summaryOnly;
             summaryFacts = sectionSelection != null && sectionSelection.kind().equals("CONTRACT")

@@ -65,15 +65,17 @@ class HumanAuthorizationIntegrationTest {
             store.updateHuman(active, 0);
             security.govern(caller, ResourceServer.Operation.READ, Set.of("urn:test:asset"), UUID.randomUUID());
             assertEquals(Set.of("urn:test:asset"), security.discoveryResources(caller, UUID.randomUUID()));
+            security.govern(caller, ResourceServer.Operation.READ, Set.of("urn:test:other"), UUID.randomUUID());
+            assertTrue(security.effectiveHumanPermissions(caller).contains("registry:read"));
             assertThrows(SecurityException.class, () -> security.govern(caller,
-                    ResourceServer.Operation.READ, Set.of("urn:test:other"), UUID.randomUUID()));
+                    ResourceServer.Operation.VALIDATE, Set.of("urn:test:other"), UUID.randomUUID()));
             var scope = new ProviderPolicy.Jurisdiction("urn:test:mapping", "urn:test:revision", "owner",
                     "urn:test:source", "urn:test:target", "absent", "absent", "urn:test:context", "urn:test:policy");
             var steward = new HumanUser(active.id(), active.issuer(), active.subject(), null, null, false,
                     Set.of("SEMANTIC_STEWARD", "SEMANTIC_REVIEWER", "SEMANTIC_CONSUMER"), Set.of(),
                     active.registryResources(), active.discoveryResources(), active.reviewRevisions(), false,
                     null, null, Set.of(), active.registeredAt(), active.lastLoginAt(), Instant.now(), "admin", 2,
-                    new HumanUser.ManagedJurisdiction(Set.of("urn:test:asset"), Set.of("urn:test:asset"),
+                    new HumanUser.ManagedJurisdiction(Set.of(), Set.of("urn:test:asset"),
                             Map.of(scope.revision(), scope), false, null, null, Set.of()));
             store.updateHuman(steward, 1);
             assertEquals(scope,security.administratorReviewScope(administrator,"mapping:review:approve",
@@ -109,7 +111,7 @@ class HumanAuthorizationIntegrationTest {
         return new HumanUser(old.id(), old.issuer(), old.subject(), null, null, disabled, roles, Set.of(),
                 Set.of(), Set.of(), Map.of(), false,
                 null, null, Set.of(), old.registeredAt(), old.lastLoginAt(), Instant.now(), "admin", version,
-                new HumanUser.ManagedJurisdiction(Set.of("urn:test:asset"), Set.of("urn:test:asset"),
+                new HumanUser.ManagedJurisdiction(Set.of(), Set.of("urn:test:asset"),
                         Map.of(), false, null, null, Set.of()));
     }
 

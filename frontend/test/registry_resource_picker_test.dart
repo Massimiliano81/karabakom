@@ -35,37 +35,12 @@ class _Admin extends ChangeNotifier implements AuthenticationService {
     } else {
       reads++;
       if (partial && reads > 1) {
-        return http.Response(jsonEncode({...user, 'registryResources':['urn:a']}), 200);
+        return http.Response(jsonEncode({...user, 'discoveryResources':['urn:a']}), 200);
       }
     }
     return http.Response(jsonEncode(user), 200);
   }
 
-  void expire() {
-    administrator = false;
-    notifyListeners();
-  }
-
-  @override
-  Future<http.Response> registryRequest(String path, Map<String, dynamic> body,
-      {String? ifMatch}) async {
-    final providers = path.endsWith('search-light');
-    expect(ifMatch, providers ? isNull : '"head"');
-    if (path.endsWith('describe')) {
-      expect(body['resourcePreview'], 'registration');
-      expect(body['offeringRevisionIri'], 'rev');
-    }
-    return http.Response(jsonEncode(providers ? {
-      'composition': {'installedSectors': ['MANUFACTURING','BANKING']},
-      'items': [{'providerId':'test-api','displayName':'Test API'}],
-    } : path.endsWith('search') ? {
-      'providerId':'test-api',
-      'items':[{'name':'Get order','description':'Read','offeringRevisionIri':'rev'}],
-    } : {
-      'offeringRevisionIri':'rev',
-      'registryResources':['urn:a','urn:b'],
-    }), 200, headers: {'etag':'"head"'});
-  }
 }
 
 void main() {
@@ -95,7 +70,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Sample Person'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Resource access'));
+      await tester.tap(find.text('Discovery and mapping review'));
       await tester.pumpAndSettle();
       final lines = List.generate(66, (i) => 'urn:demo:asset$i');
       await tester.enterText(find.byType(TextField).at(1), [...lines, lines.first].join('\n'));
@@ -104,41 +79,9 @@ void main() {
       await tester.tap(find.text('Save changes'));
       await tester.pumpAndSettle();
       expect(admin.reads, 2);
-      expect(admin.user['registryResources'], unorderedEquals(lines));
+      expect(admin.user['discoveryResources'], unorderedEquals(lines));
       expect(find.text('Changes saved.'), partial ? findsNothing : findsOneWidget);
       expect(find.textContaining('Save could not be verified'), partial ? findsOneWidget : findsNothing);
-    });
-  }
-
-  for (final expire in [false, true]) {
-    testWidgets('registration preview, expired session = $expire', (tester) async {
-      final admin = _Admin();
-      Set<String>? result;
-      await tester.pumpWidget(MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        home: Builder(builder: (context) => Scaffold(body: TextButton(
-          onPressed: () async {
-            result = await showDialog<Set<String>>(context: context,
-                builder: (_) => RegistryResourcePicker(auth: admin, assigned: const {'urn:a'}));
-          },
-          child: const Text('Open'),
-        ))),
-      ));
-      for (final name in ['Open','Test API','Get order']) {
-        await tester.tap(find.text(name));
-        await tester.pumpAndSettle();
-      }
-      expect(find.text('Add to draft (+1)'), findsOneWidget);
-      if (expire) {
-        admin.expire();
-        await tester.pumpAndSettle();
-        expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
-        expect(find.text('Get order'), findsNothing);
-      } else {
-        await tester.tap(find.text('Add to draft (+1)'));
-        await tester.pumpAndSettle();
-        expect(result, {'urn:b'});
-      }
     });
   }
 }

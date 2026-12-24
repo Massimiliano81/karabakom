@@ -250,6 +250,9 @@ void main() {
   for (final scenario in [
     'reject',
     'inspect',
+    'direct',
+    'directAutomatic',
+    'directManual',
     'stale',
     'automatic',
     'reader',
@@ -270,8 +273,11 @@ void main() {
       const id = '10000000-0000-4000-8000-000000000001';
       final large = scenario == 'large';
       final lastOffset = large ? 128 : 8;
-      final paged = large || scenario == 'inspect' || scenario == 'stale';
-      final automatic = scenario == 'automatic';
+      final direct = scenario.startsWith('direct');
+      final manual = scenario == 'directManual';
+      final paged = direct || large || scenario == 'inspect' || scenario == 'stale';
+      final automatic = scenario == 'automatic' || scenario == 'directAutomatic';
+      final assisted = !automatic && !manual;
       final row = {
         'registration': id,
         'qualificationRevision': id,
@@ -282,11 +288,12 @@ void main() {
         'effect': 'FIRST',
         'received': '2026-12-19T15:00:00Z',
         'deterministicCount': paged
-            ? lastOffset
+            ? lastOffset + (automatic ? 1 : 0)
             : automatic
             ? 1
             : 0,
-        'assistedCount': automatic ? 0 : 1,
+        'assistedCount': assisted ? 1 : 0,
+        if (manual) 'manualCount': 1,
       };
       Map<String, dynamic> field(
         bool ai, {
@@ -353,10 +360,10 @@ void main() {
               'items': [row]
             else ...{
               ...row,
-              'canApprove': automatic,
-              'canConfirmAssisted': !automatic && !['reader', 'locked'].contains(scenario),
+              'canApprove': !assisted,
+              'canConfirmAssisted': assisted && !['reader', 'locked'].contains(scenario),
               'canReject': !automatic && scenario != 'reader',
-              if (!automatic &&
+              if (assisted &&
                   scenario != 'incomplete' &&
                   scenario != 'locked')
                 'inspection': 'receipt$offset',
@@ -397,7 +404,7 @@ void main() {
       }
 
       await tap('Approvals');
-      if (paged) {
+      if (paged && !direct) {
         await tap('All match sources');
         await tap('Mixed');
         expect(requests.last['matchSource'], 'MIXED');
@@ -410,8 +417,13 @@ void main() {
                 find.widgetWithText(FilledButton, 'Confirm proposal'),
               )
               .onPressed,
-          isNull,
+          isNotNull,
         );
+        expect(writes, isEmpty);
+      }
+      if (direct) {
+        expect(requests.where((r) => r['section'] == 'proposal'), hasLength(1));
+      } else if (paged) {
         for (var offset = 0; offset < lastOffset; offset += 8) {
           await tap('Next page');
           expect(requests.last['inspection'], 'receipt$offset');
@@ -421,7 +433,7 @@ void main() {
           hasLength(lastOffset ~/ 8 + 1),
         );
       }
-      if (automatic) {
+      if (automatic && !direct) {
         expect(find.text('Reject proposal'), findsNothing);
         expect(find.text('1 association · 1 automatic'), findsOneWidget);
         expect(find.text('Result'), findsOneWidget);
@@ -539,12 +551,17 @@ void main() {
         await tap('Confirm proposal');
         expect(
           writes.single['inspection'],
-          automatic
+          !assisted
               ? null
-              : paged
+              : paged && !direct
               ? 'receipt$lastOffset'
               : 'receipt0',
         );
+        if (direct) {
+          expect(writes.single['qualificationRevision'], row['qualificationRevision']);
+          expect(writes.single['associationDigest'], row['associationDigest']);
+          expect(requests.where((r) => r['section'] == 'proposal'), hasLength(1));
+        }
         if (scenario == 'concurrent') {
           expect(find.textContaining('no longer available'), findsOneWidget);
         } else if (scenario == 'revoked') {

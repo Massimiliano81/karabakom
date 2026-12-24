@@ -2457,7 +2457,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         return result;
     }
 
-    // A receipt proves traversal, never human comprehension or continuing authority.
+    // A receipt binds the reviewer and proposal snapshot. It proves neither traversal nor continuing authority.
     // Losing an ephemeral receipt only requires restarting the review.
     private volatile boolean assistedReview;
 
@@ -2466,7 +2466,11 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     void isolatedAssistedReview() { assistedReview = true; }
 
     private record Inspection(String issuer, String client, String subject, UUID registration,
-            UUID revision, String digest, UUID head, int next) {}
+            UUID revision, String digest, UUID head, int next) {
+        Inspection atOffset(int offset) {
+            return new Inspection(issuer,client,subject,registration,revision,digest,head,offset);
+        }
+    }
     private record Receipt(Inspection pin, long issued) {}
     private final LinkedHashMap<UUID,Receipt> inspections = new LinkedHashMap<>();
 
@@ -2480,7 +2484,9 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             long now = System.nanoTime();
             if (expected != null) {
                 var receipt = inspections.get(token);
-                if (receipt == null || !expected.equals(receipt.pin())
+                // Paging checks the cursor. Confirmation binds the full revision regardless of cursor.
+                if (receipt == null || !expected.equals(next == null
+                        ? receipt.pin().atOffset(expected.next()) : receipt.pin())
                         || now-receipt.issued() >= java.util.concurrent.TimeUnit.MINUTES.toNanos(15))
                     throw new IllegalStateException("QUALIFICATION_STALE");
                 inspections.remove(token);

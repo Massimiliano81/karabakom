@@ -20,7 +20,7 @@ class UsersRolesScreen extends StatefulWidget {
 class _UsersRolesScreenState extends State<UsersRolesScreen> {
   static const _limit = 20;
   final search = TextEditingController();
-  final resources = List.generate(4, (_) => TextEditingController());
+  final resources = List.generate(3, (_) => TextEditingController());
   List<Map<String, dynamic>> users = [], catalog = [];
   Map<String, dynamic>? selected;
   Map<String, dynamic>? conflicted;
@@ -63,7 +63,7 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
     final raw = _value(item, 'lastLoginAt', s);
     final local = DateTime.tryParse(raw)?.toLocal();
     if (local == null) return raw;
-    return '${DateFormat.yMd(s.localeName).add_jm().format(local)} ${local.timeZoneName}';
+    return DateFormat.yMd(s.localeName).add_jm().format(local);
   }
 
   String _name(Map<String, dynamic> user, AppLocalizations s) {
@@ -234,40 +234,13 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
     selected = detail;
     conflicted = null;
     roles = _strings(detail['roles']).toSet();
-    resources[0].text = _strings(detail['registryResources']).join('\n');
-    resources[1].text = _strings(detail['discoveryResources']).join('\n');
-    resources[2].text = const JsonEncoder.withIndent(
+    resources[0].text = _strings(detail['discoveryResources']).join('\n');
+    resources[1].text = const JsonEncoder.withIndent(
       '  ',
     ).convert(detail['reviewRevisions'] ?? <String, dynamic>{});
-    resources[3].text = _strings(detail['mappingReviewRevisions']).join('\n');
+    resources[2].text = _strings(detail['mappingReviewRevisions']).join('\n');
     dirty = false;
     error = null;
-  }
-
-  Future<void> _browse() async {
-    final s = AppLocalizations.of(context)!;
-    final current = selectionEpoch;
-    final auth = widget.authenticationService;
-    final session = auth.sessionGeneration;
-    try {
-      final assigned = exactResources(resources[0].text).toSet();
-      final additions = await showDialog<Set<String>>(
-        context: context,
-        builder: (_) => RegistryResourcePicker(auth: auth, assigned: assigned),
-      );
-      if (!mounted || current != selectionEpoch || !auth.administrator ||
-          session != auth.sessionGeneration || additions == null) {
-        return;
-      }
-      final merged = exactResources({...assigned, ...additions}.join('\n'));
-      setState(() {
-        resources[0].text = merged.join('\n');
-        dirty = true;
-        error = notice = null;
-      });
-    } on FormatException {
-      if (mounted) setState(() => error = s.usersInvalidResources);
-    }
   }
 
   String _count(int index, AppLocalizations s) {
@@ -326,9 +299,8 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
       }
       try {
         for (final pair in <(int, String)>[
-          (0, 'registryResources'),
-          (1, 'discoveryResources'),
-          (3, 'mappingReviewRevisions'),
+          (0, 'discoveryResources'),
+          (2, 'mappingReviewRevisions'),
         ]) {
           final values = exactResources(resources[pair.$1].text);
           if (values.join('|') !=
@@ -336,7 +308,7 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
             body[pair.$2] = values;
           }
         }
-        final revisions = jsonDecode(resources[2].text);
+        final revisions = jsonDecode(resources[1].text);
         if (revisions is! Map<String, dynamic> ||
             revisions.keys.any(
               (key) => !RegExp(r'^urn:[A-Za-z0-9:_-]{1,508}$').hasMatch(key),
@@ -375,7 +347,7 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
         body,
       );
       if (!mounted || current != selectionEpoch) return;
-      final changedSets = ['roles', 'registryResources', 'discoveryResources',
+      final changedSets = ['roles', 'discoveryResources',
         'mappingReviewRevisions'].where(body.containsKey).toList();
       var verified = committed;
       if (changedSets.isNotEmpty) {
@@ -832,30 +804,23 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
                 title: Text(s.usersResourceAccess),
                 subtitle: Text(s.usersResourceHint),
                 children: [
-                  if (widget.authenticationService.canReadRegistry)
-                    OutlinedButton.icon(
-                      onPressed: saving || conflicted != null ? null : _browse,
-                      icon: const Icon(Icons.manage_search),
-                      label: Text(s.grantBrowse),
-                    ),
                   Text(s.grantDuplicates),
                   for (final pair in <(int, String)>[
-                    (0, s.usersRegistryResources),
-                    (1, s.usersDiscoveryResources),
-                    (2, s.usersReviewRevisions),
-                    (3, s.usersMappingRevisions),
+                    (0, s.usersDiscoveryResources),
+                    (1, s.usersReviewRevisions),
+                    (2, s.usersMappingRevisions),
                   ])
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       child: TextField(
                         controller: resources[pair.$1],
                         enabled: !saving,
-                        maxLines: pair.$1 == 2 ? 5 : 2,
+                        maxLines: pair.$1 == 1 ? 5 : 2,
                         keyboardType: TextInputType.multiline,
                         decoration: InputDecoration(
                           labelText: pair.$2,
                           border: const OutlineInputBorder(),
-                          helperText: pair.$1 == 2
+                          helperText: pair.$1 == 1
                               ? s.usersRevisionHint
                               : '${s.usersUrnHint} · ${_count(pair.$1, s)}',
                           helperMaxLines: 3,

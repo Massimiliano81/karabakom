@@ -1811,7 +1811,7 @@ abstract class AppLocalizations {
   /// No description provided for @usersRolesHint.
   ///
   /// In en, this message translates to:
-  /// **'Select one or more roles, then save changes. Roles alone do not grant access to every resource.'**
+  /// **'Registry permissions apply to the entire Registry, including future providers and capabilities.'**
   String get usersRolesHint;
 
   /// No description provided for @usersRoleAll.
@@ -1889,13 +1889,13 @@ abstract class AppLocalizations {
   /// No description provided for @usersResourceAccess.
   ///
   /// In en, this message translates to:
-  /// **'Resource access'**
+  /// **'Discovery and mapping review'**
   String get usersResourceAccess;
 
   /// No description provided for @usersResourceHint.
   ///
   /// In en, this message translates to:
-  /// **'Exact managed jurisdictions. Role assignment does not grant all resources.'**
+  /// **'These operations require separate resource or revision assignments.'**
   String get usersResourceHint;
 
   /// No description provided for @usersRegistryResources.
@@ -4208,12 +4208,6 @@ abstract class AppLocalizations {
   /// **'Changed'**
   String get reviewChanged;
 
-  /// No description provided for @reviewInspect.
-  ///
-  /// In en, this message translates to:
-  /// **'Read every page of the complete proposal before confirming.'**
-  String get reviewInspect;
-
   /// No description provided for @reviewLocked.
   ///
   /// In en, this message translates to:
@@ -4874,24 +4868,6 @@ abstract class AppLocalizations {
   /// **'Enter at least two characters.'**
   String get uxTwo;
 
-  /// No description provided for @grantBrowse.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose Registry resources'**
-  String get grantBrowse;
-
-  /// No description provided for @grantShared.
-  ///
-  /// In en, this message translates to:
-  /// **'This registration may cover multiple capabilities. Check the exact resources before adding them to the draft.'**
-  String get grantShared;
-
-  /// No description provided for @grantAdd.
-  ///
-  /// In en, this message translates to:
-  /// **'Add to draft'**
-  String get grantAdd;
-
   /// No description provided for @grantCount.
   ///
   /// In en, this message translates to:
@@ -4919,13 +4895,13 @@ abstract class AppLocalizations {
   /// No description provided for @grantScope.
   ///
   /// In en, this message translates to:
-  /// **'Actual access also depends on token scopes, account state and exact resources.'**
+  /// **'Access also depends on the active account and signed token scopes.'**
   String get grantScope;
 
   /// No description provided for @grantEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No current providers are visible to your account. Check access or ask an administrator to verify your Registry resources.'**
+  /// **'No current providers match this view.'**
   String get grantEmpty;
 
   /// No description provided for @grantNone.
@@ -4934,23 +4910,11 @@ abstract class AppLocalizations {
   /// **'No assigned operations'**
   String get grantNone;
 
-  /// No description provided for @grantRefresh.
-  ///
-  /// In en, this message translates to:
-  /// **'Registry data changed or could not be verified. Reopen the selector to refresh.'**
-  String get grantRefresh;
-
   /// No description provided for @grantDuplicates.
   ///
   /// In en, this message translates to:
   /// **'Repeated entries are counted and saved once.'**
   String get grantDuplicates;
-
-  /// No description provided for @grantAdded.
-  ///
-  /// In en, this message translates to:
-  /// **'New resources'**
-  String get grantAdded;
 
   /// No description provided for @bootChecks.
   ///

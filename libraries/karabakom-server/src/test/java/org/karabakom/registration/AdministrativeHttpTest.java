@@ -110,7 +110,7 @@ public final class AdministrativeHttpTest {
             assertEquals(200,callJson(admin,"POST",route,defaults.toString(),adminSession).code);
             assertEquals(409,callJson(admin,"POST",route,defaults.toString(),adminSession).code);
             assertEquals(200, callJson(admin, "PATCH", "/api/v1/admin/users/" + userId,
-                    "{\"version\":0,\"roles\":[\"REGISTRY_OPERATOR\"],\"registryResources\":[\"urn:test:asset\"]}", adminSession).code);
+                    "{\"version\":0,\"roles\":[\"REGISTRY_OPERATOR\"]}", adminSession).code);
             security.govern(caller, ResourceServer.Operation.READ, Set.of("urn:test:asset"), UUID.randomUUID());
             assertEquals(200, callJson(admin, "PATCH", "/api/v1/admin/users/" + userId,
                     "{\"version\":1,\"roles\":[]}", adminSession).code);
@@ -410,7 +410,9 @@ public final class AdministrativeHttpTest {
             handler.handle(wrongOrigin);
             assertEquals(401, wrongOrigin.code);
             String change = "{\"version\":0,\"roles\":[\"REGISTRY_OPERATOR\",\"SEMANTIC_CONSUMER\"],"
-                    + "\"registryResources\":[\"urn:test:asset\"],\"discoveryResources\":[\"urn:test:asset\"]}";
+                    + "\"discoveryResources\":[\"urn:test:asset\"]}";
+            assertEquals(400, callJson(handler, "PATCH", "/api/v1/admin/users/" + id,
+                    "{\"version\":0,\"registryResources\":[\"urn:test:asset\"]}", token).code);
             assertEquals(200, callJson(handler, "PATCH", "/api/v1/admin/users/" + id, change, token).code);
             assertEquals(409, callJson(handler, "PATCH", "/api/v1/admin/users/" + id, change, token).code);
             assertEquals(400, callJson(handler, "PATCH", "/api/v1/admin/users/" + id,

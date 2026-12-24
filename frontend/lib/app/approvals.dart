@@ -48,16 +48,13 @@ class _ApprovalsState extends State<Approvals> {
       ? row['canConfirmAssisted'] == true
       : row['canApprove'] == true;
 
-  bool _complete(_Row row) =>
+  bool _canConfirm(_Row row) =>
       _eligible(row) &&
       (row['effect'] != 'REPLACE' ||
           (row['predecessorRegistration'] is String &&
               row['predecessorPublication'] is String)) &&
       inspected > 0 &&
-      inspected == _total(row) &&
-      manualSeen == (row['manualCount'] ?? 0) &&
-      assistedSeen == row['assistedCount'] &&
-      (assistedSeen == 0 || inspection != null);
+      (row['assistedCount'] == 0 || inspection != null);
 
   void _inspect(_Row row) {
     if (!_eligible(row)) {
@@ -95,6 +92,12 @@ class _ApprovalsState extends State<Approvals> {
       }
       if (current['matchingSource'] == 'AI') assistedSeen++;
       if (current['matchingSource'] == 'MANUAL') manualSeen++;
+    }
+    // Validate the pages received, without requiring the reviewer to fetch more.
+    if (assistedSeen > ai ||
+        manualSeen > (row['manualCount'] ?? 0) ||
+        next - assistedSeen - manualSeen > row['deterministicCount']) {
+      throw const FormatException();
     }
     inspected = next;
     if (ai > 0) {
@@ -414,7 +417,7 @@ class _ApprovalsState extends State<Approvals> {
         accepted != true ||
         proposal != data ||
         busy ||
-        (!reject && !_complete(proposal))) {
+        (!reject && !_canConfirm(proposal))) {
       return;
     }
     setState(() {
@@ -1053,7 +1056,6 @@ class _ApprovalsState extends State<Approvals> {
       if ((proposal['assistedCount'] ?? 0) > 0 && !_eligible(proposal))
         Text(s.reviewLocked),
       if (_eligible(proposal) || proposal['canReject'] == true) ...[
-        if (_eligible(proposal) && !_complete(proposal)) Text(s.reviewInspect),
         Text(s.approvalScope),
         const SizedBox(height: 8),
         Wrap(
@@ -1063,7 +1065,7 @@ class _ApprovalsState extends State<Approvals> {
             if (_eligible(proposal))
               FilledButton(
                 style: _decisionStyle(reject: false),
-                onPressed: busy || !_complete(proposal)
+                onPressed: busy || !_canConfirm(proposal)
                     ? null
                     : () => _decide(false),
                 child: Text(s.approvalConfirm),

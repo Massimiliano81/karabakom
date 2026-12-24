@@ -292,7 +292,7 @@ class ResourceServerTest {
         assertFalse(server.eligibleAuthorityIssuer(ISSUER,"studio-web","alice",Set.of(scopeA)));
     }
 
-    @Test void persistedHumanRolesRecheckEveryOperationWithoutWideningScope() throws Exception {
+    @Test void registryRolesCoverFutureResourcesButRespectOperationAndDiscoveryLimits() throws Exception {
         Files.writeString(yaml, config.replace("jwks-file: public-keys.json",
                 "jwks-file: public-keys.json\n      web-public-client-id: studio-web"
                 + "\n      required-scopes: [\"openid\"]"));
@@ -302,7 +302,7 @@ class ResourceServerTest {
         var c = claims();
         c.put("client_id", "studio-web"); c.put("azp", "studio-web");
         c.put("gty", "authorization_code"); c.put("sub", "alice");
-        c.put("scope", "openid registry:read registry:validate discovery:read");
+        c.put("scope", "openid registry:read registry:validate registry:approve discovery:read");
         var alice = server.authenticate(token(first,c),REQUEST);
         assertThrows(SecurityException.class, () -> server.govern(alice, READ, Set.of(ID), REQUEST));
         assignment.set(new ResourceServer.HumanGrant(false, Set.of(ApplicationRole.REGISTRY_OPERATOR,
@@ -310,14 +310,27 @@ class ResourceServerTest {
                 false, null, null, Set.of(), Set.of(ID), Set.of(ID), Map.of(), false, null, null, Set.of()));
         server.govern(alice, READ, Set.of(ID), REQUEST);
         assertEquals(Set.of(ID), server.discoveryResources(alice, REQUEST));
-        assertThrows(SecurityException.class, () -> server.govern(alice, READ,
-                Set.of("urn:fixture:native:y"), REQUEST));
+        server.govern(alice, READ, Set.of("urn:fixture:native:y"), REQUEST);
+        assertTrue(server.registryReadResources(alice, REQUEST).isEmpty());
+        var authority = server.registryReadAuthority(alice, REQUEST);
+        assertFalse(authority.administrator());
+        assertTrue(authority.resources().isEmpty());
+        authority.govern(Set.of("urn:future"), Map.of(), REQUEST);
+        assertThrows(SecurityException.class, () -> server.governAdministratorProjection(
+                alice, READ, java.util.List.of(Set.of(ID)), REQUEST));
         server.govern(alice, VALIDATE, Set.of(ID), REQUEST);
         assignment.set(new ResourceServer.HumanGrant(false, Set.of(ApplicationRole.REGISTRY_OPERATOR),
                 Set.of("registry:read"), Set.of(ID), Set.of(), Map.of(), false, null, null, Set.of(),
                 Set.of("urn:fixture:native:y"), Set.of(), Map.of(), false, null, null, Set.of()));
-        assertThrows(SecurityException.class, () -> server.govern(alice, VALIDATE, Set.of(ID), REQUEST));
+        server.govern(alice, VALIDATE, Set.of(ID), REQUEST);
         server.govern(alice, VALIDATE, Set.of("urn:fixture:native:y"), REQUEST);
+        assertThrows(SecurityException.class, () -> server.govern(alice, ResourceServer.Operation.APPROVE, Set.of(ID), REQUEST));
+        assignment.set(new ResourceServer.HumanGrant(false, Set.of(ApplicationRole.REGISTRY_OPERATOR),
+                Set.of("registry:approve"), Set.of(ID), Set.of(), Map.of(), false, null, null, Set.of()));
+        server.govern(alice, ResourceServer.Operation.APPROVE, Set.of(ID), REQUEST);
+        assertThrows(SecurityException.class, () -> server.govern(alice, ResourceServer.Operation.APPROVE, Set.of("urn:future"), REQUEST));
+        server.governRegistryProjection(alice, READ, java.util.List.of(
+                new ResourceServer.RegistryProjectionGrant(Set.of("urn:future"), Map.of())), REQUEST);
         assignment.set(new ResourceServer.HumanGrant(false, Set.of(ApplicationRole.SEMANTIC_CONSUMER),
                 Set.of(), Set.of(), Set.of(), Map.of(), false, null, null, Set.of(),
                 Set.of(ID), Set.of(ID), Map.of(), false, null, null, Set.of()));

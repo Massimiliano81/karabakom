@@ -18,7 +18,10 @@ void main() {
     'administrator navigation opens paged users and reserved account is read only',
     (tester) async {
       var listingTotal = 2;
-      var currentUser = ordinary();
+      // Stable local wall time for screenshots in different time zones.
+      final sample = ordinary()
+        ..['lastLoginAt'] = DateTime(2026, 12, 15, 11).toUtc().toIso8601String();
+      var currentUser = {...sample};
       var conflictNext = false;
       tester.view.physicalSize = const Size(1752, 900);
       tester.view.devicePixelRatio = 1;
@@ -92,7 +95,7 @@ void main() {
                       'state': 'LOCAL_ADMINISTRATOR',
                       'roles': ['ALL'],
                     },
-                    ordinary(),
+                    sample,
                   ],
                   'offset': 0,
                   'limit': 20,
@@ -312,20 +315,24 @@ void main() {
       );
       await tester.tap(find.text('Sample Person'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Resource access'));
+      expect(find.text('Choose Registry resources'), findsNothing);
+      expect(find.textContaining('entire Registry'), findsOneWidget);
+      await tester.tap(find.text('Discovery and mapping review'));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byType(TextField).at(1),
-        'urn:sample:registry',
+        'urn:sample:discovery',
       );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save changes'));
       await tester.pumpAndSettle();
       expect(
         (jsonDecode(requests.lastWhere((r) => r.method == 'PATCH').body)
-            as Map)['registryResources'],
-        ['urn:sample:registry'],
+            as Map)['discoveryResources'],
+        ['urn:sample:discovery'],
       );
+      expect(jsonDecode(requests.lastWhere((r) => r.method == 'PATCH').body),
+          isNot(contains('registryResources')));
       conflictNext = true;
       await tester.tap(find.text('Registry Operator').last);
       await tester.pumpAndSettle();
