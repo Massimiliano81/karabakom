@@ -2581,4 +2581,46 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get offApply => 'Applica modifica verificata';
+
+  @override
+  String get uxFind => 'Cerca concetti per nome o descrizione';
+
+  @override
+  String get uxSearch => 'Cerca';
+
+  @override
+  String get uxMore => 'Primi 20 risultati. Affina la ricerca.';
+
+  @override
+  String get uxEmpty => 'Nessun concetto compatibile disponibile per questa ricerca.';
+
+  @override
+  String get uxReason => 'Per continuare inserisci la motivazione in alto.';
+
+  @override
+  String get uxSelect => 'Seleziona un risultato per proporre una correzione.';
+
+  @override
+  String get uxGuide => 'Verifica il campo o la funzionalità. Correggi il significato o richiedi un nuovo invio al responsabile del provider.';
+
+  @override
+  String get uxItem => 'Offerta';
+
+  @override
+  String get uxCurrent => 'Correzione manuale attuale';
+
+  @override
+  String get uxProposed => 'Significato proposto';
+
+  @override
+  String get uxCapability => 'Funzionalità';
+
+  @override
+  String get uxParameter => 'Parametro';
+
+  @override
+  String get uxField => 'Campo';
+
+  @override
+  String get uxTwo => 'Inserisci almeno due caratteri.';
 }

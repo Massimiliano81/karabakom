@@ -407,7 +407,7 @@ public final class RegistrationHttp {
                     try {
                         var id = UUID.fromString(path.split("/")[5]);
                         var fields = ProviderHttp.body(exchange,Set.of("action","generation","offset","offering",
-                                "revision","assessment","reason","version","selector","concept","edition"),new org.karabakom.persistence.ProviderReadBudget());
+                                "revision","assessment","reason","version","selector","concept","edition","query"),new org.karabakom.persistence.ProviderReadBudget());
                         reply(exchange,200,management.triage(principal,id,fields,correlation),correlation,"TRIAGE",id);
                     } finally { admission.release(); }
                 } else if (path.matches(COLLECTION + "/" + RECEIPT_ID + "/remediation/" + RECEIPT_ID + "/[0-9]{1,4}/[0-9a-f]{64}")) {

@@ -4789,6 +4789,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Apply reviewed change'**
   String get offApply;
+
+  /// No description provided for @uxFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Search concepts by name or description'**
+  String get uxFind;
+
+  /// No description provided for @uxSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get uxSearch;
+
+  /// No description provided for @uxMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing 20 results. Refine your search.'**
+  String get uxMore;
+
+  /// No description provided for @uxEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No compatible concepts available for this search.'**
+  String get uxEmpty;
+
+  /// No description provided for @uxReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a reason for the decision above to continue.'**
+  String get uxReason;
+
+  /// No description provided for @uxSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a result to propose a correction.'**
+  String get uxSelect;
+
+  /// No description provided for @uxGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the affected field or capability. Correct its meaning or ask the provider owner to resubmit.'**
+  String get uxGuide;
+
+  /// No description provided for @uxItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Offering'**
+  String get uxItem;
+
+  /// No description provided for @uxCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current manual correction'**
+  String get uxCurrent;
+
+  /// No description provided for @uxProposed.
+  ///
+  /// In en, this message translates to:
+  /// **'Proposed meaning'**
+  String get uxProposed;
+
+  /// No description provided for @uxCapability.
+  ///
+  /// In en, this message translates to:
+  /// **'Capability'**
+  String get uxCapability;
+
+  /// No description provided for @uxParameter.
+  ///
+  /// In en, this message translates to:
+  /// **'Parameter'**
+  String get uxParameter;
+
+  /// No description provided for @uxField.
+  ///
+  /// In en, this message translates to:
+  /// **'Field'**
+  String get uxField;
+
+  /// No description provided for @uxTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at least two characters.'**
+  String get uxTwo;
 }
 
 class _AppLocalizationsDelegate
