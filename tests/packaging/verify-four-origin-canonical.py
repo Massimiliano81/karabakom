@@ -787,6 +787,8 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
         run("PackagedFourOriginCheck", "batch-d", installation)
         sys.exit(0)
     run("PackagedFourOriginCheck", "verify", installation)
+    if os.getenv("AR72_BATCH") is None:
+        run("PackagedFourOriginCheck", "exact-replay", installation)
     run("PackagedFourOriginCheck", "unchanged", installation)
     run("PackagedFourOriginCheck", "availability", installation)
     run("PackagedFourOriginCheck", "negative", installation)

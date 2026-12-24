@@ -750,7 +750,7 @@ public final class PackagedFourOriginCheck {
             String revision, UUID attempt, byte[] document, ContractSource source,
             UUID qualification, UUID confirmation, UUID publication, String digest) {}
 
-    private static void batchA(Path dir) throws Exception {
+    private static void replay(Path dir, boolean exactOnly) throws Exception {
         var installation = new Installation(dir);
         var inputs = new LinkedHashMap<String,ReplayInput>();
         var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
@@ -804,6 +804,12 @@ public final class PackagedFourOriginCheck {
                         || !journal.latest(input.original()).orElseThrow().id().equals(input.publication()))
                     throw new AssertionError(origin+" replay changed governance evidence");
             }
+        }
+        if (exactOnly) {
+            if (!publishedOfferings(dir).equals(initialOfferings) || !visibleContracts(dir).equals(initialContracts)
+                    || catalogCount(installation)!=2)
+                throw new AssertionError("Exact replay changed publication or catalog");
+            return;
         }
         var nativeInput = inputs.get("NATIVE");
         UUID nativeEquivalent;
@@ -5215,7 +5221,8 @@ public final class PackagedFourOriginCheck {
         if (args[0].equals("negative")) { negative(dir); return; }
         if (args[0].equals("unchanged")) { unchanged(dir); return; }
         if (args[0].equals("availability")) { availability(dir); return; }
-        if (args[0].equals("batch-a")) { batchA(dir); return; }
+        if (args[0].equals("batch-a")) { replay(dir,false); return; }
+        if (args[0].equals("exact-replay")) { replay(dir,true); return; }
         if (args[0].equals("batch-b")) { batchB(dir); return; }
         if (args[0].equals("native-successors")) { nativeSuccessors(dir); return; }
         if (args[0].equals("batch-c")) { batchC(dir); return; }
