@@ -11,7 +11,7 @@ import org.karabakom.registry.EnterpriseSemanticCatalog.*;
 import org.karabakom.security.ResourceServer;
 import org.karabakom.security.ResourceServer.Operation;
 
-/** Compare the same detached targets with and without a synonym-only edit. */
+/** Compare the same detached targets with and without a lexical revision. */
 final class SynonymImpact {
     private static final String SKOS = "http://www.w3.org/2004/02/skos/core#";
     record Impact(UUID head, String preview, int examined, int previouslyUnmatched,
@@ -27,10 +27,13 @@ final class SynonymImpact {
         return node.hasProperty(property) ? node.getPropertyResourceValue(property).getURI() : null;
     }
 
-    private static Definition change(Resource node,Entry entry,String remove,String add) {
+    private static Definition change(Resource node,Entry entry,String remove,String add,Map<String,String> draft) {
         String ns = EnterpriseSemanticCatalog.namespace(entry.iri());
         var synonyms = words(node,"hiddenLabel");
-        if (remove != null && !synonyms.remove(remove) || add != null && !synonyms.add(add)
+        if (draft != null) {
+            if (entry.kind() != Kind.SKOS_CONCEPT) throw new SecurityException("RESOURCE_DENIED");
+            synonyms = CatalogEditor.synonyms(draft);
+        } else if (remove != null && !synonyms.remove(remove) || add != null && !synonyms.add(add)
                 || Objects.equals(remove,add)) throw new IllegalArgumentException("MALFORMED_REQUEST");
         var edges = new HashSet<Relationship>();
         node.listProperties(RDFS.subClassOf).forEachRemaining(s ->
@@ -38,13 +41,20 @@ final class SynonymImpact {
         node.listProperties(node.getModel().getProperty(SKOS+"broader")).forEachRemaining(s ->
                 edges.add(new Relationship(Relation.SKOS_BROADER,s.getResource().getURI())));
         return new Definition(ns,entry.iri().substring(ns.length()),entry.kind(),
-                node.getRequiredProperty(RDFS.label).getString(),node.getRequiredProperty(RDFS.comment).getString(),
+                node.getRequiredProperty(RDFS.label).getString(),
+                draft == null ? node.getRequiredProperty(RDFS.comment).getString() : draft.get("meaning"),
                 null,null,words(node,"altLabel"),synonyms,edges,reference(node,RDFS.domain),reference(node,RDFS.range));
     }
 
     static Object execute(EnterpriseKnowledgeStore store,RegistryJournal journal,EnterpriseSemanticCatalog catalog,
             ResourceServer security,ResourceServer.Principal actor,Map<String,String> request,UUID correlation,
             java.util.function.Function<UUID,Set<String>> resources) {
+        return execute(store,journal,catalog,security,actor,request,correlation,resources,false);
+    }
+
+    static Object execute(EnterpriseKnowledgeStore store,RegistryJournal journal,EnterpriseSemanticCatalog catalog,
+            ResourceServer security,ResourceServer.Principal actor,Map<String,String> request,UUID correlation,
+            java.util.function.Function<UUID,Set<String>> resources,boolean editor) {
         if (!actor.human() || actor.administrator()) throw new SecurityException("RESOURCE_DENIED");
         var head = store.current().id();
         if (!head.toString().equals(request.get("head"))) throw new IllegalStateException("STALE_SNAPSHOT");
@@ -65,7 +75,7 @@ final class SynonymImpact {
         var old = store.definition(entry.graph());
         Definition next;
         try {
-            next = change(old.getResource(iri),entry,request.get("remove"),request.get("add"));
+            next = change(old.getResource(iri),entry,request.get("remove"),request.get("add"),editor ? request : null);
         } finally { old.close(); }
         var packet = EnterpriseSemanticCatalog.model(next);
         try {
@@ -102,6 +112,7 @@ final class SynonymImpact {
             authorize.run();
             String preview = OfferingFingerprint.hash(head,entry.graph(),actor.issuer(),actor.client(),actor.subject(),
                     new TreeSet<>(next.synonyms()),inventory,impacted);
+            if (editor) preview = OfferingFingerprint.hash("catalog-edit",preview,next.description());
             if (!request.containsKey("preview"))
                 return new Impact(head,preview,inventory.size(),unmatched,resolved,ambiguous,List.copyOf(impacted));
             if (!preview.equals(request.get("preview"))) throw new IllegalStateException("REFRESH_REQUIRED");

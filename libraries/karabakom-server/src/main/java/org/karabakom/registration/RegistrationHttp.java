@@ -393,6 +393,17 @@ public final class RegistrationHttp {
                         var result = management.execute(principal, Operation.READ, null, header(exchange,"After-Registration"), correlation);
                         reply(exchange, 200, result, correlation, "REGISTRY_LIST", null);
                     } finally { admission.release(); }
+                } else if (managementExposed && path.equals("/api/v1/registry/catalog")) {
+                    method(exchange,method,"POST");
+                    if (!admission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
+                    try {
+                        var fields = ProviderHttp.body(exchange,Set.of("action","query","source","offset","head","scope",
+                                "concept","collection","name","meaning","synonyms","preview","context","difference"),
+                                new org.karabakom.persistence.ProviderReadBudget());
+                        reply(exchange,200,management.editCatalog(principal,fields,correlation),correlation,"CATALOG",null);
+                    } catch (IllegalArgumentException invalid) {
+                        throw new IllegalArgumentException("MALFORMED_REQUEST");
+                    } finally { admission.release(); }
                 } else if (managementExposed && path.equals("/api/v1/registry/synonyms")) {
                     method(exchange,method,"POST");
                     if (!admission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");

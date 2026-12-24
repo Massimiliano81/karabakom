@@ -322,7 +322,9 @@ public class RegistryTest {
         offeringSet(publish,automatic,Scenario.DEFAULT);
     }
 
-    private enum Scenario { DEFAULT, INTERLEAVE, RECOVERY }
+    @Test void studioCatalogLifecycle() throws Exception { offeringSet(false,false,Scenario.EDITOR); }
+
+    private enum Scenario { DEFAULT, INTERLEAVE, RECOVERY, EDITOR }
 
     private void offeringSet(boolean publish, boolean automatic, Scenario scenario) throws Exception {
         boolean interleave = scenario == Scenario.INTERLEAVE;
@@ -402,6 +404,60 @@ public class RegistryTest {
                         "Governed work result context.","Distinct result record meaning.",Set.of(),Set.of(),Set.of())),
                         null,UUID.randomUUID()).graph();
             }
+        }
+
+        if (scenario == Scenario.EDITOR) {
+            try (var service = RegistrationService.open(directory)) {
+                var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+                var id = UUID.randomUUID();
+                var actor = service.authenticate(issueHuman(key,"reviewer","reviewer-one","registry:read registry:declaration"),id);
+                var reader = service.authenticate(issueHuman(key,"reviewer","reviewer-one","registry:read"),id);
+                var page = (Map<?,?>)registry.editCatalog(actor,Map.of("action","list"),id);
+                var collection = (Map<?,?>)((List<?>)page.get("collections")).getFirst();
+                var draft = new HashMap<>(Map.of("action","check","head",page.get("head").toString(),
+                        "scope",page.get("scope").toString(),"collection",collection.get("id").toString(),
+                        "name","Pickup window","meaning","Time agreed for collecting an order.","synonyms","Collection slot"));
+                assertThrows(SecurityException.class,() -> registry.editCatalog(reader,draft,id));
+                var check = (Map<?,?>)registry.editCatalog(actor,draft,id);
+                assertNotNull(check.get("preview"),check.toString());
+                draft.put("action","create");
+                draft.put("preview",check.get("preview").toString());
+                draft.put("context","A customer collects an order at the warehouse.");
+                draft.put("difference","Specifies collection time instead of shipment time.");
+                assertEquals(Map.of("saved",true),registry.editCatalog(actor,draft,id));
+                assertThrows(IllegalStateException.class,() -> registry.editCatalog(actor,draft,id));
+                page = (Map<?,?>)registry.editCatalog(actor,Map.of("action","list","query","collection slot","source","enterprise"),id);
+                var row = (Map<?,?>)((List<?>)page.get("rows")).getFirst();
+                assertEquals("Pickup window",row.get("name"));
+                draft.put("head",page.get("head").toString());
+                draft.put("scope",page.get("scope").toString());
+                draft.put("action","check");
+                assertTrue(((Map<?,?>)registry.editCatalog(actor,draft,id)).containsKey("matches"));
+                var edit = new HashMap<>(Map.of("action","edit","head",draft.get("head"),"scope",draft.get("scope"),
+                        "concept",row.get("concept").toString(),"meaning","Warehouse ".repeat(60)+"pickup.",
+                        "synonyms","Collection slot, Pickup interval"));
+                var preview = (Map<?,?>)registry.editCatalog(actor,edit,id);
+                edit.put("preview",preview.get("preview").toString());
+                var meaning = edit.put("meaning","Unreviewed change");
+                assertThrows(IllegalStateException.class,() -> registry.editCatalog(actor,edit,id));
+                edit.put("meaning",meaning);
+                assertEquals(Map.of("saved",true),registry.editCatalog(actor,edit,id));
+                page = (Map<?,?>)registry.editCatalog(actor,Map.of("action","list"),id);
+                var open = Map.of("action","open","head",page.get("head").toString(),"scope",page.get("scope").toString(),
+                        "concept",edit.get("concept"));
+                var term = (Map<?,?>)((Map<?,?>)registry.editCatalog(actor,open,id)).get("term");
+                assertEquals(meaning,term.get("meaning"));
+                assertEquals(draft.get("meaning"),((Map<?,?>)term.get("previous")).get("meaning"));
+            }
+            try (var reopened = RegistrationService.open(directory)) {
+                var registry = (SemanticRegistry)reopened.attach(SemanticRegistry::new);
+                var id = UUID.randomUUID();
+                var reader = reopened.authenticate(issueHuman(key,"reviewer","reviewer-one","registry:read"),id);
+                var result = (Map<?,?>)registry.editCatalog(reader,Map.of("action","list","query","warehouse pickup."),id);
+                assertTrue(((List<?>)result.get("collections")).isEmpty());
+                assertEquals(1,((List<?>)result.get("rows")).size());
+            }
+            return;
         }
 
         var paths = new com.google.gson.JsonObject();
@@ -5456,6 +5512,15 @@ public class RegistryTest {
                     .header("Authorization","Bearer "+administratorSession).build(),HttpResponse.BodyHandlers.ofString());
             assertEquals(200,administratorList.statusCode(),administratorList.body());
             assertTrue(administratorList.body().contains(id.toString()));
+            var editor = HttpRequest.newBuilder(uri.resolve("catalog"))
+                    .header("Content-Type","application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"action\":\"list\"}"));
+            var catalogPage = client.send(editor.setHeader("Authorization","Bearer "+administratorSession).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(200,catalogPage.statusCode(),catalogPage.body());
+            var projected = com.google.gson.JsonParser.parseString(catalogPage.body()).getAsJsonObject();
+            assertTrue(projected.getAsJsonArray("collections").isEmpty());
+            assertTrue(projected.getAsJsonArray("rows").size() <= 6);
             var administratorDetail = client.send(HttpRequest.newBuilder(URI.create(uri+"/"+id))
                     .header("Authorization","Bearer "+administratorSession).build(),HttpResponse.BodyHandlers.ofString());
             assertEquals(200,administratorDetail.statusCode(),administratorDetail.body());
@@ -5483,6 +5548,12 @@ public class RegistryTest {
                     .header("Authorization","Bearer "+administratorSession).build(),HttpResponse.BodyHandlers.ofString());
             assertEquals(401,expiredAdministrator.statusCode());
             var restricted = issue(key,"restricted","registry:read");
+            var hidden = client.send(editor.setHeader("Authorization","Bearer "+restricted).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(200,hidden.statusCode(),hidden.body());
+            var invisible = com.google.gson.JsonParser.parseString(hidden.body()).getAsJsonObject();
+            assertTrue(invisible.getAsJsonArray("rows").isEmpty());
+            assertTrue(invisible.getAsJsonArray("collections").isEmpty());
             var list = client.send(HttpRequest.newBuilder(uri).header("Authorization","Bearer "+restricted).build(),HttpResponse.BodyHandlers.ofString());
             assertEquals(200,list.statusCode());
             assertEquals("[]",list.body());

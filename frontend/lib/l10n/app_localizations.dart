@@ -380,6 +380,282 @@ abstract class AppLocalizations {
   /// **'Semantic Explorer'**
   String get semanticExplorer;
 
+  /// No description provided for @editorNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New term'**
+  String get editorNew;
+
+  /// No description provided for @editorAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All sources'**
+  String get editorAll;
+
+  /// No description provided for @editorEnterprise.
+  ///
+  /// In en, this message translates to:
+  /// **'Enterprise'**
+  String get editorEnterprise;
+
+  /// No description provided for @editorStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get editorStandard;
+
+  /// No description provided for @editorSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name, meaning or synonym'**
+  String get editorSearch;
+
+  /// No description provided for @editorTerm.
+  ///
+  /// In en, this message translates to:
+  /// **'Term'**
+  String get editorTerm;
+
+  /// No description provided for @editorMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Meaning'**
+  String get editorMeaning;
+
+  /// No description provided for @editorSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get editorSource;
+
+  /// No description provided for @editorOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get editorOpen;
+
+  /// No description provided for @editorNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get editorNext;
+
+  /// No description provided for @editorBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get editorBack;
+
+  /// No description provided for @editorEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No terms found. Try a different word.'**
+  String get editorEmpty;
+
+  /// No description provided for @editorFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot load the catalog. Try again.'**
+  String get editorFailed;
+
+  /// No description provided for @editorRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get editorRetry;
+
+  /// No description provided for @editorStale.
+  ///
+  /// In en, this message translates to:
+  /// **'The catalog changed. Reload it without losing your draft.'**
+  String get editorStale;
+
+  /// No description provided for @editorReload.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload and keep draft'**
+  String get editorReload;
+
+  /// No description provided for @editorKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'If the meaning is different, create a new term.'**
+  String get editorKeep;
+
+  /// No description provided for @editorDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have permission for this action.'**
+  String get editorDenied;
+
+  /// No description provided for @editorInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the name, meaning and synonyms. Avoid repeated words.'**
+  String get editorInvalid;
+
+  /// No description provided for @editorUncertain.
+  ///
+  /// In en, this message translates to:
+  /// **'Save could not be confirmed. Check the catalog before trying again.'**
+  String get editorUncertain;
+
+  /// No description provided for @editorSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Term saved.'**
+  String get editorSaved;
+
+  /// No description provided for @editorEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit term'**
+  String get editorEdit;
+
+  /// No description provided for @editorDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get editorDetails;
+
+  /// No description provided for @editorPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous version'**
+  String get editorPrevious;
+
+  /// No description provided for @editorClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get editorClose;
+
+  /// No description provided for @editorEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'Write in English so the catalog can recognize the term.'**
+  String get editorEnglish;
+
+  /// No description provided for @editorCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection'**
+  String get editorCollection;
+
+  /// No description provided for @editorName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get editorName;
+
+  /// No description provided for @editorDefinition.
+  ///
+  /// In en, this message translates to:
+  /// **'What does it mean?'**
+  String get editorDefinition;
+
+  /// No description provided for @editorAliases.
+  ///
+  /// In en, this message translates to:
+  /// **'Synonyms (optional, comma-separated)'**
+  String get editorAliases;
+
+  /// No description provided for @editorCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get editorCheck;
+
+  /// No description provided for @editorReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review and confirm'**
+  String get editorReview;
+
+  /// No description provided for @editorBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Before'**
+  String get editorBefore;
+
+  /// No description provided for @editorAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'After'**
+  String get editorAfter;
+
+  /// No description provided for @editorWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When is it used?'**
+  String get editorWhen;
+
+  /// No description provided for @editorDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'What makes it different?'**
+  String get editorDifference;
+
+  /// No description provided for @editorMinimum.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 12 characters per answer.'**
+  String get editorMinimum;
+
+  /// No description provided for @editorSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get editorSave;
+
+  /// No description provided for @editorCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create term'**
+  String get editorCreate;
+
+  /// No description provided for @editorSimilar.
+  ///
+  /// In en, this message translates to:
+  /// **'Similar terms found. Open one to compare meanings or revise your draft.'**
+  String get editorSimilar;
+
+  /// No description provided for @editorBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The comparison is incomplete. You cannot save yet.'**
+  String get editorBlocked;
+
+  /// No description provided for @editorImpact.
+  ///
+  /// In en, this message translates to:
+  /// **'Registrations to review'**
+  String get editorImpact;
+
+  /// No description provided for @editorAmbiguous.
+  ///
+  /// In en, this message translates to:
+  /// **'Ambiguous matches'**
+  String get editorAmbiguous;
+
+  /// No description provided for @editorUnchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the meaning or synonyms first.'**
+  String get editorUnchanged;
+
+  /// No description provided for @editorReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read only'**
+  String get editorReadOnly;
+
+  /// No description provided for @editorCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get editorCancel;
+
   /// No description provided for @semanticEditor.
   ///
   /// In en, this message translates to:

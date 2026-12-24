@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:flutter/material.dart';
 import 'studio_theme.dart';
+import 'semantic_editor.dart';
 import 'package:karabakom_studio/l10n/app_localizations.dart';
 
 import '../auth/auth_service.dart';
@@ -67,6 +68,8 @@ class _ApplicationShellState extends State<ApplicationShell> {
         ? s.policies
         : selected == 'users'
         ? s.usersAndRoles
+        : canRegistry && selected == 'editor'
+        ? s.semanticEditor
         : canRegistry
         ? s.registry
         : s.noAvailableDestinations;
@@ -195,7 +198,12 @@ class _ApplicationShellState extends State<ApplicationShell> {
                 onSelected: () => _select('registry'),
               ),
             group(s.tools, Icons.build_outlined, [
-              item(s.semanticEditor, Icons.edit_outlined),
+              item(
+                s.semanticEditor,
+                Icons.edit_outlined,
+                selected: canRegistry && selected == 'editor',
+                onSelected: canRegistry ? () => _select('editor') : null,
+              ),
               item(s.semanticExplorer, Icons.account_tree_outlined),
               item(s.semanticQuality, Icons.assessment_outlined),
             ]),
@@ -407,6 +415,11 @@ class _ApplicationShellState extends State<ApplicationShell> {
                     ? RegistryScreen(
                         onSectors: (values) => setState(() => sectors = values),
                         authenticationService: widget.authenticationService,
+                      )
+                    : canRegistry && selected == 'editor'
+                    ? SemanticEditor(
+                        key: ValueKey(widget.authenticationService.sessionGeneration),
+                        authentication: widget.authenticationService,
                       )
                     : selected == 'ontologies' &&
                           widget.authenticationService.canManageOntologies

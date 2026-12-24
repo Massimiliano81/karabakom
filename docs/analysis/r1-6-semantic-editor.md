@@ -1,6 +1,6 @@
 # R1.6 — Enterprise Semantic Catalog and Semantic Editor
 
-24 December 2026 · Functional and visual proposal for maintainer review · [Roadmap](../../ROADMAP.md#proposed-r1-execution-and-approval-boundary)
+24 December 2026 · Design approved · First Studio increment in review · [Roadmap](../../ROADMAP.md#proposed-r1-execution-and-approval-boundary)
 
 [Open the interactive prototype](r1-6-semantic-editor.html) locally in a browser. The examples stay in the tab. Reloading or resetting restores the original list. There is no connection to an installation. The existing Karabakom logo and compact header are retained.
 
@@ -19,11 +19,11 @@ The Italian interface uses *Termine*, *Significato*, *Origine*, *Controlla* and 
 
 Use the [Studio conventions](../studio-design-conventions.md). Place the title and **New term** above a full-width list. Search name, meaning and synonyms within the allowed scope. Filter by enterprise or standard origin. Show results in rows on desktop and stacked cards at narrow widths. Open the selected item without replacing the list. Keep the primary action in the review dialog. Show progress, an empty result, a readable correction or a confirmed result. A failed request must never look like an empty catalog.
 
-For the first increment, propose simple enterprise concepts only. Use an authorized collection with a human-readable name. If there are several, require a choice. Do not ask a user to construct an address, graph, version or identifier. More complex definitions remain inspectable where authorized. Never replace an entry using a partial view. Preserve noneditable fields. Changes to meaning that require a distinct identity cannot overwrite the original.
+The first increment covers simple enterprise concepts only. Use an authorized collection with a human-readable name. If there are several, require a choice. Do not ask a user to construct an address, graph, version or identifier. More complex definitions remain inspectable where authorized. Never replace an entry using a partial view. Preserve noneditable fields. Changes to meaning that require a distinct identity cannot overwrite the original.
 
 Keep the graphical editor, new relationships, complex type authoring, retirement, canonical redirection and separate second-review workspace outside this first proposal. These remain explicit follow-up decisions within R1.6. Administration manages installed sources. Semantic Explorer remains separate. As required by [ADR 0034](../adr/0034-registration-decisions.md), the editor cannot directly change provider mappings, retry registration or publish a provider.
 
-## What must be connected
+## Implementation requirements
 
 The [Studio shell](../../frontend/lib/app/application_shell.dart) has a disabled destination. The [enterprise catalog](../enterprise-semantic-catalog.md) already stores governed definitions and revisions. The [service](../../libraries/karabakom-registry/src/main/java/org/karabakom/registry/EnterpriseSemanticCatalog.java) has exact reads, resolution, revision and stewardship operations. It lacks a complete Studio-facing search, comparison and write workflow. The prototype simulates normalized exact names and synonyms only. It cannot determine semantic equivalence.
 
@@ -42,4 +42,20 @@ Reuse the existing authenticated Studio client, session expiry handling, permiss
 
 The standalone prototype was exercised in Chromium at 1320, 390 and 320 CSS pixels in Italian and English. Checks covered search by synonym, distinct same-name terms, filters, paging, empty results, duplicate refusal, read-only standards, editing with prior versions, required fields, draft preservation on back, creation, reset, keyboard dismissal, escaped user input, horizontal fit and no network requests.
 
-This is a design check only. Production qualification must test authorization isolation, bounded results, exact revisions, concurrent changes, denied and uncertain writes, duplicate prevention, durable reopen and both Studio languages. The [D34 limitations](d34-12-acceptance.md#checks-retained-before-release) remain open. Maintainer approval of the interaction precedes implementation.
+These checks cover the prototype. The maintainer approved its appearance and behavior on 24 December 2026.
+
+## Studio implementation
+
+In **Tools → Semantic Editor**, search for a word or synonym and open a term. Standard terms are read-only. To add an enterprise term, select **New term**, describe it in English and choose **Check**. Review possible matches before continuing. For a new meaning, explain when the term is used and what distinguishes it. To clarify the same meaning, open the enterprise term, edit it and compare both versions before saving.
+
+Studio uses its existing authenticated session. The server returns six authorized results at a time. Only human stewards with read and declaration rights can save. Local administrators can browse with Registry access. The editor offers writable collections from active enterprise definitions and the default collection `urn:enterprise:terms:` when authorized. A new arbitrary namespace cannot be inferred from its grant. With multiple choices the steward selects a collection.
+
+The server checks proposed names and synonyms with English-3, checks normalized collisions and calls governed resolution for a new concept. Matching is bounded. An inconclusive comparison stops creation. Opening a match makes no decision. Changes retain the identifier, formal relationships and other labels. The existing impact check runs again on save against the reviewed revision. A stale draft can reload the current version and must be checked again. After an uncertain response, verify the catalog before another attempt. Studio never retries a write automatically.
+
+### Evidence and limits
+
+- Four targeted Java 27 tests passed. They cover creation, duplicate and stale rejection, altered previews, previous versions, search after reopening storage, restricted and administrator HTTPS reads, missing assessment and existing registration behavior.
+- All seven editor widget tests passed, including English, Italian at 320 pixels, read-only terms, conflicts, draft recovery and denied or uncertain saves. Flutter analysis passed. The release Web build succeeded.
+- The Studio suite recorded 153 passing tests and four failed image comparisons in the same login, Registry, users and access tests as the prior baseline. Reference images remain unchanged.
+- Search uses the current matching vocabulary and its eligible labels. Results show up to six possible matches. Details look back up to 64 snapshots for the previous version. The editor supports simple concepts with comma-separated synonyms. A steward remains responsible for confirming that a clarification preserves the meaning. No automated semantic equivalence, second-review workspace, provider change, AI or publication is introduced.
+- Live end-to-end Studio checks with a steward, desktop validation, independent review and the [D34 release checks](d34-12-acceptance.md#checks-retained-before-release) remain open. The first implementation awaits maintainer review.

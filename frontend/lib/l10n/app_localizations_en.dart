@@ -159,6 +159,150 @@ class AppLocalizationsEn extends AppLocalizations {
   String get semanticExplorer => 'Semantic Explorer';
 
   @override
+  String get editorNew => 'New term';
+
+  @override
+  String get editorAll => 'All sources';
+
+  @override
+  String get editorEnterprise => 'Enterprise';
+
+  @override
+  String get editorStandard => 'Standard';
+
+  @override
+  String get editorSearch => 'Search by name, meaning or synonym';
+
+  @override
+  String get editorTerm => 'Term';
+
+  @override
+  String get editorMeaning => 'Meaning';
+
+  @override
+  String get editorSource => 'Source';
+
+  @override
+  String get editorOpen => 'Open';
+
+  @override
+  String get editorNext => 'Next';
+
+  @override
+  String get editorBack => 'Back';
+
+  @override
+  String get editorEmpty => 'No terms found. Try a different word.';
+
+  @override
+  String get editorFailed => 'Cannot load the catalog. Try again.';
+
+  @override
+  String get editorRetry => 'Try again';
+
+  @override
+  String get editorStale =>
+      'The catalog changed. Reload it without losing your draft.';
+
+  @override
+  String get editorReload => 'Reload and keep draft';
+
+  @override
+  String get editorKeep => 'If the meaning is different, create a new term.';
+
+  @override
+  String get editorDenied => 'You do not have permission for this action.';
+
+  @override
+  String get editorInvalid =>
+      'Check the name, meaning and synonyms. Avoid repeated words.';
+
+  @override
+  String get editorUncertain =>
+      'Save could not be confirmed. Check the catalog before trying again.';
+
+  @override
+  String get editorSaved => 'Term saved.';
+
+  @override
+  String get editorEdit => 'Edit term';
+
+  @override
+  String get editorDetails => 'Details';
+
+  @override
+  String get editorPrevious => 'Previous version';
+
+  @override
+  String get editorClose => 'Close';
+
+  @override
+  String get editorEnglish =>
+      'Write in English so the catalog can recognize the term.';
+
+  @override
+  String get editorCollection => 'Collection';
+
+  @override
+  String get editorName => 'Name';
+
+  @override
+  String get editorDefinition => 'What does it mean?';
+
+  @override
+  String get editorAliases => 'Synonyms (optional, comma-separated)';
+
+  @override
+  String get editorCheck => 'Check';
+
+  @override
+  String get editorReview => 'Review and confirm';
+
+  @override
+  String get editorBefore => 'Before';
+
+  @override
+  String get editorAfter => 'After';
+
+  @override
+  String get editorWhen => 'When is it used?';
+
+  @override
+  String get editorDifference => 'What makes it different?';
+
+  @override
+  String get editorMinimum => 'At least 12 characters per answer.';
+
+  @override
+  String get editorSave => 'Save changes';
+
+  @override
+  String get editorCreate => 'Create term';
+
+  @override
+  String get editorSimilar =>
+      'Similar terms found. Open one to compare meanings or revise your draft.';
+
+  @override
+  String get editorBlocked =>
+      'The comparison is incomplete. You cannot save yet.';
+
+  @override
+  String get editorImpact => 'Registrations to review';
+
+  @override
+  String get editorAmbiguous => 'Ambiguous matches';
+
+  @override
+  String get editorUnchanged => 'Change the meaning or synonyms first.';
+
+  @override
+  String get editorReadOnly => 'Read only';
+
+  @override
+  String get editorCancel => 'Cancel';
+
+  @override
   String get semanticEditor => 'Semantic Editor';
 
   @override

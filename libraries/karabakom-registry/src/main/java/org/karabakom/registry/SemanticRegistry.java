@@ -2700,6 +2700,12 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 .findFirst().orElse(null);
     }
 
+    @Override public Object editCatalog(ResourceServer.Principal caller, Map<String,String> request, UUID correlation) {
+        return new CatalogEditor(store,catalog,technicalAssessment,security,caller,correlation).execute(request,
+                fields -> SynonymImpact.execute(store,journal,catalog,security,caller,fields,correlation,
+                        id -> registrationResources(inbox.envelope(id).orElseThrow(),new ProviderReadBudget()),true));
+    }
+
     @Override public Object synonyms(ResourceServer.Principal caller, Map<String,String> request, UUID correlation) {
         return SynonymImpact.execute(store,journal,catalog,security,caller,request,correlation,
                 id -> registrationResources(inbox.envelope(id).orElseThrow(),new ProviderReadBudget()));

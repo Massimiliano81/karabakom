@@ -769,6 +769,9 @@ class AuthenticationService extends ChangeNotifier {
   }
 
   /// Use the same session and logout cancellation as other private Registry reads.
+  Future<http.Response> catalogRequest(Map<String, String> fields) =>
+      _registryRead('POST', '/api/v1/registry/catalog', body: fields);
+
   Future<http.Response> synonymRequest(Map<String, String> fields) {
     if (administrator) {
       throw const AuthenticationException(AuthFailure.forbidden);

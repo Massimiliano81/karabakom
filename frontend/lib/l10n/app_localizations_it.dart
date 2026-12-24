@@ -159,6 +159,152 @@ class AppLocalizationsIt extends AppLocalizations {
   String get semanticExplorer => 'Esplora semantica';
 
   @override
+  String get editorNew => 'Nuovo termine';
+
+  @override
+  String get editorAll => 'Tutte le origini';
+
+  @override
+  String get editorEnterprise => 'Aziendale';
+
+  @override
+  String get editorStandard => 'Standard';
+
+  @override
+  String get editorSearch => 'Cerca per nome, significato o sinonimo';
+
+  @override
+  String get editorTerm => 'Termine';
+
+  @override
+  String get editorMeaning => 'Significato';
+
+  @override
+  String get editorSource => 'Origine';
+
+  @override
+  String get editorOpen => 'Apri';
+
+  @override
+  String get editorNext => 'Avanti';
+
+  @override
+  String get editorBack => 'Indietro';
+
+  @override
+  String get editorEmpty =>
+      'Nessun termine trovato. Prova con un’altra parola.';
+
+  @override
+  String get editorFailed => 'Impossibile caricare il catalogo. Riprova.';
+
+  @override
+  String get editorRetry => 'Riprova';
+
+  @override
+  String get editorStale =>
+      'Qualcuno ha aggiornato il catalogo. Puoi ricaricarlo senza perdere la bozza.';
+
+  @override
+  String get editorReload => 'Ricarica e mantieni la bozza';
+
+  @override
+  String get editorKeep =>
+      'Se il significato è diverso, crea un nuovo termine.';
+
+  @override
+  String get editorDenied => 'Non hai i permessi per questa operazione.';
+
+  @override
+  String get editorInvalid =>
+      'Controlla nome, significato e sinonimi. Evita le ripetizioni.';
+
+  @override
+  String get editorUncertain =>
+      'Salvataggio da verificare. Controlla il catalogo prima di riprovare.';
+
+  @override
+  String get editorSaved => 'Termine salvato.';
+
+  @override
+  String get editorEdit => 'Modifica termine';
+
+  @override
+  String get editorDetails => 'Dettagli';
+
+  @override
+  String get editorPrevious => 'Versione precedente';
+
+  @override
+  String get editorClose => 'Chiudi';
+
+  @override
+  String get editorEnglish =>
+      'Scrivi in inglese per rendere il termine riconoscibile nel catalogo.';
+
+  @override
+  String get editorCollection => 'Raccolta';
+
+  @override
+  String get editorName => 'Nome';
+
+  @override
+  String get editorDefinition => 'Che cosa significa?';
+
+  @override
+  String get editorAliases => 'Sinonimi (facoltativi, separati da virgole)';
+
+  @override
+  String get editorCheck => 'Controlla';
+
+  @override
+  String get editorReview => 'Rivedi e conferma';
+
+  @override
+  String get editorBefore => 'Prima';
+
+  @override
+  String get editorAfter => 'Dopo';
+
+  @override
+  String get editorWhen => 'Quando si usa?';
+
+  @override
+  String get editorDifference => 'Che cosa lo distingue?';
+
+  @override
+  String get editorMinimum => 'Almeno 12 caratteri per risposta.';
+
+  @override
+  String get editorSave => 'Salva modifica';
+
+  @override
+  String get editorCreate => 'Crea termine';
+
+  @override
+  String get editorSimilar =>
+      'Ho trovato termini simili. Aprine uno per confrontare i significati o correggi la bozza.';
+
+  @override
+  String get editorBlocked =>
+      'Il confronto è incompleto. Per ora non puoi salvare.';
+
+  @override
+  String get editorImpact => 'Registrazioni da verificare';
+
+  @override
+  String get editorAmbiguous => 'Corrispondenze ambigue';
+
+  @override
+  String get editorUnchanged => 'Modifica prima il significato o i sinonimi.';
+
+  @override
+  String get editorReadOnly => 'Sola lettura';
+
+  @override
+  String get editorCancel => 'Annulla';
+
+  @override
   String get semanticEditor => 'Editor semantico';
 
   @override

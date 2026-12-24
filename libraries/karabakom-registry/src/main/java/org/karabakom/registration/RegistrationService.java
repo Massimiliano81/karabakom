@@ -290,6 +290,9 @@ public final class RegistrationService implements AutoCloseable {
                 ProviderReadBudget budget) {
             throw new java.util.NoSuchElementException();
         }
+        default Object editCatalog(ResourceServer.Principal caller, Map<String,String> request, UUID correlation) {
+            throw new java.util.NoSuchElementException();
+        }
         default Object synonyms(ResourceServer.Principal caller, Map<String,String> request, UUID correlation) {
             throw new java.util.NoSuchElementException();
         }
