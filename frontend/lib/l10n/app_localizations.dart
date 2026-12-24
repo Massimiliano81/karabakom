@@ -4951,6 +4951,696 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a filename such as public-keys.json without a folder or URL.'**
   String get bootPath;
+
+  /// No description provided for @ontTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ontologies'**
+  String get ontTitle;
+
+  /// No description provided for @ontIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage installed editions and their dependencies.'**
+  String get ontIntro;
+
+  /// No description provided for @ontImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import ontology'**
+  String get ontImport;
+
+  /// No description provided for @ontName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get ontName;
+
+  /// No description provided for @ontType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get ontType;
+
+  /// No description provided for @ontVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get ontVersion;
+
+  /// No description provided for @ontState.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get ontState;
+
+  /// No description provided for @ontAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get ontAll;
+
+  /// No description provided for @ontAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get ontAvailable;
+
+  /// No description provided for @ontInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed'**
+  String get ontInstalled;
+
+  /// No description provided for @ontActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get ontActive;
+
+  /// No description provided for @ontRetired.
+  ///
+  /// In en, this message translates to:
+  /// **'Retired'**
+  String get ontRetired;
+
+  /// No description provided for @ontAvailableOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get ontAvailableOne;
+
+  /// No description provided for @ontInstalledOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed'**
+  String get ontInstalledOne;
+
+  /// No description provided for @ontActiveOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get ontActiveOne;
+
+  /// No description provided for @ontRetiredOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Retired'**
+  String get ontRetiredOne;
+
+  /// No description provided for @ontAllTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'All types'**
+  String get ontAllTypes;
+
+  /// No description provided for @ontPackaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Packaged'**
+  String get ontPackaged;
+
+  /// No description provided for @ontCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer'**
+  String get ontCustomer;
+
+  /// No description provided for @ontSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name or version'**
+  String get ontSearch;
+
+  /// No description provided for @ontClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get ontClear;
+
+  /// No description provided for @ontRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get ontRefresh;
+
+  /// No description provided for @ontEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No editions match these filters.'**
+  String get ontEmpty;
+
+  /// No description provided for @ontPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous page'**
+  String get ontPrevious;
+
+  /// No description provided for @ontNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next page'**
+  String get ontNext;
+
+  /// No description provided for @ontDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Edition details'**
+  String get ontDetails;
+
+  /// No description provided for @ontProtected.
+  ///
+  /// In en, this message translates to:
+  /// **'Native is always active.'**
+  String get ontProtected;
+
+  /// No description provided for @ontBaseline.
+  ///
+  /// In en, this message translates to:
+  /// **'Managed by the installation configuration.'**
+  String get ontBaseline;
+
+  /// No description provided for @ontLicense.
+  ///
+  /// In en, this message translates to:
+  /// **'License'**
+  String get ontLicense;
+
+  /// No description provided for @ontDependencies.
+  ///
+  /// In en, this message translates to:
+  /// **'Dependencies'**
+  String get ontDependencies;
+
+  /// No description provided for @ontDependents.
+  ///
+  /// In en, this message translates to:
+  /// **'Active dependents'**
+  String get ontDependents;
+
+  /// No description provided for @ontTechnical.
+  ///
+  /// In en, this message translates to:
+  /// **'Technical details'**
+  String get ontTechnical;
+
+  /// No description provided for @ontNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get ontNone;
+
+  /// No description provided for @ontHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get ontHistory;
+
+  /// No description provided for @ontInstalls.
+  ///
+  /// In en, this message translates to:
+  /// **'Installations'**
+  String get ontInstalls;
+
+  /// No description provided for @ontEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Lifecycle'**
+  String get ontEvents;
+
+  /// No description provided for @ontNoHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No events recorded.'**
+  String get ontNoHistory;
+
+  /// No description provided for @ontReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for change'**
+  String get ontReason;
+
+  /// No description provided for @ontPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Review change'**
+  String get ontPlan;
+
+  /// No description provided for @ontInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get ontInstall;
+
+  /// No description provided for @ontActivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate'**
+  String get ontActivate;
+
+  /// No description provided for @ontDeactivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate'**
+  String get ontDeactivate;
+
+  /// No description provided for @ontUpgrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade'**
+  String get ontUpgrade;
+
+  /// No description provided for @ontRetire.
+  ///
+  /// In en, this message translates to:
+  /// **'Retire'**
+  String get ontRetire;
+
+  /// No description provided for @ontApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm change'**
+  String get ontApply;
+
+  /// No description provided for @ontCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get ontCancel;
+
+  /// No description provided for @ontClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get ontClose;
+
+  /// No description provided for @ontReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review installation'**
+  String get ontReview;
+
+  /// No description provided for @ontInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Installation keeps the edition inactive. Activation is a separate step.'**
+  String get ontInactive;
+
+  /// No description provided for @ontPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for restart'**
+  String get ontPending;
+
+  /// No description provided for @ontRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes take effect only after a verified restart. The current composition stays active until then.'**
+  String get ontRestart;
+
+  /// No description provided for @ontRetireWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Retirement is immediate and irreversible. The original source and history are retained.'**
+  String get ontRetireWarning;
+
+  /// No description provided for @ontReplaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaces and retires'**
+  String get ontReplaces;
+
+  /// No description provided for @ontAdditional.
+  ///
+  /// In en, this message translates to:
+  /// **'Also activate'**
+  String get ontAdditional;
+
+  /// No description provided for @ontConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'I approve the listed dependencies and any additional activations.'**
+  String get ontConsent;
+
+  /// No description provided for @ontCancelPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel pending change'**
+  String get ontCancelPending;
+
+  /// No description provided for @ontKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep change'**
+  String get ontKeep;
+
+  /// No description provided for @ontApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied'**
+  String get ontApplied;
+
+  /// No description provided for @ontCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get ontCancelled;
+
+  /// No description provided for @ontRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get ontRejected;
+
+  /// No description provided for @ontSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Decision recorded. Check the inventory for the effective state.'**
+  String get ontSaved;
+
+  /// No description provided for @ontChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose file'**
+  String get ontChoose;
+
+  /// No description provided for @ontFileHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Select one UTF-8 N-Triples file (.nt), up to 128 KiB and 2,048 triples. Preview sends it to your Karabakom server for validation.'**
+  String get ontFileHelp;
+
+  /// No description provided for @ontFileError.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a valid UTF-8 .nt file up to 128 KiB.'**
+  String get ontFileError;
+
+  /// No description provided for @ontAscii.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a short name and license identifier in ASCII.'**
+  String get ontAscii;
+
+  /// No description provided for @ontLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Source language'**
+  String get ontLanguage;
+
+  /// No description provided for @ontTagged.
+  ///
+  /// In en, this message translates to:
+  /// **'Use language tags only'**
+  String get ontTagged;
+
+  /// No description provided for @ontEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'Untagged labels are English'**
+  String get ontEnglish;
+
+  /// No description provided for @ontTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Explicit tags are preserved. Other languages are excluded from English-3.'**
+  String get ontTags;
+
+  /// No description provided for @ontExplicit.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get ontExplicit;
+
+  /// No description provided for @ontUntagged.
+  ///
+  /// In en, this message translates to:
+  /// **'Untagged'**
+  String get ontUntagged;
+
+  /// No description provided for @ontOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other languages'**
+  String get ontOther;
+
+  /// No description provided for @ontRights.
+  ///
+  /// In en, this message translates to:
+  /// **'I confirm namespace ownership and permission to store this ontology.'**
+  String get ontRights;
+
+  /// No description provided for @ontEnglishConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'I verified that all untagged labels are English.'**
+  String get ontEnglishConsent;
+
+  /// No description provided for @ontLanguageRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the untagged labels. Declare English only if every untagged label is English, then preview again.'**
+  String get ontLanguageRequired;
+
+  /// No description provided for @ontPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get ontPreview;
+
+  /// No description provided for @ontSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Semantic preview'**
+  String get ontSemantics;
+
+  /// No description provided for @ontConcepts.
+  ///
+  /// In en, this message translates to:
+  /// **'Concepts'**
+  String get ontConcepts;
+
+  /// No description provided for @ontShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared labels'**
+  String get ontShared;
+
+  /// No description provided for @ontProbe.
+  ///
+  /// In en, this message translates to:
+  /// **'Test matching'**
+  String get ontProbe;
+
+  /// No description provided for @ontQuery.
+  ///
+  /// In en, this message translates to:
+  /// **'Name to match'**
+  String get ontQuery;
+
+  /// No description provided for @ontDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Independent description (optional)'**
+  String get ontDescription;
+
+  /// No description provided for @ontSchema.
+  ///
+  /// In en, this message translates to:
+  /// **'Schema'**
+  String get ontSchema;
+
+  /// No description provided for @ontProperty.
+  ///
+  /// In en, this message translates to:
+  /// **'Property'**
+  String get ontProperty;
+
+  /// No description provided for @ontMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Evaluate'**
+  String get ontMatch;
+
+  /// No description provided for @ontStrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Strong evidence'**
+  String get ontStrong;
+
+  /// No description provided for @ontAmbiguous.
+  ///
+  /// In en, this message translates to:
+  /// **'Ambiguous'**
+  String get ontAmbiguous;
+
+  /// No description provided for @ontUnmatched.
+  ///
+  /// In en, this message translates to:
+  /// **'No match'**
+  String get ontUnmatched;
+
+  /// No description provided for @ontScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Private English-3 preview. No publication or changes to discovery.'**
+  String get ontScope;
+
+  /// No description provided for @ontEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Admitted evidence'**
+  String get ontEvidence;
+
+  /// No description provided for @ontReviewRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Review required'**
+  String get ontReviewRequired;
+
+  /// No description provided for @ontNoTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'No eligible concepts in this edition.'**
+  String get ontNoTerms;
+
+  /// No description provided for @ontUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to complete the request. Refresh the inventory and check history before retrying.'**
+  String get ontUnavailable;
+
+  /// No description provided for @ontStale.
+  ///
+  /// In en, this message translates to:
+  /// **'The inventory changed. Refresh and review the new state.'**
+  String get ontStale;
+
+  /// No description provided for @ontImpact.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing registrations or semantic records require an impact review. The change is blocked.'**
+  String get ontImpact;
+
+  /// No description provided for @ontConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve the conflicting identities or shared labels before activation.'**
+  String get ontConflict;
+
+  /// No description provided for @ontInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'An active edition requires this version. Deactivate the dependent edition first.'**
+  String get ontInUse;
+
+  /// No description provided for @ontMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'A required edition is missing, inactive or retired. Check the exact version IRI.'**
+  String get ontMissing;
+
+  /// No description provided for @ontInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the file, ontology and version IRIs, labels, name and license.'**
+  String get ontInvalid;
+
+  /// No description provided for @ontDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'This edition has already been installed.'**
+  String get ontDuplicate;
+
+  /// No description provided for @ontForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'A current local administrator session is required.'**
+  String get ontForbidden;
+
+  /// No description provided for @ontBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Another validation is running. Try again shortly.'**
+  String get ontBusy;
+
+  /// No description provided for @ontLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'The request exceeds a server limit.'**
+  String get ontLimit;
+
+  /// No description provided for @ontBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Current composition'**
+  String get ontBefore;
+
+  /// No description provided for @ontAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Proposed composition'**
+  String get ontAfter;
+
+  /// No description provided for @ontSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get ontSource;
+
+  /// No description provided for @ontEdition.
+  ///
+  /// In en, this message translates to:
+  /// **'Edition'**
+  String get ontEdition;
+
+  /// No description provided for @ontReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt'**
+  String get ontReceipt;
+
+  /// No description provided for @ontSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an edition to inspect its details and available actions.'**
+  String get ontSelect;
+
+  /// No description provided for @ontReferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Historical reference counts are unavailable. Existing associations keep their original edition.'**
+  String get ontReferences;
+
+  /// No description provided for @ontCycle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dependency cycle. Review the imports before retrying.'**
+  String get ontCycle;
+
+  /// No description provided for @ontHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Change head'**
+  String get ontHead;
+
+  /// No description provided for @ontActor.
+  ///
+  /// In en, this message translates to:
+  /// **'Actor'**
+  String get ontActor;
+
+  /// No description provided for @ontLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This edition is protected or already active.'**
+  String get ontLocked;
+
+  /// No description provided for @ontExplicitApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'The operation needs an explicit selection or confirmation.'**
+  String get ontExplicitApproval;
 }
 
 class _AppLocalizationsDelegate

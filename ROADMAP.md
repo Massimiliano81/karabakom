@@ -1,5 +1,9 @@
 # Accepted first-public-release roadmap
 
+## D34.7 — Studio ontology administration
+
+**24 December 2026.** The maintainer accepted D34.6 with its usage and migration limits. [Studio Administration → Ontologies](docs/administrative-ontologies-api.md#d347-studio-administration) is submitted for review. The effective composition stays visible until verified restart. Production AI stays disabled. Visual acceptance, desktop verification and integrated qualification remain open. D34.8 (Retail and E-commerce) awaits authorization.
+
 ## D34.6 — Managed ontology lifecycle
 
 **24 December 2026.** The maintainer approved D34.5 and authorized D34.6. The [lifecycle API and verification record](docs/administrative-ontologies-api.md#d346-lifecycle-and-dependencies) are ready for review. A Local Administrator can plan activation, deactivation, replacement or retirement of staged editions. Confirmed composition changes take effect on verified reopen. Native and the setup baseline are protected. The registration context follows the verified effective composition.
@@ -626,8 +630,8 @@ dependencies and historical publication traceability.
 | D34.3 | [Ontology management backend](docs/administrative-ontologies-api.md) submitted for review. |
 | D34.4 | [External ontology import, language declarations and administrator confirmation](docs/administrative-ontologies-api.md#d344-customer-imports) approved. |
 | D34.5 | [Semantic integration and canonical identity, governed English evidence admission](docs/administrative-ontologies-api.md#d345-semantic-preview) approved. |
-| D34.6 | [Lifecycle, dependencies and governance](docs/administrative-ontologies-api.md#d346-lifecycle-and-dependencies) submitted for review with the documented usage limit. |
-| D34.7 | Studio implementation |
+| D34.6 | [Lifecycle, dependencies and governance](docs/administrative-ontologies-api.md#d346-lifecycle-and-dependencies) approved with the documented usage limit. |
+| D34.7 | [Studio implementation and evidence](docs/administrative-ontologies-api.md#d347-studio-administration) submitted for review with limitations. |
 | D34.8 | Retail and E-commerce |
 | D34.9 | Energy, IoT and Smart Buildings |
 | D34.10 | Healthcare, FHIR and licensed SNOMED CT support |

@@ -11,7 +11,7 @@ Use HTTPS and a live post-bootstrap Local Administrator session. Desktop sends t
 | Method and path under `/api/v1/admin/ontologies` | Input | Result |
 | --- | --- | --- |
 | GET collection | None | Effective composition, inventory revision, first 16 summaries and nextOffset if present. |
-| POST /page | revision, offset | A page at a multiple of 16. Use the returned nextOffset. |
+| POST /page | revision, offset and optional query, kind, state | A page at a multiple of 16. Use the returned nextOffset. |
 | POST /detail | revision, distribution, entry | Selectable root, aliases, coordinates, artifact, license, ontology and version IRIs, required distributions and explicit prerequisites. |
 | POST /preview | revision, distribution, entry | Current and candidate compositions, reviewed edition, transitive descriptor dependencies, resolved document count and digest. |
 | POST /install | revision, distribution, entry, accept | Set accept to the reviewed digest. The server validates again and appends the private receipt only on an exact match. |
@@ -179,3 +179,31 @@ The [lifecycle test](../libraries/karabakom-server/src/test/java/org/karabakom/r
 The initial packaged restart exposed COMPOSITION_MISMATCH in registration startup. The registration service now checks the accepted base and obtains the verified effective context from the store. A disposable HTTPS rehearsal spanning seven process starts exercised two customer roots, an exact dependency pin, blocked removal and replacement, a successful upgrade after deactivation, retirement, packaged BFO activation and deactivation, and pagination of 15 events. Native stayed active and the base lock remained unchanged.
 
 This record does not qualify live migration of a populated registry, physical storage failure, independent review, Windows, Flutter, complete provider-to-consumer qualification or a public release.
+
+## D34.7 Studio administration
+
+The maintainer accepted D34.6 with the documented restrictions on 24 December 2026. D34.7 adds English and Italian controls to Administration → Ontologies. Use the same post-bootstrap Local Administrator session for preview and confirmation. A session change invalidates the operation. Studio requests no provider credentials and uses no AI.
+
+1. Search the inventory or select a type and status. Installed means inactive. Select an edition to inspect its license, requirements, active dependents and provenance. On narrow screens details replace the list. Use Back to return. Dependency links search the inventory. Check the exact version IRI before proceeding.
+2. Review a local package or choose one UTF-8 customer .nt file up to 128 KiB. Preview sends the selected bytes to the configured server. Check namespace rights, language counts and dependencies. For untagged labels, return to the form and preview again with English selected only if every such label is English. Confirm rights and the applicable language declaration. Installation alone leaves matching unchanged.
+3. Semantic preview tests a private schema or property match. Review candidate identity and score. This action neither confirms a registration nor publishes a capability.
+4. Enter a reason and review the plan before changing state. Confirm additional activations together. Inspect the exact receipts and compositions in Technical details. An upgrade retires the prior edition when effective. Retirement of an inactive edition is immediate. The server blocks unresolved usage. No per-edition historical reference count is exposed. Never infer zero usage from an empty dependency list.
+5. While a change is pending, cancel it or perform a controlled server restart. Studio never restarts the server. Refresh after reopening and check History for the effective result. On a conflict or timeout, refresh and check History before any new decision. No automatic write retry.
+
+### Read projections
+
+POST /page accepts an optional nonblank query of up to 256 characters, matched case-insensitively against name, version, distribution, entry and version IRI. The kind field accepts ALL, PACKAGED or CUSTOMER. The state field accepts ALL, AVAILABLE, INSTALLED, ACTIVE or RETIRED. Filters precede pagination. Counts reflect query and kind before the state restriction. Total includes the state restriction. Use offset zero after changing filters. History rejects these filters.
+
+The collection and filtered pages expose pendingAction and pendingEdition alongside the pending digest when applicable. Detail adds installedAt, dependentNames and an optional active predecessor (replaces). Plan adds additionalNames. Events maps receipts to labels in names. Labels are for display only. Receipt IDs, the revision and the accepted digest remain authoritative. Existing response size limits still apply.
+
+### D34.7 verification
+
+Focused Level 3 evidence against D34.6 commit c2d21cd0. The changed HTTP projections, session-bound client, native file chooser integration, localization and shell navigation affect administrative reads and decision presentation. Authorization, lifecycle persistence, provider registration and matching rules are unchanged.
+
+- The offline Maven server reactor package with AdministrativeHttpTest, OntologyLifecycleTest and AiProvidersTest passed 18 tests. A disposable HTTPS store exercised seven server starts and 15 lifecycle events.
+- Flutter analysis and the release Web build with local resources under /studio/ passed. The build reported a Cupertino font warning and 448 existing untranslated messages. The new ontology strings have both English and Italian values.
+- All six [focused tests](../frontend/test/ontologies_test.dart) passed. Coverage includes session binding, dependency consent, stale refusal without retry, language changes at narrow width, matching, history, cancellation, reviewed import bytes and dependency navigation.
+- Chromium loaded the release assets through a local test route with a live disposable HTTPS backend. Local administrator login, inventory, customer detail, activation review, pending change, cancellation and installation history reached the real endpoints. This does not qualify packaged asset delivery or native file selection.
+- Full Flutter suite **NOT PASS**. 142 passed and four image comparisons failed. The same four tests failed on D34.6 in the same environment. Across the eleven emitted image pairs, the three login images and pending access image matched the baseline render pixel for pixel. Differences in the seven administrative views were confined to the navigation region (x 32–196, y 532–672) containing the added menu item. Reference images remain unchanged.
+
+Desktop builds, native picker behavior, independent review, maintainer visual acceptance and full integrated qualification remain open. No release approval is implied.

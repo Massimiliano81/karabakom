@@ -67,33 +67,60 @@ final class OntologyAdministration {
         return entries;
     }
 
+    private static String label(List<OntologyReceipt> history,UUID id) {
+        return history.stream().filter(r -> r.id().equals(id)).map(r -> {
+            var e = r.preview().edition();
+            return e.name()+" · "+e.version();
+        }).findFirst().orElseThrow();
+    }
+
     private static Object page(OntologyInventory inventory,List<OntologyReceipt> history,String revision,
-                               boolean audit,int offset,OntologyLifecycle.State state) {
-        var entries = entries(inventory,history);
-        int count = audit ? history.size() : entries.size();
-        if (offset<0 || offset%PAGE!=0 || offset>0 && offset>=count) throw new IllegalArgumentException();
-        int end = Math.min(count,offset+PAGE);
+                               boolean audit,int offset,OntologyLifecycle.State state,JsonObject input) {
+        String query = input.has("query") ? text(input,"query").strip().toLowerCase(Locale.ROOT) : "";
+        String kind = input.has("kind") ? text(input,"kind") : "ALL";
+        String status = input.has("state") ? text(input,"state") : "ALL";
+        if (!Set.of("ALL","CUSTOMER","PACKAGED").contains(kind)
+                || !Set.of("ALL","AVAILABLE","INSTALLED","ACTIVE","RETIRED").contains(status)
+                || offset<0 || offset%PAGE!=0) throw new IllegalArgumentException();
         var rows = new ArrayList<Object>();
-        for (int i=offset;i<end;i++) {
-            if (audit) {
-                rows.add(history.get(i));
-                continue;
+        var counts = new TreeMap<String,Integer>();
+        int count = 0;
+        if (audit) {
+            count = history.size();
+            if (offset<count) rows.addAll(history.subList(offset,Math.min(count,offset+PAGE)));
+        } else {
+            var installed = new HashMap<OntologyInventory.Edition,UUID>();
+            for (var item : history)
+                if (item.importDecision()!=null || inventory.identity().equals(item.inventory()))
+                    installed.put(item.preview().edition(),item.id());
+            for (var e : entries(inventory,history)) {
+                boolean customer = e.distribution().startsWith("external-");
+                if (!kind.equals("ALL") && customer!=kind.equals("CUSTOMER")) continue;
+                if (!query.isEmpty() && !(e.name()+" "+e.version()+" "+e.distribution()+" "+e.entry()+" "+Objects.toString(e.versionIri(),""))
+                        .toLowerCase(Locale.ROOT).contains(query)) continue;
+                var id = installed.get(e);
+                String value = e.active() || id!=null && state.active().contains(id) ? "ACTIVE"
+                        : id==null ? "AVAILABLE" : state.retired().contains(id) ? "RETIRED" : "INSTALLED";
+                counts.merge(value,1,Integer::sum);
+                if (!status.equals("ALL") && !status.equals(value)) continue;
+                if (count++>=offset && rows.size()<PAGE) rows.add(new Row(e.distribution(),e.entry(),e.name(),
+                        e.version(),value,e.protectedRoot(),id));
             }
-            var edition = entries.get(i);
-            var installed = installed(inventory,history,edition);
-            rows.add(new Row(edition.distribution(),edition.entry(),edition.name(),edition.version(),
-                    edition.active() || installed.filter(r -> state.active().contains(r.id())).isPresent() ? "ACTIVE"
-                            : installed.filter(r -> state.retired().contains(r.id())).isPresent() ? "RETIRED"
-                            : installed.isPresent() ? "INSTALLED" : "AVAILABLE",
-                    edition.protectedRoot(),installed.map(OntologyReceipt::id).orElse(null)));
         }
+        if (offset>0 && offset>=count) throw new IllegalArgumentException();
         var result = new LinkedHashMap<String,Object>();
         result.put("composition",state.composition());
         result.put("baseComposition",inventory.composition());
-        if (state.pending()!=null) result.put("pendingRestart",state.pending().digest());
+        if (state.pending()!=null) {
+            result.put("pendingRestart",state.pending().digest());
+            result.put("pendingAction",state.pending().action());
+            result.put("pendingEdition",label(history,state.pending().receipt()));
+        }
         result.put("revision",revision);
         result.put("items",rows);
-        if (end<count) result.put("nextOffset",end);
+        result.put("total",count);
+        if (!audit) result.put("counts",counts);
+        if (offset+rows.size()<count) result.put("nextOffset",offset+rows.size());
         return result;
     }
 
@@ -202,6 +229,10 @@ final class OntologyAdministration {
             var result = new LinkedHashMap<String,Object>();
             result.put("revision",revision);
             result.put("items",events.subList(offset,limit));
+            var names = new HashMap<UUID,String>();
+            for (var event : events.subList(offset,limit))
+                names.put(event.plan().receipt(),label(history,event.plan().receipt()));
+            result.put("names",names);
             if (limit<events.size()) result.put("nextOffset",limit);
             return result;
         }
@@ -222,7 +253,8 @@ final class OntologyAdministration {
         var plan = store.planOntology(directory,state,history,revision,action,id,reason);
         if (JSON.toJson(plan).getBytes(StandardCharsets.UTF_8).length>12000)
             throw new IllegalStateException("ONTOLOGY_RESPONSE_LIMIT");
-        if (!apply) return Map.of("plan",plan,"accept",plan.digest());
+        if (!apply) return Map.of("plan",plan,"accept",plan.digest(),"additionalNames",
+                plan.selection().additional().stream().map(key -> label(history,key)).toList());
         if (!plan.digest().equals(text(input,"accept"))) throw new ConcurrentModificationException();
         if (!flag(input,"confirmDependencies") && (!plan.selection().additional().isEmpty()
                 || !plan.selection().required().isEmpty())) throw new IllegalStateException("CONFIRMATION_REQUIRED");
@@ -271,11 +303,13 @@ final class OntologyAdministration {
                     authorize.run();
                 });
             } else if (first || action.equals("/page") || action.equals("/history")) {
-                if (!first && (!input.keySet().equals(Set.of("revision","offset"))
+                if (!first && (!input.keySet().containsAll(Set.of("revision","offset"))
+                        || !(action.equals("/page") ? Set.of("revision","offset","query","state","kind")
+                                : Set.of("revision","offset")).containsAll(input.keySet())
                         || !input.get("offset").isJsonPrimitive() || !input.getAsJsonPrimitive("offset").isNumber()))
                     throw new IllegalArgumentException();
                 response = page(inventory,history,revision,action.equals("/history"),
-                        first ? 0 : Math.toIntExact(input.get("offset").getAsLong()),state);
+                        first ? 0 : Math.toIntExact(input.get("offset").getAsLong()),state,input);
             } else if (action.equals("/detail")) {
                 if (!input.keySet().equals(Set.of("revision","distribution","entry"))) throw new IllegalArgumentException();
                 String distribution = text(input,"distribution"), entry = text(input,"entry");
@@ -295,6 +329,11 @@ final class OntologyAdministration {
                                     || edition.versionIri()!=null && r.preview().dependencies().contains(edition.versionIri()))
                             .map(OntologyReceipt::id).toList();
                     detail.add("activeDependents",JSON.toJsonTree(dependents));
+                    detail.add("dependentNames",JSON.toJsonTree(dependents.stream().map(id -> label(history,id)).toList()));
+                    history.stream().filter(r -> !r.id().equals(receipt.id()) && state.active().contains(r.id())
+                            && r.preview().edition().ontologyIri().equals(edition.ontologyIri())).findFirst()
+                            .ifPresent(r -> detail.addProperty("replaces",label(history,r.id())));
+                    detail.addProperty("installedAt",receipt.time());
                 }
                 response = detail;
             } else {

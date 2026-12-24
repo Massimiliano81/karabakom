@@ -83,3 +83,9 @@ platform. Keep these cases isolated when theme initialization depends on the
 first platform used in a test file. The [font helper](test/studio_fonts.dart)
 uses the SDK's Material assets. These comparisons do not qualify native window
 management, browser callbacks or operating-system fonts.
+
+## Administration → Ontologies
+
+After bootstrap, sign in as Local Administrator. Open Ontologies to filter editions, review dependencies and inspect the effective state. Select a packaged edition or choose a customer UTF-8 N-Triples file. Preview sends the selected bytes to the configured server. Review the version, license and language counts. Installation creates an inactive edition. Activation requires its own reviewed plan.
+
+Use History to check the outcome before retrying an interrupted operation. Refresh after restart. See the [operator steps and qualification limits](../docs/administrative-ontologies-api.md#d347-studio-administration). The file chooser uses Flutter file_selector. Sandboxed macOS builds request read-only access to user-selected files.

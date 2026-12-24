@@ -2674,4 +2674,374 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get bootPath =>
       'Inserisci un nome come public-keys.json senza cartella o URL.';
+
+  @override
+  String get ontTitle => 'Ontologie';
+
+  @override
+  String get ontIntro =>
+      'Gestisci le edizioni installate e le relative dipendenze.';
+
+  @override
+  String get ontImport => 'Importa ontologia';
+
+  @override
+  String get ontName => 'Nome';
+
+  @override
+  String get ontType => 'Tipo';
+
+  @override
+  String get ontVersion => 'Versione';
+
+  @override
+  String get ontState => 'Stato';
+
+  @override
+  String get ontAll => 'Tutte';
+
+  @override
+  String get ontAvailable => 'Disponibili';
+
+  @override
+  String get ontInstalled => 'Installate';
+
+  @override
+  String get ontActive => 'Attive';
+
+  @override
+  String get ontRetired => 'Ritirate';
+
+  @override
+  String get ontAvailableOne => 'Disponibile';
+
+  @override
+  String get ontInstalledOne => 'Installata';
+
+  @override
+  String get ontActiveOne => 'Attiva';
+
+  @override
+  String get ontRetiredOne => 'Ritirata';
+
+  @override
+  String get ontAllTypes => 'Tutti i tipi';
+
+  @override
+  String get ontPackaged => 'Inclusa';
+
+  @override
+  String get ontCustomer => 'Aziendale';
+
+  @override
+  String get ontSearch => 'Cerca per nome o versione';
+
+  @override
+  String get ontClear => 'Azzera filtri';
+
+  @override
+  String get ontRefresh => 'Aggiorna';
+
+  @override
+  String get ontEmpty => 'Nessuna edizione corrisponde ai filtri.';
+
+  @override
+  String get ontPrevious => 'Pagina precedente';
+
+  @override
+  String get ontNext => 'Pagina successiva';
+
+  @override
+  String get ontDetails => 'Dettagli edizione';
+
+  @override
+  String get ontProtected => 'Native è sempre attiva.';
+
+  @override
+  String get ontBaseline => 'Gestita dalla configurazione di installazione.';
+
+  @override
+  String get ontLicense => 'Licenza';
+
+  @override
+  String get ontDependencies => 'Dipendenze';
+
+  @override
+  String get ontDependents => 'Dipendenti attive';
+
+  @override
+  String get ontTechnical => 'Dettagli tecnici';
+
+  @override
+  String get ontNone => 'Nessuna';
+
+  @override
+  String get ontHistory => 'Cronologia';
+
+  @override
+  String get ontInstalls => 'Installazioni';
+
+  @override
+  String get ontEvents => 'Ciclo di vita';
+
+  @override
+  String get ontNoHistory => 'Nessun evento registrato.';
+
+  @override
+  String get ontReason => 'Motivo della modifica';
+
+  @override
+  String get ontPlan => 'Esamina modifica';
+
+  @override
+  String get ontInstall => 'Installa';
+
+  @override
+  String get ontActivate => 'Attiva';
+
+  @override
+  String get ontDeactivate => 'Disattiva';
+
+  @override
+  String get ontUpgrade => 'Aggiorna versione';
+
+  @override
+  String get ontRetire => 'Ritira';
+
+  @override
+  String get ontApply => 'Conferma modifica';
+
+  @override
+  String get ontCancel => 'Annulla';
+
+  @override
+  String get ontClose => 'Chiudi';
+
+  @override
+  String get ontReview => 'Verifica installazione';
+
+  @override
+  String get ontInactive =>
+      'L’edizione viene installata ma resta inattiva. L’attivazione è un passaggio separato.';
+
+  @override
+  String get ontPending => 'In attesa di riavvio';
+
+  @override
+  String get ontRestart =>
+      'Le modifiche diventano effettive solo dopo un riavvio verificato. Fino ad allora resta attiva la composizione attuale.';
+
+  @override
+  String get ontRetireWarning =>
+      'Il ritiro è immediato e irreversibile. Il file originale e la cronologia vengono conservati.';
+
+  @override
+  String get ontReplaces => 'Sostituisce e ritira';
+
+  @override
+  String get ontAdditional => 'Attiva anche';
+
+  @override
+  String get ontConsent =>
+      'Approvo le dipendenze elencate e le eventuali attivazioni aggiuntive.';
+
+  @override
+  String get ontCancelPending => 'Annulla modifica in attesa';
+
+  @override
+  String get ontKeep => 'Mantieni modifica';
+
+  @override
+  String get ontApplied => 'Applicata';
+
+  @override
+  String get ontCancelled => 'Annullata';
+
+  @override
+  String get ontRejected => 'Respinta';
+
+  @override
+  String get ontSaved =>
+      'Decisione registrata. Verifica lo stato effettivo nell’inventario.';
+
+  @override
+  String get ontChoose => 'Scegli file';
+
+  @override
+  String get ontFileHelp =>
+      'Seleziona un file N-Triples UTF-8 (.nt), fino a 128 KiB e 2.048 triple. L’anteprima lo invia al tuo server Karabakom per la verifica.';
+
+  @override
+  String get ontFileError => 'Scegli un file .nt UTF-8 valido fino a 128 KiB.';
+
+  @override
+  String get ontAscii =>
+      'Usa un nome breve e un identificativo di licenza in caratteri ASCII.';
+
+  @override
+  String get ontLanguage => 'Lingua della fonte';
+
+  @override
+  String get ontTagged => 'Usa solo i tag di lingua';
+
+  @override
+  String get ontEnglish => 'Le etichette senza tag sono in inglese';
+
+  @override
+  String get ontTags =>
+      'I tag espliciti vengono conservati. Le altre lingue sono escluse da English-3.';
+
+  @override
+  String get ontExplicit => 'Inglese';
+
+  @override
+  String get ontUntagged => 'Senza tag';
+
+  @override
+  String get ontOther => 'Altre lingue';
+
+  @override
+  String get ontRights =>
+      'Confermo la titolarità del namespace e il diritto di archiviare questa ontologia.';
+
+  @override
+  String get ontEnglishConsent =>
+      'Ho verificato che tutte le etichette senza tag sono in inglese.';
+
+  @override
+  String get ontLanguageRequired =>
+      'Verifica le etichette senza tag. Dichiara l’inglese solo se lo sono tutte, poi ripeti l’anteprima.';
+
+  @override
+  String get ontPreview => 'Anteprima';
+
+  @override
+  String get ontSemantics => 'Anteprima semantica';
+
+  @override
+  String get ontConcepts => 'Concetti';
+
+  @override
+  String get ontShared => 'Etichette condivise';
+
+  @override
+  String get ontProbe => 'Prova associazione';
+
+  @override
+  String get ontQuery => 'Nome da associare';
+
+  @override
+  String get ontDescription => 'Descrizione indipendente (facoltativa)';
+
+  @override
+  String get ontSchema => 'Schema';
+
+  @override
+  String get ontProperty => 'Proprietà';
+
+  @override
+  String get ontMatch => 'Valuta';
+
+  @override
+  String get ontStrong => 'Evidenza forte';
+
+  @override
+  String get ontAmbiguous => 'Ambigua';
+
+  @override
+  String get ontUnmatched => 'Nessuna corrispondenza';
+
+  @override
+  String get ontScope =>
+      'Anteprima privata English-3. Nessuna pubblicazione o modifica alla discovery.';
+
+  @override
+  String get ontEvidence => 'Evidenze ammesse';
+
+  @override
+  String get ontReviewRequired => 'Verifica necessaria';
+
+  @override
+  String get ontNoTerms => 'Nessun concetto idoneo in questa edizione.';
+
+  @override
+  String get ontUnavailable =>
+      'Richiesta non completata. Aggiorna l’inventario e verifica la cronologia prima di riprovare.';
+
+  @override
+  String get ontStale =>
+      'L’inventario è cambiato. Aggiorna e verifica il nuovo stato.';
+
+  @override
+  String get ontImpact =>
+      'Registrazioni o dati semantici esistenti richiedono una verifica d’impatto. Modifica bloccata.';
+
+  @override
+  String get ontConflict =>
+      'Risolvi i conflitti di identità o le etichette condivise prima dell’attivazione.';
+
+  @override
+  String get ontInUse =>
+      'Un’edizione attiva richiede questa versione. Prima disattiva l’edizione dipendente.';
+
+  @override
+  String get ontMissing =>
+      'Una dipendenza è mancante, inattiva o ritirata. Verifica l’IRI della versione esatta.';
+
+  @override
+  String get ontInvalid =>
+      'Verifica file, IRI dell’ontologia e della versione, etichette, nome e licenza.';
+
+  @override
+  String get ontDuplicate => 'Questa edizione è già stata installata.';
+
+  @override
+  String get ontForbidden =>
+      'Serve una sessione attiva di amministratore locale.';
+
+  @override
+  String get ontBusy => 'È in corso un’altra verifica. Riprova tra poco.';
+
+  @override
+  String get ontLimit => 'La richiesta supera un limite del server.';
+
+  @override
+  String get ontBefore => 'Composizione attuale';
+
+  @override
+  String get ontAfter => 'Composizione proposta';
+
+  @override
+  String get ontSource => 'Fonte';
+
+  @override
+  String get ontEdition => 'Edizione';
+
+  @override
+  String get ontReceipt => 'Ricevuta';
+
+  @override
+  String get ontSelect =>
+      'Seleziona un’edizione per vedere i dettagli e le azioni disponibili.';
+
+  @override
+  String get ontReferences =>
+      'Il numero di riferimenti storici non è disponibile. Le associazioni esistenti conservano l’edizione originale.';
+
+  @override
+  String get ontCycle =>
+      'Dipendenza ciclica. Controlla le importazioni prima di riprovare.';
+
+  @override
+  String get ontHead => 'Ultima decisione';
+
+  @override
+  String get ontActor => 'Autore';
+
+  @override
+  String get ontLocked => 'Questa edizione è protetta o già attiva.';
+
+  @override
+  String get ontExplicitApproval =>
+      'L’operazione richiede una selezione o una conferma esplicita.';
 }

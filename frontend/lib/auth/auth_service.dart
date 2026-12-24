@@ -627,6 +627,27 @@ class AuthenticationService extends ChangeNotifier {
     return _sendAdministrator(method, path, body);
   }
 
+  bool get canManageOntologies =>
+      administrator && !administratorBootstrap &&
+      administratorNavigation.contains('administration');
+
+  /// Bind the whole preview/confirmation exchange to one local session.
+  Future<http.Response> ontologyRequest(int generation, String operation, Map<String,dynamic>? body) async {
+    const allowed = {'page','detail','history','events','preview','install','plan','apply',
+      'cancel','import/preview','import/install','semantics','match'};
+    if (!canManageOntologies || _server == null || generation != _sessionGeneration ||
+        (operation.isEmpty ? body != null : !allowed.contains(operation) || body == null)) {
+      throw const AuthenticationException(AuthFailure.forbidden);
+    }
+    const root = '/api/v1/admin/ontologies';
+    final response = await _sendAdministrator(operation.isEmpty ? 'GET' : 'POST',
+      operation.isEmpty ? root : '$root/$operation', body);
+    if (!canManageOntologies || generation != _sessionGeneration) {
+      throw const AuthenticationException(AuthFailure.cancelled);
+    }
+    return response;
+  }
+
   Future<http.Response> aiProvidersRequest(
     String method,
     String suffix,

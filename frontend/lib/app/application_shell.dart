@@ -5,6 +5,7 @@ import 'package:karabakom_studio/l10n/app_localizations.dart';
 
 import '../auth/auth_service.dart';
 import '../ai/api.dart';
+import '../ontologies/screen.dart';
 import '../ai/workspace.dart';
 import 'identity_provider_screen.dart';
 import 'users_roles_screen.dart';
@@ -218,6 +219,13 @@ class _ApplicationShellState extends State<ApplicationShell> {
                     selected: usersSelected,
                     onSelected: () => _select('users'),
                   ),
+                if (widget.authenticationService.canManageOntologies)
+                  item(
+                    s.ontTitle,
+                    Icons.account_tree_outlined,
+                    selected: selected == 'ontologies',
+                    onSelected: () => _select('ontologies'),
+                  ),
                 if (widget.authenticationService.canManageAiProviders)
                   item(
                     s.aiAdministration,
@@ -399,6 +407,12 @@ class _ApplicationShellState extends State<ApplicationShell> {
                     ? RegistryScreen(
                         onSectors: (values) => setState(() => sectors = values),
                         authenticationService: widget.authenticationService,
+                      )
+                    : selected == 'ontologies' &&
+                          widget.authenticationService.canManageOntologies
+                    ? OntologyScreen(
+                        key: ValueKey(widget.authenticationService.sessionGeneration),
+                        authentication: widget.authenticationService,
                       )
                     : selected == 'policies' && usersAvailable
                     ? ApprovalPolicy(

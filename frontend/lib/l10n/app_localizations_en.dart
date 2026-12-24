@@ -2664,4 +2664,372 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get bootPath =>
       'Enter a filename such as public-keys.json without a folder or URL.';
+
+  @override
+  String get ontTitle => 'Ontologies';
+
+  @override
+  String get ontIntro => 'Manage installed editions and their dependencies.';
+
+  @override
+  String get ontImport => 'Import ontology';
+
+  @override
+  String get ontName => 'Name';
+
+  @override
+  String get ontType => 'Type';
+
+  @override
+  String get ontVersion => 'Version';
+
+  @override
+  String get ontState => 'Status';
+
+  @override
+  String get ontAll => 'All';
+
+  @override
+  String get ontAvailable => 'Available';
+
+  @override
+  String get ontInstalled => 'Installed';
+
+  @override
+  String get ontActive => 'Active';
+
+  @override
+  String get ontRetired => 'Retired';
+
+  @override
+  String get ontAvailableOne => 'Available';
+
+  @override
+  String get ontInstalledOne => 'Installed';
+
+  @override
+  String get ontActiveOne => 'Active';
+
+  @override
+  String get ontRetiredOne => 'Retired';
+
+  @override
+  String get ontAllTypes => 'All types';
+
+  @override
+  String get ontPackaged => 'Packaged';
+
+  @override
+  String get ontCustomer => 'Customer';
+
+  @override
+  String get ontSearch => 'Search by name or version';
+
+  @override
+  String get ontClear => 'Clear filters';
+
+  @override
+  String get ontRefresh => 'Refresh';
+
+  @override
+  String get ontEmpty => 'No editions match these filters.';
+
+  @override
+  String get ontPrevious => 'Previous page';
+
+  @override
+  String get ontNext => 'Next page';
+
+  @override
+  String get ontDetails => 'Edition details';
+
+  @override
+  String get ontProtected => 'Native is always active.';
+
+  @override
+  String get ontBaseline => 'Managed by the installation configuration.';
+
+  @override
+  String get ontLicense => 'License';
+
+  @override
+  String get ontDependencies => 'Dependencies';
+
+  @override
+  String get ontDependents => 'Active dependents';
+
+  @override
+  String get ontTechnical => 'Technical details';
+
+  @override
+  String get ontNone => 'None';
+
+  @override
+  String get ontHistory => 'History';
+
+  @override
+  String get ontInstalls => 'Installations';
+
+  @override
+  String get ontEvents => 'Lifecycle';
+
+  @override
+  String get ontNoHistory => 'No events recorded.';
+
+  @override
+  String get ontReason => 'Reason for change';
+
+  @override
+  String get ontPlan => 'Review change';
+
+  @override
+  String get ontInstall => 'Install';
+
+  @override
+  String get ontActivate => 'Activate';
+
+  @override
+  String get ontDeactivate => 'Deactivate';
+
+  @override
+  String get ontUpgrade => 'Upgrade';
+
+  @override
+  String get ontRetire => 'Retire';
+
+  @override
+  String get ontApply => 'Confirm change';
+
+  @override
+  String get ontCancel => 'Cancel';
+
+  @override
+  String get ontClose => 'Close';
+
+  @override
+  String get ontReview => 'Review installation';
+
+  @override
+  String get ontInactive =>
+      'Installation keeps the edition inactive. Activation is a separate step.';
+
+  @override
+  String get ontPending => 'Waiting for restart';
+
+  @override
+  String get ontRestart =>
+      'Changes take effect only after a verified restart. The current composition stays active until then.';
+
+  @override
+  String get ontRetireWarning =>
+      'Retirement is immediate and irreversible. The original source and history are retained.';
+
+  @override
+  String get ontReplaces => 'Replaces and retires';
+
+  @override
+  String get ontAdditional => 'Also activate';
+
+  @override
+  String get ontConsent =>
+      'I approve the listed dependencies and any additional activations.';
+
+  @override
+  String get ontCancelPending => 'Cancel pending change';
+
+  @override
+  String get ontKeep => 'Keep change';
+
+  @override
+  String get ontApplied => 'Applied';
+
+  @override
+  String get ontCancelled => 'Cancelled';
+
+  @override
+  String get ontRejected => 'Rejected';
+
+  @override
+  String get ontSaved =>
+      'Decision recorded. Check the inventory for the effective state.';
+
+  @override
+  String get ontChoose => 'Choose file';
+
+  @override
+  String get ontFileHelp =>
+      'Select one UTF-8 N-Triples file (.nt), up to 128 KiB and 2,048 triples. Preview sends it to your Karabakom server for validation.';
+
+  @override
+  String get ontFileError => 'Choose a valid UTF-8 .nt file up to 128 KiB.';
+
+  @override
+  String get ontAscii => 'Use a short name and license identifier in ASCII.';
+
+  @override
+  String get ontLanguage => 'Source language';
+
+  @override
+  String get ontTagged => 'Use language tags only';
+
+  @override
+  String get ontEnglish => 'Untagged labels are English';
+
+  @override
+  String get ontTags =>
+      'Explicit tags are preserved. Other languages are excluded from English-3.';
+
+  @override
+  String get ontExplicit => 'English';
+
+  @override
+  String get ontUntagged => 'Untagged';
+
+  @override
+  String get ontOther => 'Other languages';
+
+  @override
+  String get ontRights =>
+      'I confirm namespace ownership and permission to store this ontology.';
+
+  @override
+  String get ontEnglishConsent =>
+      'I verified that all untagged labels are English.';
+
+  @override
+  String get ontLanguageRequired =>
+      'Review the untagged labels. Declare English only if every untagged label is English, then preview again.';
+
+  @override
+  String get ontPreview => 'Preview';
+
+  @override
+  String get ontSemantics => 'Semantic preview';
+
+  @override
+  String get ontConcepts => 'Concepts';
+
+  @override
+  String get ontShared => 'Shared labels';
+
+  @override
+  String get ontProbe => 'Test matching';
+
+  @override
+  String get ontQuery => 'Name to match';
+
+  @override
+  String get ontDescription => 'Independent description (optional)';
+
+  @override
+  String get ontSchema => 'Schema';
+
+  @override
+  String get ontProperty => 'Property';
+
+  @override
+  String get ontMatch => 'Evaluate';
+
+  @override
+  String get ontStrong => 'Strong evidence';
+
+  @override
+  String get ontAmbiguous => 'Ambiguous';
+
+  @override
+  String get ontUnmatched => 'No match';
+
+  @override
+  String get ontScope =>
+      'Private English-3 preview. No publication or changes to discovery.';
+
+  @override
+  String get ontEvidence => 'Admitted evidence';
+
+  @override
+  String get ontReviewRequired => 'Review required';
+
+  @override
+  String get ontNoTerms => 'No eligible concepts in this edition.';
+
+  @override
+  String get ontUnavailable =>
+      'Unable to complete the request. Refresh the inventory and check history before retrying.';
+
+  @override
+  String get ontStale =>
+      'The inventory changed. Refresh and review the new state.';
+
+  @override
+  String get ontImpact =>
+      'Existing registrations or semantic records require an impact review. The change is blocked.';
+
+  @override
+  String get ontConflict =>
+      'Resolve the conflicting identities or shared labels before activation.';
+
+  @override
+  String get ontInUse =>
+      'An active edition requires this version. Deactivate the dependent edition first.';
+
+  @override
+  String get ontMissing =>
+      'A required edition is missing, inactive or retired. Check the exact version IRI.';
+
+  @override
+  String get ontInvalid =>
+      'Check the file, ontology and version IRIs, labels, name and license.';
+
+  @override
+  String get ontDuplicate => 'This edition has already been installed.';
+
+  @override
+  String get ontForbidden =>
+      'A current local administrator session is required.';
+
+  @override
+  String get ontBusy => 'Another validation is running. Try again shortly.';
+
+  @override
+  String get ontLimit => 'The request exceeds a server limit.';
+
+  @override
+  String get ontBefore => 'Current composition';
+
+  @override
+  String get ontAfter => 'Proposed composition';
+
+  @override
+  String get ontSource => 'Source';
+
+  @override
+  String get ontEdition => 'Edition';
+
+  @override
+  String get ontReceipt => 'Receipt';
+
+  @override
+  String get ontSelect =>
+      'Select an edition to inspect its details and available actions.';
+
+  @override
+  String get ontReferences =>
+      'Historical reference counts are unavailable. Existing associations keep their original edition.';
+
+  @override
+  String get ontCycle =>
+      'Dependency cycle. Review the imports before retrying.';
+
+  @override
+  String get ontHead => 'Change head';
+
+  @override
+  String get ontActor => 'Actor';
+
+  @override
+  String get ontLocked => 'This edition is protected or already active.';
+
+  @override
+  String get ontExplicitApproval =>
+      'The operation needs an explicit selection or confirmation.';
 }
