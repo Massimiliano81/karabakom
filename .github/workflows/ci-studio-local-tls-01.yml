@@ -1,0 +1,47 @@
+name: Studio local certificate verification
+on:
+  push:
+    branches: [ci-studio-local-tls-01]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: |
+          cd tests/studio_demo
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=TestCA -keyout ca.key -out ca.pem
+          openssl req -newkey rsa:2048 -nodes -subj /CN=localhost -out req -keyout leaf.key
+          echo subjectAltName=DNS:localhost >ext
+          openssl x509 -req -in req -CA ca.pem -CAkey ca.key -CAcreateserial -out leaf.pem -days 1 -extfile ext
+          echo disposable >password
+          openssl pkcs12 -export -in leaf.pem -inkey leaf.key -certfile ca.pem -out server.p12 -passout file:password
+          python - <<'PY'
+          import live,demo,ssl,subprocess,http.server,threading,urllib.error
+          demo.inspect_server=lambda: {"Image":"local"}
+          def testdocker(*args):
+              if args[0]=="volume": return ""
+              return subprocess.check_output(["keytool",*[x.replace("/tls/","") for x in args[args.index("keytool")+2:]]],text=True)
+          demo.docker=testdocker
+          class H(http.server.BaseHTTPRequestHandler):
+              def do_GET(self):
+                  self.send_response(200)
+                  self.end_headers()
+                  self.wfile.write(b'{"bootstrap":false}')
+          server=http.server.HTTPServer(("127.0.0.1",8443),H)
+          ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+          ctx.load_cert_chain("leaf.pem","leaf.key")
+          server.socket=ctx.wrap_socket(server.socket,server_side=True)
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          assert live.request("auth/configuration")["bootstrap"] is False
+          demo.local_leaf=lambda:open("ca.pem").read()
+          try: live.request("auth/configuration")
+          except urllib.error.URLError as e: assert isinstance(e.reason,ssl.SSLCertVerificationError)
+          else: raise AssertionError("Certificate mismatch accepted")
+          PY
