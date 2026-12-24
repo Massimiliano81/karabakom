@@ -363,6 +363,9 @@ public class RegistryTest {
             paths.add("/fixture" + i, path);
         }
         var active = new HashMap<String,UUID>();
+        var pendingBeforeEnable = new HashSet<UUID>();
+        var confirmations = new HashMap<UUID,RegistryJournal.Confirmation>();
+        var publications = new HashMap<UUID,RegistryJournal.Decision>();
         RegistryJournal.ChangeRequest requested = null;
         RegistryJournal.Correction manual = null;
         var originalPaths = paths.deepCopy();
@@ -380,7 +383,11 @@ public class RegistryTest {
                     .addProperty("unsupportedExample", true);
             String version = Integer.toString(pass);
             var submitted = paths.deepCopy();
-            if (automatic) for (int i = pass == 1 ? 2 : 7; i < 100; i++) submitted.remove("/fixture" + i);
+            if (automatic) {
+                for (int i = pass == 1 ? 2 : 8; i < 100; i++) submitted.remove("/fixture" + i);
+                if (pass == 2) submitted.getAsJsonObject("/fixture7").getAsJsonObject("get")
+                        .addProperty("unsupportedExample",true);
+            }
             var bytes = ("{\"openapi\":\"3.1.1\",\"info\":{\"title\":\"Synthetic\",\"version\":\"" + version
                     + "\"},\"servers\":[{\"url\":\"https://provider.example\"}],\"paths\":" + submitted + "}")
                     .getBytes(StandardCharsets.UTF_8);
@@ -411,6 +418,11 @@ public class RegistryTest {
                         assertEquals(97,original.stream().filter(m -> "ACCEPTANCE".equals(m.outcome())).count());
                         assertEquals(3,original.stream().filter(m -> "TRIAGE".equals(m.outcome())).count());
                         assertEquals(97,original.stream().filter(RegistryJournal.OfferingLink::reused).count());
+                        var privateJournal = attachedJournal(service,registry);
+                        for (var link : original) {
+                            if ("TRIAGE".equals(link.outcome())) assertNull(link.reviewId());
+                            else assertPending(privateJournal,link.reviewId());
+                        }
                         var queue = (Map<?,?>)registry.approvals(reviewer,Map.of("queue","triage"),correlation,new ProviderReadBudget());
                         var row = ((List<?>)queue.get("items")).stream().map(v -> (Map<?,?>)v)
                                 .filter(v -> receipt.equals(v.get("registration"))).findFirst().orElseThrow();
@@ -451,17 +463,8 @@ public class RegistryTest {
                         }
                         var item = selected.items().stream().filter(m -> "TRIAGE".equals(m.outcome())
                                 && !skipped.equals(m.offeringId())).findFirst().orElseThrow();
-                        var cmd = new HashMap<>(Map.of("action","TARGETS","generation",page.generation().toString(),
-                                "offset",Integer.toString(pos),"offering",item.offeringId(),"revision",item.revisionId(),
-                                "assessment",item.assessmentId()));
-                        var options = (Map<?,?>)registry.triage(reviewer,receipt,cmd,correlation);
-                        var target = (Map<?,?>)((List<?>)options.get("targets")).getFirst();
-                        cmd.put("action","SET_OVERRIDE");
-                        cmd.put("selector",target.get("selector").toString());
-                        cmd.put("concept",definition.iri());
-                        cmd.put("edition",targetEdition);
-                        cmd.put("version","NONE");
-                        cmd.put("reason","Independently checked source meaning");
+                        var cmd = overrideCommand(registry,reviewer,page.generation(),receipt,pos,item,
+                                definition.iri(),targetEdition,correlation);
                         manual = (RegistryJournal.Correction)registry.triage(reviewer,receipt,cmd,correlation);
                         assertFalse(idle.active(receipt));
                         assertEquals(0,idle.metrics().calls());
@@ -489,6 +492,11 @@ public class RegistryTest {
                                 .findFirst().orElseThrow();
                         if (pass == 4) {
                             assertEquals("OVERRIDE_CONFLICT",item.reason());
+                            var live = active.get(item.offeringId());
+                            assertNotNull(live);
+                            var persisted = attachedJournal(service,registry);
+                            assertEquals(publications.get(live),persisted.latest(live).orElseThrow());
+                            assertTrue(persisted.activePredecessor(live,publications.get(live).id()));
                             assertNull(item.reviewId());
                             var retire = Map.of("action","RETIRE_OVERRIDE","generation",page.generation().toString(),
                                     "offset",Integer.toString(offset),"offering",item.offeringId(),"revision",item.revisionId(),
@@ -515,6 +523,7 @@ public class RegistryTest {
                             proposal.put("preview",preview.preview());
                             registry.synonyms(steward,proposal,correlation);
                             assertThrows(IllegalStateException.class,() -> registry.synonyms(steward,proposal,correlation));
+                            checkSharedFailure(service,provider,registry,source,version,bytes,correlation);
                             continue;
                         }
                         assertEquals("ACCEPTANCE",item.outcome(),item.reason());
@@ -540,6 +549,9 @@ public class RegistryTest {
                                 .anyMatch(v -> item.reviewId().equals(v.get("registration"))));
                         registry.confirmNative(independent,item.reviewId(),q.id(),digest,correlation);
                         assertEquals("HUMAN",ref.get().confirmation(item.reviewId()).orElseThrow().audit().mode());
+                        active.put(item.offeringId(),item.reviewId());
+                        publications.put(item.reviewId(),ref.get().latest(item.reviewId()).orElseThrow());
+                        assertEquals("PUBLISHED",publications.get(item.reviewId()).state());
                     }
                 }
                 var reviews = new ArrayList<RegistryJournal.OfferingLink>();
@@ -580,6 +592,9 @@ public class RegistryTest {
                     assertFalse(SemanticRegistry.automaticEvidence(true,false,true));
                     if (pass == 1) {
                         assertFalse(policy.automaticApprovals());
+                        reviews.forEach(link -> pendingBeforeEnable.add(link.reviewId()));
+                        assertEquals(2,pendingBeforeEnable.size());
+                        pendingBeforeEnable.forEach(id -> assertPending(journal,id));
                         assertThrows(SecurityException.class, () -> registry.configureApprovals(policy.revision(),
                                 true,correlation,() -> { throw new SecurityException(); }));
                         assertEquals(policy,registry.approvalPolicy());
@@ -589,9 +604,18 @@ public class RegistryTest {
                         assertEquals(0,registry.processApprovals(8));
                     } else {
                         assertTrue(policy.automaticApprovals());
+                        pendingBeforeEnable.forEach(id -> assertPending(journal,id));
+                        assertTrue(reviews.stream().map(RegistryJournal.OfferingLink::reviewId)
+                                .toList().containsAll(pendingBeforeEnable));
                         assertEquals(6,ready);
-                        assertEquals(1,triage);
-                        assertEquals(4,journal.automaticTasks(8).size());
+                        assertEquals(2,triage);
+                        assertEquals(1,incomplete);
+                        var eligible = new HashSet<UUID>();
+                        reviews.forEach(link -> eligible.add(link.reviewId()));
+                        eligible.removeAll(pendingBeforeEnable);
+                        assertEquals(4,eligible.size());
+                        assertEquals(eligible,journal.automaticTasks(8).stream()
+                                .map(RegistryJournal.ApprovalTask::registration).collect(java.util.stream.Collectors.toSet()));
                         assertEquals(2,registry.processApprovals(2));
                         int approved = 0;
                         for (var item : reviews) {
@@ -606,6 +630,8 @@ public class RegistryTest {
                             assertNotNull(confirmation.audit().correlation());
                             assertTrue(confirmation.audit().resources().contains("urn:fixture:openapi:source"));
                             assertEquals("PUBLISHED",journal.latest(id).orElseThrow().state());
+                            confirmations.put(id,confirmation);
+                            publications.put(id,journal.latest(id).orElseThrow());
                             active.put(item.offeringId(),id);
                         }
                         assertEquals(2,approved);
@@ -628,6 +654,11 @@ public class RegistryTest {
                         assertEquals(0,registry.processApprovals(8));
                         for (var id : active.values())
                             assertTrue(journal.activePredecessor(id,journal.latest(id).orElseThrow().id()));
+                        var current = service.offerings(provider,receipt,null,0,correlation);
+                        var corrected = correctUnderAutomation(service,registry,journal,provider,current,
+                                definition.iri(),targetEdition);
+                        confirmations.put(corrected,journal.confirmation(corrected).orElseThrow());
+                        publications.put(corrected,journal.latest(corrected).orElseThrow());
                     }
                     continue;
                 }
@@ -661,25 +692,6 @@ public class RegistryTest {
                 } else assertEquals(first, journal.get().qualification(receipt).orElseThrow());
                 assertTrue(journal.get().confirmation(receipt).isEmpty());
                 assertTrue(journal.get().latest(receipt).isEmpty());
-                if (!publish && !automatic && pass == 4) {
-                    var invalid = new String(bytes,StandardCharsets.UTF_8)
-                            .replaceFirst("[{]","{\"unsupportedShared\":true,");
-                    var shared = service.submitTechnical(provider,source,UUID.randomUUID(),version,
-                            "shared",invalid.getBytes(StandardCharsets.UTF_8),correlation).receipt().registrationId();
-                    assertEquals("EXCEPTION_TRIAGE",registry.qualifyTechnical(provider,shared,correlation));
-                    var blocked = service.offerings(provider,shared,null,0,correlation);
-                    int total = 0;
-                    while (true) {
-                        for (var item : blocked.items()) {
-                            assertEquals("TRIAGE",item.outcome());
-                            assertNull(item.reviewId());
-                            total++;
-                        }
-                        if (blocked.nextOffset()==null) break;
-                        blocked = service.offerings(provider,shared,blocked.generation(),blocked.nextOffset(),correlation);
-                    }
-                    assertEquals(100,total);
-                }
                 if (publish) {
                     var reviewer = service.authenticate(issueHuman(key,"reviewer","independent-reviewer",
                             "registry:read registry:approve registry:withdraw"),correlation);
@@ -742,6 +754,112 @@ public class RegistryTest {
                 }
             }
         }
+        if (automatic) {
+            try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                RegistryJournal journal = store;
+                assertTrue(journal.approvalPolicy().automaticApprovals());
+                pendingBeforeEnable.forEach(id -> assertPending(journal,id));
+                assertEquals(3,confirmations.size());
+                for (var id : confirmations.keySet()) {
+                    assertEquals(confirmations.get(id),journal.confirmation(id).orElseThrow());
+                    var publication = journal.latest(id).orElseThrow();
+                    assertEquals(publications.get(id),publication);
+                    assertEquals("PUBLISHED",publication.state());
+                    assertTrue(publication.actor().contains(" application-publisher "),publication.actor());
+                    assertTrue(journal.activePredecessor(id,publication.id()));
+                }
+            }
+        }
+    }
+
+    private static RegistryJournal attachedJournal(RegistrationService service, SemanticRegistry registry) {
+        var result = new java.util.concurrent.atomic.AtomicReference<RegistryJournal>();
+        service.attach((RegistrationService.ManagementFactory)(security,store,owners) -> {
+            result.set((RegistryJournal)store);
+            return registry;
+        });
+        return result.get();
+    }
+
+    private static void assertPending(RegistryJournal journal, UUID id) {
+        assertNotNull(id);
+        assertEquals("PENDING_CONFIRMATION",journal.qualification(id).orElseThrow().state());
+        assertTrue(journal.confirmation(id).isEmpty());
+        assertTrue(journal.latest(id).isEmpty());
+    }
+
+    private static void checkSharedFailure(RegistrationService service, ResourceServer.Principal provider,
+            SemanticRegistry registry, ContractSource source, String version, byte[] bytes, UUID correlation) {
+        var invalid = new String(bytes,StandardCharsets.UTF_8)
+                .replaceFirst("[{]","{\"unsupportedShared\":true,");
+        var shared = service.submitTechnical(provider,source,UUID.randomUUID(),version,
+                "shared",invalid.getBytes(StandardCharsets.UTF_8),correlation).receipt().registrationId();
+        assertEquals("EXCEPTION_TRIAGE",registry.qualifyTechnical(provider,shared,correlation));
+        var blocked = service.offerings(provider,shared,null,0,correlation);
+        int total = 0;
+        while (true) {
+            for (var item : blocked.items()) {
+                assertEquals("TRIAGE",item.outcome());
+                assertNull(item.reviewId());
+                total++;
+            }
+            if (blocked.nextOffset()==null) break;
+            blocked = service.offerings(provider,shared,blocked.generation(),blocked.nextOffset(),correlation);
+        }
+        assertEquals(100,total);
+    }
+
+    private static Map<String,String> overrideCommand(SemanticRegistry registry, ResourceServer.Principal author,
+            UUID generation, UUID receipt, int offset, RegistryJournal.OfferingLink item, String concept,
+            String edition, UUID correlation) {
+        var command = new HashMap<>(Map.of("action","TARGETS","generation",generation.toString(),
+                "offset",Integer.toString(offset),"offering",item.offeringId(),"revision",item.revisionId(),"assessment",item.assessmentId()));
+        var targets = (Map<?,?>)registry.triage(author,receipt,command,correlation);
+        var target = (Map<?,?>)((List<?>)targets.get("targets")).getFirst();
+        command.putAll(Map.of("action","SET_OVERRIDE","selector",target.get("selector").toString(),
+                "concept",concept,"edition",edition,"version","NONE","reason","Reviewed contract meaning"));
+        return command;
+    }
+
+    private UUID correctUnderAutomation(RegistrationService service, SemanticRegistry registry,
+            RegistryJournal journal, ResourceServer.Principal provider, RegistryJournal.OfferingPage page,
+            String concept, String edition) throws Exception {
+        assertTrue(registry.approvalPolicy().automaticApprovals());
+        var correlation = UUID.randomUUID();
+        var author = service.authenticate(issueHuman(testKey,"reviewer","independent-reviewer",
+                "registry:read registry:approve"),correlation);
+        var item = page.items().stream().filter(m -> "UNRESOLVED_SEMANTIC_TARGET".equals(m.reason()))
+                .findFirst().orElseThrow();
+        var incomplete = page.items().stream().filter(m -> "INCOMPLETE_TECHNICAL_CONTRACT".equals(m.reason()))
+                .findFirst().orElseThrow();
+        var receipt = page.registrationId();
+        var command = overrideCommand(registry,author,page.generation(),receipt,0,item,concept,edition,correlation);
+        registry.triage(author,receipt,command,correlation);
+        var refreshed = service.offerings(provider,receipt,null,0,correlation);
+        assertNotEquals(page.generation(),refreshed.generation());
+        var blocked = refreshed.items().stream().filter(m -> incomplete.offeringId().equals(m.offeringId()))
+                .findFirst().orElseThrow();
+        assertEquals("TRIAGE",blocked.outcome());
+        assertEquals("INCOMPLETE_TECHNICAL_CONTRACT",blocked.reason());
+        assertNull(blocked.reviewId());
+        var corrected = refreshed.items().stream().filter(m -> item.offeringId().equals(m.offeringId()))
+                .findFirst().orElseThrow();
+        assertEquals("ACCEPTANCE",corrected.outcome());
+        var id = corrected.reviewId();
+        assertEquals(0,registry.processApprovals(8));
+        assertPending(journal,id);
+        assertTrue(journal.automaticTasks(8).stream().noneMatch(task -> id.equals(task.registration())));
+        var qualification = journal.qualification(id).orElseThrow();
+        var digest = com.google.gson.JsonParser.parseString(qualification.evidence()).getAsJsonObject()
+                .get("digest").getAsString();
+        assertThrows(SecurityException.class, () -> registry.confirmNative(author,id,qualification.id(),digest,correlation));
+        var independent = service.authenticate(issueHuman(testKey,"reviewer","reviewer-one",
+                "registry:read registry:approve"),correlation);
+        registry.confirmNative(independent,id,qualification.id(),digest,correlation);
+        var confirmed = journal.confirmation(id).orElseThrow();
+        assertEquals("HUMAN",confirmed.audit().mode());
+        assertEquals("reviewer-one",confirmed.reviewerSubject());
+        return id;
     }
 
     @Test void populatedFourOriginAdministrativeListing() throws Exception {
