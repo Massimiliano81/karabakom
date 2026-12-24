@@ -31,10 +31,12 @@ void main() {
     'total': 1,
   };
   bool pending = false;
+  bool multipleRoots = false;
   setUp(() async {
     calls.clear();
     bodies.clear();
     pending = false;
+    multipleRoots = false;
     service = AuthenticationService(
       client: MockClient((request) async {
         http.Response ok(Json obj) => http.Response(
@@ -62,6 +64,20 @@ void main() {
           case '':
             return ok({
               ...page,
+              if (multipleRoots) ...{
+                'items': [
+                  for (final entry in ['core', 'saref4bldg'])
+                    {
+                      'name': 'ETSI',
+                      'entry': entry,
+                      'distribution': 'saref',
+                      'version': 'v1',
+                      'state': 'AVAILABLE',
+                    },
+                ],
+                'counts': {'AVAILABLE': 2},
+                'total': 2,
+              },
               if (pending) ...{
                 'pendingRestart': 'hash',
                 'pendingAction': 'ACTIVATE',
@@ -286,4 +302,18 @@ void main() {
       });
     },
   );
+
+  testWidgets('same publisher and version expose distinct selectable roots', (
+    t,
+  ) async {
+    multipleRoots = true;
+    await start(t);
+    expect(find.textContaining('ETSI · core'), findsOneWidget);
+    await tap(t, 'ETSI · saref4bldg');
+    expect(bodies.last, {
+      'revision': 'r',
+      'distribution': 'saref',
+      'entry': 'saref4bldg',
+    });
+  });
 }

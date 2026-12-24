@@ -1,0 +1,11 @@
+# org.karabakom.energy-iot-buildings 1.0.0
+karabakom:
+  setup:
+    version: 1
+    ontologies:
+      native: {vocabulary-version: "0.1.0-SNAPSHOT"}
+      saref4ener: {release: "2.1.1"}
+      saref4grid: {release: "2.1.1"}
+      ssn: {entry: ssn, release: "2017-10-19"}
+      saref: {entry: saref4bldg, version-iri: "https://saref.etsi.org/saref4bldg/v2.1.1/"}
+    profiles: [core]

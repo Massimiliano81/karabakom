@@ -1,0 +1,8 @@
+# org.karabakom.smart-buildings 1.0.0
+karabakom:
+  setup:
+    version: 1
+    ontologies:
+      native: {vocabulary-version: "0.1.0-SNAPSHOT"}
+      saref: {entry: saref4bldg, version-iri: "https://saref.etsi.org/saref4bldg/v2.1.1/"}
+    profiles: [core]

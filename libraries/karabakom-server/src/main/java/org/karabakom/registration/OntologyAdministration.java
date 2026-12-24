@@ -70,7 +70,7 @@ final class OntologyAdministration {
     private static String label(List<OntologyReceipt> history,UUID id) {
         return history.stream().filter(r -> r.id().equals(id)).map(r -> {
             var e = r.preview().edition();
-            return e.name()+" · "+e.version();
+            return e.name()+("default".equals(e.entry()) ? "" : " · "+e.entry())+" · "+e.version();
         }).findFirst().orElseThrow();
     }
 

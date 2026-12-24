@@ -3047,4 +3047,13 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get domainRetail => 'Commercio al dettaglio ed e-commerce';
+
+  @override
+  String get domainEnergy => 'Energia';
+
+  @override
+  String get domainIoT => 'Internet delle cose';
+
+  @override
+  String get domainSmartBuildings => 'Edifici intelligenti';
 }

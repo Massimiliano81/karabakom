@@ -9,6 +9,20 @@ import 'package:karabakom_studio/l10n/app_localizations_en.dart';
 import 'package:karabakom_studio/l10n/app_localizations_it.dart';
 
 void main() {
+  test('energy, IoT and building labels follow the interface language', () {
+    const sectors = ['ENERGY', 'IOT', 'SMART_BUILDINGS'];
+    expect(sectors.map((id) => domainLabel(AppLocalizationsEn(), id)), [
+      'Energy',
+      'Internet of Things',
+      'Smart Buildings',
+    ]);
+    expect(sectors.map((id) => domainLabel(AppLocalizationsIt(), id)), [
+      'Energia',
+      'Internet delle cose',
+      'Edifici intelligenti',
+    ]);
+  });
+
   test('retail sector retains its server identity across languages', () {
     final sector = InstallationComposition(['RETAIL']).installedSectors.single;
     expect(domainLabel(AppLocalizationsEn(), sector), 'Retail and E-commerce');

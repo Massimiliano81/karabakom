@@ -28,7 +28,15 @@ String _caption(AppLocalizations s, String code) => switch (code) {
   _ => code,
 };
 
-String _edition(Json row) => "${row['name']} · ${row['version']}";
+// Different entry points can share a publisher and artifact version.
+String _name(Json row) {
+  final entry = row['entry'];
+  return entry == null || entry == 'default'
+      ? row['name']
+      : "${row['name']} · $entry";
+}
+
+String _edition(Json row) => "${_name(row)} · ${row['version']}";
 String _when(String raw) => DateTime.parse(
   raw,
 ).toLocal().toIso8601String().substring(0, 16).replaceFirst('T', ' ');
@@ -638,7 +646,7 @@ class _OntologyScreenState extends State<OntologyScreen> {
                           child: wide
                               ? cells(
                                   Text(
-                                    row['name'],
+                                    _name(row),
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -738,7 +746,7 @@ class _OntologyScreenState extends State<OntologyScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    row['name'],
+                    _name(row),
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),

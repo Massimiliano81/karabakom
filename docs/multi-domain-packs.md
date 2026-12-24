@@ -1,4 +1,4 @@
-# Manufacturing, insurance and retail domain packs
+# Sector ontology packages
 
 The Java provider rehearsal registers the insurance and manufacturing descriptions separately and together in a combined installation. Both provider processes use the same SDK classpath. [Multi-domain provider examples](provider-sdk.md#execute-the-examples)
 
@@ -105,3 +105,34 @@ The offline Java 27 build exercised sector selection, lexical policy, administra
 The focused [packaged check](../tests/packaging/verify.py) applied the combined recipe and verified it with reversed JAR order. Both runs produced 10 documents, 10 graphs and 21,493 quads with the same composition and isomorphic graph snapshots. Omitting either module was rejected. On a disposable HTTPS installation, each root activated and deactivated across verified restarts. An initial run during packaging missed the GoodRelations sector. After the build finished, the packaged Setup JAR matched the reactor artifact and all five starts passed. The earlier mismatch was not independently isolated.
 
 Flutter analysis, 12 focused tests and a release Web build passed. Existing D34.7 visual and desktop limits remain. The evidence covers asserted RDF and English-3 candidate selection. Full OWL consistency, sector-specific SHACL, provider-to-consumer qualification, historical duration migration, independent review and public release clearance remain outside this result. Existing licensing holds remain in force.
+
+## Energy, IoT and Smart Buildings
+
+D34.9 adds two optional ETSI packages and reuses three existing roots. Each recipe below includes Native. The counts come from independent packaged JVM runs with the selected JARs in forward and reverse order.
+
+| Setup recipe | Explicit sector entries | Documents | Named graphs | Quads |
+| --- | --- | ---: | ---: | ---: |
+| [Energy](../config/energy.yaml) | saref4ener and saref4grid | 11 | 11 | 5,209 |
+| [IoT](../config/iot.yaml) | ssn | 10 | 9 | 1,676 |
+| [Smart Buildings](../config/smart-buildings.yaml) | saref/saref4bldg | 10 | 10 | 4,390 |
+| [Combined](../config/energy-iot-buildings.yaml) | All four selections | 14 | 13 | 8,225 |
+
+### Choosing sources
+
+- For energy flexibility, use [SAREF4ENER 2.1.1](https://saref.etsi.org/saref4ener/v2.1.1/). For smart grid operations, use [SAREF4GRID 2.1.1](https://saref.etsi.org/saref4grid/v2.1.1/). Each requires the existing saref JAR. Its catalog resolves the exact [Core 4.1.1](https://saref.etsi.org/core/v4.1.1/) import once. Selecting either or both contributes one ENERGY sector. Core alone supplies no energy attribution. Keep the upstream [ENER notice](../ontology/karabakom-ontology-saref4ener/src/main/resources/external/saref4ener/LICENSE) and [GRID notice](../ontology/karabakom-ontology-saref4grid/src/main/resources/external/saref4grid/LICENSE) with the unmodified Turtle. The manifests pin the original ETSI download bytes. IEC CIM, Open Energy Ontology and protected industry data are excluded.
+- For IoT, use the existing W3C/OGC 2017 SSN distribution. The ssn entry imports SOSA. The smaller sosa entry also works independently. SSN and SOSA share a family graph and 52 identical triples. A complete Manufacturing recipe already uses SSN as infrastructure and retains its previous sector classification. In that composition the shared sensor vocabulary supplies no separate IOT sector.
+- For smart buildings, select saref4bldg explicitly. SAREF Core and SAREF4INMA imports alone cannot establish SMART_BUILDINGS. Attribution requires an exact building ontology reference. Setup currently accepts one explicit entry per distribution, so the existing Manufacturing selection and a separate explicit building root cannot both occupy the saref entry. A building import within Manufacturing remains available under its existing rules.
+
+Use [Setup](domain-setup.md) for a fixed baseline or make the JARs available to a Native installation before using [Studio administration](administrative-ontologies-api.md#d347-studio-administration). Studio displays non-default entry names alongside the publisher to distinguish roots such as ETSI · core and ETSI · saref4bldg. Review dependencies before activation. Restart and refresh to see the effective sectors. The existing usage and migration restrictions remain in force.
+
+### D34.9 verification
+
+The [semantic tests](../libraries/karabakom-registry/src/test/java/org/karabakom/integration/EnergyIoTBuildingsTest.java) check isolated previews, disabled dependencies, sector witnesses, source graphs, English labels and deterministic matching. Contractual power limits and tariff activity calendars resolve to their respective sources. Both Core Meter and GridMeter carry the English label Meter. The bare term remains ambiguous. The matcher and thresholds are unchanged.
+
+The focused [packaged tests](../tests/packaging/verify.py) verified equivalent graph snapshots, stable provenance and composition identities under reversed classpaths. Omitting the shared saref package failed verification. The combined composition identity is e009a61bbdd0768a8c36ad40d9c788bdfe312258507e9d819cc27d9136e22544.
+
+The Java 27 build passed 22 selected tests. Flutter analysis, 14 selected tests and the release Web build passed. The [offline notice check](../tests/packaging/licenses.py) verified 25 project JARs, 243 ontology sources and 59 pinned runtime dependencies. The inventory and notices record source and packaging evidence. Outstanding third-party rights reviews, including the W3C/OGC release gate, remain open.
+
+A disposable HTTPS installation exercised seven server starts. Registry returned no sectors initially, then ENERGY for either or both extensions, then IOT and SMART_BUILDINGS alongside ENERGY. Deactivation of the last energy extension left the other two sectors active. Invalid plan digests, replayed writes and missing dependency confirmation were rejected. The original setup lock stayed unchanged.
+
+Scope covers the asserted graphs and candidate selection. Full OWL consistency, sector-specific SHACL, end-to-end provider publication and consumption, native desktop, visual acceptance, independent review and public release clearance remain outside this result.

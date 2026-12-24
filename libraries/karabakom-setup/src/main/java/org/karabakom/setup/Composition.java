@@ -78,6 +78,14 @@ final class Composition {
                         || document.getAsJsonArray("versionIris").contains(new JsonPrimitive(root.versionIri())));
     }
 
+    /** Limit a sector to its explicit root when the same artifact also owns shared imports. */
+    static Map<String,String> selectedRoot(JsonObject lock, String id, String entry) {
+        var roots = sectorRoots(lock,Map.of(id,entry));
+        var selected = JSON.fromJson(lock.getAsJsonObject("distributions").get(id),Distribution.class);
+        var iri = selected.entries().get(entry).ontologyIri();
+        return roots.containsKey(iri) ? Map.of(iri,roots.get(iri)) : Map.of();
+    }
+
     static Map<String,String> sectorRoots(JsonObject lock, Map<String,String> entries) {
         var result = new HashMap<String,String>();
         var documents = lock.getAsJsonObject("documents");

@@ -5647,6 +5647,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retail and E-commerce'**
   String get domainRetail;
+
+  /// No description provided for @domainEnergy.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy'**
+  String get domainEnergy;
+
+  /// No description provided for @domainIoT.
+  ///
+  /// In en, this message translates to:
+  /// **'Internet of Things'**
+  String get domainIoT;
+
+  /// No description provided for @domainSmartBuildings.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart Buildings'**
+  String get domainSmartBuildings;
 }
 
 class _AppLocalizationsDelegate

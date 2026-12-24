@@ -187,7 +187,7 @@ public final class Installation {
     }
 
     /** Sectors with a supported verified installation recipe. Native is the common baseline. */
-    public enum Sector { BANKING, INSURANCE, MANUFACTURING, RETAIL }
+    public enum Sector { BANKING, INSURANCE, MANUFACTURING, RETAIL, ENERGY, IOT, SMART_BUILDINGS }
 
     /** Owns the engine produced by verification and its deterministic composition
      * identity. Closing this handle releases the underlying Knowledge Graph. */
@@ -206,6 +206,12 @@ public final class Installation {
                     && Composition.hasSelectedRoot(lock, "ssn", "ssn")) sectors.add(Sector.MANUFACTURING);
             if (Composition.hasSelectedRoot(lock, "gs1", "default")
                     || Composition.hasSelectedRoot(lock, "goodrelations", "default")) sectors.add(Sector.RETAIL);
+            if (Composition.hasSelectedRoot(lock, "saref4ener", "default")
+                    || Composition.hasSelectedRoot(lock, "saref4grid", "default")) sectors.add(Sector.ENERGY);
+            // Manufacturing already selects SSN as infrastructure. Preserve its existing attribution.
+            if (!sectors.contains(Sector.MANUFACTURING) && (Composition.hasSelectedRoot(lock, "ssn", "ssn")
+                    || Composition.hasSelectedRoot(lock, "ssn", "sosa"))) sectors.add(Sector.IOT);
+            if (Composition.hasSelectedRoot(lock, "saref", "saref4bldg")) sectors.add(Sector.SMART_BUILDINGS);
             return java.util.List.copyOf(sectors);
         }
 
@@ -219,6 +225,10 @@ public final class Installation {
                     case BANKING -> Composition.sectorRoots(lock,Map.of("bian","default"));
                     case INSURANCE -> Composition.sectorRoots(lock,Map.of("insurance","iro-core"));
                     case RETAIL -> Composition.sectorRoots(lock,Map.of("gs1","default","goodrelations","default"));
+                    case ENERGY -> Composition.sectorRoots(lock,Map.of("saref4ener","default","saref4grid","default"));
+                    case IOT -> Composition.sectorRoots(lock,Map.of("ssn",
+                            Composition.hasSelectedRoot(lock,"ssn","ssn") ? "ssn" : "sosa"));
+                    case SMART_BUILDINGS -> Composition.selectedRoot(lock,"saref","saref4bldg");
                     case MANUFACTURING -> Composition.sectorRoots(lock,Map.of("iof","supplychain","saref","saref4inma"));
                 };
                 result.put(sector,roots);

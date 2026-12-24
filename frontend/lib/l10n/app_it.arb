@@ -476,5 +476,8 @@
   "ontActor": "Autore",
   "ontLocked": "Questa edizione è protetta o già attiva.",
   "ontExplicitApproval": "L’operazione richiede una selezione o una conferma esplicita.",
-  "domainRetail": "Commercio al dettaglio ed e-commerce"
+  "domainRetail": "Commercio al dettaglio ed e-commerce",
+  "domainEnergy": "Energia",
+  "domainIoT": "Internet delle cose",
+  "domainSmartBuildings": "Edifici intelligenti"
 }

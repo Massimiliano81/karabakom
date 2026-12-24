@@ -1,0 +1,30 @@
+{
+  "sources": [
+    {
+      "id": "saref4ener",
+      "name": "ETSI SAREF4ENER",
+      "organization": "ETSI",
+      "version": "2.1.1",
+      "location": "external/saref4ener/saref4ener.ttl",
+      "catalogPath": "catalog/saref4ener.xml",
+      "graphIri": "urn:karabakom:graph:ontology:saref4ener",
+      "artifacts": [
+        {
+          "ontologyIri": "https://saref.etsi.org/saref4ener/",
+          "versionIris": [
+            "https://saref.etsi.org/saref4ener/v2.1.1/"
+          ],
+          "url": "https://saref.etsi.org/saref4ener/v2.1.1/saref4ener.ttl",
+          "originalFormat": "turtle",
+          "dependencies": [
+            "https://saref.etsi.org/core/v4.1.1/"
+          ],
+          "license": "BSD-3-Clause",
+          "name": "saref4ener.ttl",
+          "location": "external/saref4ener/saref4ener.ttl",
+          "sha256": "73fe1ccf93620d6125e1b178b10d481b33df3e01715838313de0268f761612da"
+        }
+      ]
+    }
+  ]
+}

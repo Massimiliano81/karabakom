@@ -30,5 +30,7 @@
         <module>karabakom-ontology-insurance</module>
         <module>karabakom-ontology-gs1</module>
         <module>karabakom-ontology-goodrelations</module>
+        <module>karabakom-ontology-saref4ener</module>
+        <module>karabakom-ontology-saref4grid</module>
     </modules>
 </project>

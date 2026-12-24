@@ -3035,4 +3035,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get domainRetail => 'Retail and E-commerce';
+
+  @override
+  String get domainEnergy => 'Energy';
+
+  @override
+  String get domainIoT => 'Internet of Things';
+
+  @override
+  String get domainSmartBuildings => 'Smart Buildings';
 }

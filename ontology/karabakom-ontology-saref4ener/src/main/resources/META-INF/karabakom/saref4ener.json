@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "id": "saref4ener",
+  "artifact": "karabakom-ontology-saref4ener",
+  "artifactVersion": "0.1.0-SNAPSHOT",
+  "catalog": "catalog/saref4ener.xml",
+  "sources": "catalog/saref4ener-sources.json",
+  "coordinates": {
+    "release": "2.1.1"
+  },
+  "entries": {
+    "default": {
+      "ontologyIri": "https://saref.etsi.org/saref4ener/",
+      "versionIri": "https://saref.etsi.org/saref4ener/v2.1.1/"
+    }
+  },
+  "license": "BSD-3-Clause",
+  "displayName": "ETSI SAREF4ENER 2.1.1",
+  "support": [
+    "external/saref4ener/LICENSE"
+  ],
+  "checksums": "external/saref4ener/SHA256SUMS",
+  "requires": [
+    "saref"
+  ]
+}

@@ -1,0 +1,9 @@
+# org.karabakom.energy 1.0.0
+karabakom:
+  setup:
+    version: 1
+    ontologies:
+      native: {vocabulary-version: "0.1.0-SNAPSHOT"}
+      saref4ener: {release: "2.1.1"}
+      saref4grid: {release: "2.1.1"}
+    profiles: [core]

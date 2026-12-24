@@ -302,6 +302,23 @@ class NativeScenario {
         cli([*base[1:], *(jar for jar in retail_packs.values() if jar != missing)],
             "verify", retail, "Missing local distribution " + family)
 
+    # Current-edition sector recipes. Check the shared Core exactly once in the combined graph.
+    for mode, families, counts in [
+            ("energy", ("saref4ener", "saref4grid", "saref"), (11, 11, 5209)),
+            ("iot", ("ssn",), (10, 9, 1676)),
+            ("smart-buildings", ("saref",), (10, 10, 4390)),
+            ("energy-iot-buildings", ("saref4ener", "saref4grid", "saref", "ssn"), (14, 13, 8225))]:
+        folder = directory / ("setup-" + mode)
+        folder.mkdir()
+        (folder / "karabakom.yaml").write_bytes((ROOT / "config" / (mode + ".yaml")).read_bytes())
+        packs = [artifact(native.with_name(native.name + "-" + family)) for family in families]
+        jars = [artifact(setup), *base, *packs]
+        for order, action in [(jars, "apply"), (jars[::-1], "verify")]:
+            run([directory, *order, yaml, *runtime], HERE / "SetupCheck.java", folder, action,
+                *map(str, counts), ENGINE / "src/test/resources", mode)
+        if mode == "energy":
+            cli([*base[1:], *packs[:-1]], "verify", folder, "Missing local distribution saref")
+
     sector_insurance_jar = None
     if options.sector_contracts_only:
         sys.path.insert(0, str(HERE / "discovery"))

@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "id": "saref4grid",
+  "artifact": "karabakom-ontology-saref4grid",
+  "artifactVersion": "0.1.0-SNAPSHOT",
+  "catalog": "catalog/saref4grid.xml",
+  "sources": "catalog/saref4grid-sources.json",
+  "coordinates": {
+    "release": "2.1.1"
+  },
+  "entries": {
+    "default": {
+      "ontologyIri": "https://saref.etsi.org/saref4grid/",
+      "versionIri": "https://saref.etsi.org/saref4grid/v2.1.1/"
+    }
+  },
+  "license": "BSD-3-Clause",
+  "displayName": "ETSI SAREF4GRID 2.1.1",
+  "support": [
+    "external/saref4grid/LICENSE"
+  ],
+  "checksums": "external/saref4grid/SHA256SUMS",
+  "requires": [
+    "saref"
+  ]
+}

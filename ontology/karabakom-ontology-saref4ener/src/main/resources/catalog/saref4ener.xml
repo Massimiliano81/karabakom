@@ -1,0 +1,4 @@
+<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog" prefer="public">
+  <uri name="https://saref.etsi.org/saref4ener/" uri="../external/saref4ener/saref4ener.ttl"/>
+  <uri name="https://saref.etsi.org/saref4ener/v2.1.1/" uri="../external/saref4ener/saref4ener.ttl"/>
+</catalog>

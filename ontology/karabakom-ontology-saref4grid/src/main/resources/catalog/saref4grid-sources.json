@@ -1,0 +1,30 @@
+{
+  "sources": [
+    {
+      "id": "saref4grid",
+      "name": "ETSI SAREF4GRID",
+      "organization": "ETSI",
+      "version": "2.1.1",
+      "location": "external/saref4grid/saref4grid.ttl",
+      "catalogPath": "catalog/saref4grid.xml",
+      "graphIri": "urn:karabakom:graph:ontology:saref4grid",
+      "artifacts": [
+        {
+          "ontologyIri": "https://saref.etsi.org/saref4grid/",
+          "versionIris": [
+            "https://saref.etsi.org/saref4grid/v2.1.1/"
+          ],
+          "url": "https://saref.etsi.org/saref4grid/v2.1.1/saref4grid.ttl",
+          "originalFormat": "turtle",
+          "dependencies": [
+            "https://saref.etsi.org/core/v4.1.1/"
+          ],
+          "license": "BSD-3-Clause",
+          "name": "saref4grid.ttl",
+          "location": "external/saref4grid/saref4grid.ttl",
+          "sha256": "3e88e422947e64251746dd7e76eed068161425ed0c10d76ebbed310a07e9b1e5"
+        }
+      ]
+    }
+  ]
+}

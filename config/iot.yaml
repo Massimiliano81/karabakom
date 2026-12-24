@@ -1,0 +1,8 @@
+# org.karabakom.iot 1.0.0
+karabakom:
+  setup:
+    version: 1
+    ontologies:
+      native: {vocabulary-version: "0.1.0-SNAPSHOT"}
+      ssn: {entry: ssn, release: "2017-10-19"}
+    profiles: [core]

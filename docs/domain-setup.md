@@ -62,6 +62,10 @@ karabakom:
 | [Complete banking](../config/banking.yaml) | FIBO and BIAN, with the explicit banking alignment edition as a supplementary assertions graph. The native root replaces the historical aggregate root. |
 | [Manufacturing](../config/manufacturing.yaml) | IOF Supply Chain, SAREF4INMA and SSN, including their required dependencies. |
 | [Retail and E-commerce](../config/retail.yaml) | GS1 Web Vocabulary 1.19.0 and GoodRelations 1.0. Select either root independently or both. [Scope and checks](multi-domain-packs.md#retail-and-e-commerce) |
+| [Energy](../config/energy.yaml) | SAREF4ENER and SAREF4GRID 2.1.1. Supply the saref JAR for their shared Core 4.1.1 import. Either extension works alone with that dependency. |
+| [IoT](../config/iot.yaml) | SSN and SOSA in the ssn JAR. Select entry sosa for the smaller root. |
+| [Smart Buildings](../config/smart-buildings.yaml) | Select the saref4bldg entry in the saref JAR. The default entry selects SAREF4INMA. |
+| [Combined installation](../config/energy-iot-buildings.yaml) | Supply saref, saref4ener, saref4grid and ssn. See [sector attribution and limits](multi-domain-packs.md#energy-iot-and-smart-buildings). |
 | [Limited insurance](../config/insurance.yaml) | FIBO production closure and IRO register core. |
 | [Classifier regression](../config/omg-classifiers.yaml) | Reuses the OMG Commons Classifiers entry independently. OMG also advertises Identifiers as its default entry. |
 

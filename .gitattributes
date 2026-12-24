@@ -103,3 +103,11 @@ ontology/karabakom-ontology-gs1/src/main/resources/META-INF/karabakom/* text eol
 ontology/karabakom-ontology-goodrelations/src/main/resources/external/goodrelations/** -text
 ontology/karabakom-ontology-goodrelations/src/main/resources/catalog/* text eol=lf
 ontology/karabakom-ontology-goodrelations/src/main/resources/META-INF/karabakom/* text eol=lf
+
+ontology/karabakom-ontology-saref4ener/src/main/resources/external/saref4ener/** -text
+ontology/karabakom-ontology-saref4ener/src/main/resources/catalog/* text eol=lf
+ontology/karabakom-ontology-saref4ener/src/main/resources/META-INF/karabakom/* text eol=lf
+
+ontology/karabakom-ontology-saref4grid/src/main/resources/external/saref4grid/** -text
+ontology/karabakom-ontology-saref4grid/src/main/resources/catalog/* text eol=lf
+ontology/karabakom-ontology-saref4grid/src/main/resources/META-INF/karabakom/* text eol=lf
