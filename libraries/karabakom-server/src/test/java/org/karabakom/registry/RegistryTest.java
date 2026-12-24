@@ -399,6 +399,7 @@ public class RegistryTest {
             paths.add("/fixture" + i, path);
         }
         var active = new HashMap<String,UUID>();
+        var revisions = new HashMap<UUID,String>();
         ApprovalChecks.Outcome race = null;
         var pendingBeforeEnable = new HashSet<UUID>();
         var confirmations = new HashMap<UUID,RegistryJournal.Confirmation>();
@@ -762,10 +763,12 @@ public class RegistryTest {
                             var decision = (RegistryJournal.Decision) registry.confirmNative(reviewer,id,q.id(),
                                     json.get("digest").getAsString(),UUID.randomUUID());
                             assertEquals("PUBLISHED",decision.state());
-                            active.put(item.offeringId(),id);
+                            assertNull(active.put(item.offeringId(),id));
+                            revisions.put(id,revisionOffering(journal.get(),id,decision.snapshot()));
                         } else {
                             UUID old = active.get(item.offeringId());
                             assertEquals("PUBLISHED",journal.get().latest(old).orElseThrow().state());
+                            assertEquals(old.equals(id),item.reused());
                             if (old.equals(id)) unchanged++;
                             else {
                                 assertTrue(journal.get().confirmation(id).isEmpty());
@@ -785,10 +788,16 @@ public class RegistryTest {
                                 var retry = (RegistryJournal.Decision)registry.confirmReplacing(reviewer,id,pinned.id(),
                                         json.get("digest").getAsString(),old,prior,UUID.randomUUID());
                                 assertEquals(effect.id(),retry.id());
+                                revisions.put(id,revisionOffering(journal.get(),id,effect.snapshot()));
+                                assertEquals(old,active.put(item.offeringId(),id));
                             }
                         }
                     }
                     assertEquals(pass == 1 ? 0 : 99, unchanged);
+                    var current = new HashSet<>(active.values());
+                    assertEquals(100,current.size());
+                    assertEquals(pass == 1 ? 100 : 101,revisions.size());
+                    verifyEligibleRevisions(registry,(Tdb2KnowledgeStore)journal.get(),revisions,current);
                     if (pass == 2) {
                         var store = (Tdb2KnowledgeStore)journal.get();
                         var live = reviews.stream().filter(item -> item.reused()).toList();
@@ -804,7 +813,10 @@ public class RegistryTest {
                         assertNull(status.publicationDecision());
                         var withdrawn = scope.stream().filter(iri -> iri.endsWith(":offering")
                                 && iri.contains(":revision:")).findFirst().orElseThrow();
-                        assertFalse(registry.nativePublicationEligible(withdrawn,store.current().id()));
+                        assertEquals(revisions.get(retiring),withdrawn);
+                        assertTrue(current.remove(retiring));
+                        assertEquals(99,current.size());
+                        verifyEligibleRevisions(registry,store,revisions,current);
                         assertTrue(journal.get().activePredecessor(survivor,
                                 journal.get().latest(survivor).orElseThrow().id()));
                     }
@@ -836,6 +848,27 @@ public class RegistryTest {
                 }
             }
         }
+    }
+
+    private static String revisionOffering(RegistryJournal journal,UUID registration,UUID head) {
+        var members = journal.activePublicationMembers(registration,head).stream()
+                .filter(iri -> iri.endsWith(":offering") && iri.contains(":revision:")).toList();
+        assertEquals(1,members.size());
+        return members.getFirst();
+    }
+
+    // Count exact revisions independently of the bounded consumer search page.
+    private static void verifyEligibleRevisions(SemanticRegistry registry,Tdb2KnowledgeStore store,
+            Map<UUID,String> revisions,Set<UUID> expected) {
+        var head = store.current().id();
+        assertEquals(revisions.size(),new HashSet<>(revisions.values()).size());
+        var eligible = new HashSet<UUID>();
+        revisions.forEach((id,iri) -> {
+            assertEquals(id,store.nativeOfferingRegistration(iri).orElseThrow());
+            if (registry.nativePublicationEligible(iri,head)) eligible.add(id);
+        });
+        assertEquals(head,store.current().id());
+        assertEquals(expected,eligible);
     }
 
     private ResourceServer.Principal reviewer(RegistrationService service,String subject) throws Exception {

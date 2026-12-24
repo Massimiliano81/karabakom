@@ -31,10 +31,14 @@ public final class PackagedLeaseRecovery {
     }
 
     private JsonObject post(HttpRequest.Builder request,String token,Object body) throws Exception {
+        return post(request,token,body,200);
+    }
+
+    private JsonObject post(HttpRequest.Builder request,String token,Object body,int status) throws Exception {
         var response = client.send(request.timeout(Duration.ofSeconds(15)).header("Authorization","Bearer "+token)
                 .header("Content-Type","application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(JSON.toJson(body))).build(),HttpResponse.BodyHandlers.ofString());
-        if (response.statusCode()!=200) throw new AssertionError(response.uri().getPath()+" status="+response.statusCode());
+        if (response.statusCode()!=status) throw new AssertionError(response.uri().getPath()+" status="+response.statusCode());
         return JsonParser.parseString(response.body()).getAsJsonObject();
     }
 
@@ -44,26 +48,8 @@ public final class PackagedLeaseRecovery {
 
     private String compare(String reader, boolean unavailable, int count, String capability) throws Exception {
         var query = Map.of("composition",composition,"capability",capability,"includeUnavailable",unavailable);
-        var rest = post(HttpRequest.newBuilder(URI.create(base+"/discovery/search")),
-                RegistrationCheck.token(key,reader,reader,"discovery:read"),query);
-        String version = "2026-07-28";
-        var meta = Map.of("io.modelcontextprotocol/protocolVersion",version,
-                "io.modelcontextprotocol/clientInfo",Map.of("name","recovery","version","1"),
-                "io.modelcontextprotocol/clientCapabilities",Map.of());
-        var rpc = post(HttpRequest.newBuilder(URI.create(resource)).header("Accept","application/json, text/event-stream")
-                        .header("Mcp-Method","tools/call").header("Mcp-Name","semantic_search")
-                        .header("MCP-Protocol-Version",version),
-                RegistrationCheck.token(key,reader,reader,"discovery:read",ISSUER,resource),
-                Map.of("jsonrpc","2.0","id",1,"method","tools/call",
-                        "params",Map.of("_meta",meta,"name","semantic_search","arguments",query)));
-        var result = rpc.getAsJsonObject("result");
-        if (result==null || !result.has("structuredContent")) throw new AssertionError("MCP search failed");
-        var actual = result.getAsJsonObject("structuredContent");
-        if (!actual.equals(JsonParser.parseString(result.getAsJsonArray("content").get(0)
-                .getAsJsonObject().get("text").getAsString()))) throw new AssertionError("MCP text mismatch");
-        rest.remove("evaluatedAt");
-        actual.remove("evaluatedAt");
-        if (!rest.equals(actual) || rest.get("truncated").getAsBoolean()
+        var rest = pair(reader,query,false,false);
+        if (rest.get("truncated").getAsBoolean()
                 || rest.getAsJsonArray("conditional").size()!=count
                 || !rest.getAsJsonArray("compatible").isEmpty() || !rest.getAsJsonArray("rejected").isEmpty())
             throw new AssertionError("Unexpected parity or count for "+reader+" expected="+count);
@@ -83,6 +69,71 @@ public final class PackagedLeaseRecovery {
         return rest.get("snapshot").getAsString();
     }
 
+    private JsonObject pair(String reader,Object query,boolean limit,boolean measure) throws Exception {
+        long start = System.nanoTime();
+        var rest = post(HttpRequest.newBuilder(URI.create(base+"/discovery/search")),
+                RegistrationCheck.token(key,reader,reader,"discovery:read"),query,limit ? 413 : 200);
+        long mid = System.nanoTime();
+        String version = "2026-07-28";
+        var meta = Map.of("io.modelcontextprotocol/protocolVersion",version,
+                "io.modelcontextprotocol/clientInfo",Map.of("name","recovery","version","1"),
+                "io.modelcontextprotocol/clientCapabilities",Map.of());
+        var rpc = post(HttpRequest.newBuilder(URI.create(resource)).header("Accept","application/json, text/event-stream")
+                        .header("Mcp-Method","tools/call").header("Mcp-Name","semantic_search")
+                        .header("MCP-Protocol-Version",version),
+                RegistrationCheck.token(key,reader,reader,"discovery:read",ISSUER,resource),
+                Map.of("jsonrpc","2.0","id",1,"method","tools/call",
+                        "params",Map.of("_meta",meta,"name","semantic_search","arguments",query)));
+        long end = System.nanoTime();
+        var result = rpc.getAsJsonObject("result");
+        if (limit) {
+            if (!rest.toString().contains("DISCOVERY_LIMIT") || rest.has("conditional") || rest.has("compatible")
+                    || rest.has("rejected") || result==null || !result.get("isError").getAsBoolean()
+                    || result.has("structuredContent") || result.getAsJsonArray("content").size()!=1
+                    || !"DISCOVERY_LIMIT".equals(result.getAsJsonArray("content").get(0)
+                            .getAsJsonObject().get("text").getAsString()))
+                throw new AssertionError("Expected bounded discovery denial");
+            System.out.println("F2 LIMIT REST=413 MCP=DISCOVERY_LIMIT");
+            return null;
+        }
+        if (result==null || !result.has("structuredContent")) throw new AssertionError("MCP search failed");
+        var actual = result.getAsJsonObject("structuredContent");
+        if (!actual.equals(JsonParser.parseString(result.getAsJsonArray("content").get(0)
+                .getAsJsonObject().get("text").getAsString()))) throw new AssertionError("MCP text mismatch");
+        rest.remove("evaluatedAt");
+        actual.remove("evaluatedAt");
+        if (!rest.equals(actual)) throw new AssertionError("REST/MCP mismatch");
+        if (measure) {
+            var heap = java.lang.management.ManagementFactory.getMemoryMXBean().getHeapMemoryUsage();
+            System.out.printf(Locale.ROOT,"F2 PAGE restMs=%.2f mcpMs=%.2f heapMiB=%.1f rows=%d truncated=%s%n",
+                    (mid-start)/1e6,(end-mid)/1e6,heap.getUsed()/1048576.0,
+                    rest.getAsJsonArray("conditional").size(),rest.get("truncated"));
+        }
+        return rest;
+    }
+
+    private void scale(boolean limit) throws Exception {
+        JsonObject first = null;
+        for (int size : limit ? List.of(1) : List.of(16,16,16,16,32)) {
+            var page = pair("search",Map.of("composition",composition,"capability",CAPABILITY,
+                    "maxResults",size,"includeUnavailable",true),limit || size==32,true);
+            if (limit || size==32) return;
+            var rows = page.getAsJsonArray("conditional");
+            if (rows.size()!=size || !page.get("truncated").getAsBoolean()
+                    || !page.getAsJsonArray("compatible").isEmpty() || !page.getAsJsonArray("rejected").isEmpty())
+                throw new AssertionError("Unexpected page size or classification");
+            var ids = new HashSet<String>();
+            for (var row : rows)
+                if (!ids.add(row.getAsJsonObject().get("offering").getAsString()))
+                    throw new AssertionError("Duplicate offering");
+            if (first==null) first = page;
+            if (!first.get("snapshot").equals(page.get("snapshot"))) throw new AssertionError("Head changed");
+            for (int i=0;i<16;i++)
+                if (!rows.get(i).equals(first.getAsJsonArray("conditional").get(i)))
+                    throw new AssertionError("Unstable ranking");
+        }
+    }
+
     private String register() throws Exception {
         var reply = post(HttpRequest.newBuilder(URI.create(base+"/runtime/instances")),
                 RegistrationCheck.token(key,"native-client","native","runtime:register"),
@@ -92,7 +143,9 @@ public final class PackagedLeaseRecovery {
     }
 
     private void run(String stage,UUID registration) throws Exception {
-        if (stage.equals("expiry")) {
+        if (stage.equals("scale") || stage.equals("limit")) {
+            scale(stage.equals("limit"));
+        } else if (stage.equals("expiry")) {
             String head = compare("restricted",true,1);
             String first = register();
             compare("restricted",false,1);

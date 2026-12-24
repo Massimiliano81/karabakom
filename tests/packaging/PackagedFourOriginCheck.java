@@ -3734,6 +3734,12 @@ public final class PackagedFourOriginCheck {
                 }
                 document = card.toString().getBytes(StandardCharsets.UTF_8);
             }
+            UUID baseline, publication;
+            try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                baseline = store.technicalRetry("https://identity.example.org/machines",providerName,"packaged")
+                        .orElseThrow().id();
+                publication = store.latest(baseline).orElseThrow().id();
+            }
             UUID id;
             try (var service = RegistrationService.open(dir)) {
                 var provider = service.authenticate(RegistrationCheck.token(key,providerName+"-client",providerName,
@@ -3745,6 +3751,7 @@ public final class PackagedFourOriginCheck {
                 if (origin.equals("A2A")) service.supplementA2a(provider,id,"OrchestrateInternalWork",
                         UUID.randomUUID(),Files.readAllBytes(dir.resolve("a2a-supplement.json")),UUID.randomUUID());
                 var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+                service.declare(provider,id,"COEXIST",baseline,publication,null,UUID.randomUUID());
                 String state = registry.qualifyTechnical(provider,id,UUID.randomUUID());
                 if (!"PENDING_CONFIRMATION".equals(state))
                     throw new AssertionError("Benchmark qualification "+origin+" ordinal="+ordinal+" state="+state);

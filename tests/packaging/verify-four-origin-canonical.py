@@ -72,7 +72,8 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
                     *[HERE / name for name in ("RegistrationCheck.java", "RegistryCheck.java",
                         "PackagedNativeCheck.java", "PackagedOpenApiCheck.java",
                         "PackagedMcpCheck.java", "PackagedA2aCheck.java",
-                        "PackagedFourOriginCheck.java", "PackagedLeaseRecovery.java", "PackagedAcquisitionEvidenceCheck.java",
+                        "PackagedFourOriginCheck.java", "PackagedLeaseRecovery.java", "PackagedDiscoveryBounds.java",
+                        "PackagedAcquisitionEvidenceCheck.java",
                         "PackagedAcquisitionFailureCheck.java", "PackagedGrantPinCheck.java",
                         "D40ContractSourceCheck.java", "D40IndustrialCatalog.java",
                         "D40IndustrialFixture.java", "D40NativeFixture.java", "D40RuntimeControl.java")]], cwd=ROOT, check=True)
@@ -227,6 +228,9 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
         run("D40IndustrialFixture", "verify-field-owner-denial", installation)
         run("D40IndustrialFixture", "verify-discovery-before", installation)
         if os.getenv("D40_INDUSTRIAL_SKIP_SUCCESSOR") == "1":
+            if os.getenv("AR1012_SCALE") == "1":
+                run("D40IndustrialFixture", "measure-collection", installation)
+                run("PackagedDiscoveryBounds", installation, "industrial")
             if os.getenv("STUDIO_DEMO_QUEUES") == "1":
                 run("D40IndustrialFixture", "studio-queues", installation, HERE / "d40-industrial")
             print("D40_INDUSTRIAL_CAPTURE_FIXTURE publishedOrigins=4 successor=deferred", flush=True)
@@ -790,16 +794,40 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
     if os.getenv("AR72_BATCH") is None:
         run("PackagedFourOriginCheck", "exact-replay", installation)
     run("PackagedFourOriginCheck", "unchanged", installation)
-    run("PackagedFourOriginCheck", "availability", installation)
-    run("PackagedFourOriginCheck", "negative", installation)
-    if os.getenv("AR1012_RECOVERY") == "1":
-        isolated = directory / "lease-recovery"
-        shutil.copytree(installation, isolated)
+
+    def run_listener(isolated, stages):
         with socket.socket() as rest, socket.socket() as mcp:
             rest.bind(("127.0.0.1", 0))
             mcp.bind(("127.0.0.1", 0))
             port, mcp_port = rest.getsockname()[1], mcp.getsockname()[1]
         resource = f"https://127.0.0.1:{mcp_port}/catalog/mcp"
+        config = isolated / "karabakom.yaml"
+        config.write_text(config.read_text(encoding="utf-8")
+                          + f'\n  mcp: {{version: 1, enabled: true, port: {mcp_port}, endpoint: /catalog/mcp, '
+                            f'resource-uri: "{resource}"}}\n', encoding="utf-8")
+        os.environ["KARABAKOM_TLS_BIND"] = "127.0.0.1"
+        for stage in stages:
+            run("PackagedLeaseRecovery", isolated, port, resource, stage)
+
+    if os.getenv("AR1012_SCALE") == "1":
+        scaled = directory / "discovery-scale"
+        shutil.copytree(installation, scaled)
+        config = scaled / "karabakom.yaml"
+        source = config.read_text(encoding="utf-8").replace(", deadline-millis: 2000", "")
+        config.write_text(source, encoding="utf-8")
+        run("PackagedDiscoveryBounds", scaled, "join")
+        run("PackagedFourOriginCheck", "cp8-populate", scaled, 4, 33)
+        run("PackagedDiscoveryBounds", scaled, "page")
+        run_listener(scaled, ("scale",))
+        config.write_text(source.replace("discovery: {version: 1, enabled: true}",
+                                         "discovery: {version: 1, enabled: true, max-candidates: 3}"), encoding="utf-8")
+        run_listener(scaled, ("limit",))
+
+    run("PackagedFourOriginCheck", "availability", installation)
+    run("PackagedFourOriginCheck", "negative", installation)
+    if os.getenv("AR1012_RECOVERY") == "1":
+        isolated = directory / "lease-recovery"
+        shutil.copytree(installation, isolated)
         config = isolated / "karabakom.yaml"
         runtime = "  runtime: {version: 1, enabled: true,"
         source = config.read_text(encoding="utf-8")
@@ -807,9 +835,5 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
                            if line.startswith("        search: {") else line for line in source.splitlines())
         if source.count(runtime) != 1:
             raise AssertionError("Missing runtime configuration")
-        config.write_text(source.replace(runtime, runtime + " lease-seconds: 7, heartbeat-seconds: 2,")
-                          + f'\n  mcp: {{version: 1, enabled: true, port: {mcp_port}, endpoint: /catalog/mcp, '
-                            f'resource-uri: "{resource}"}}\n', encoding="utf-8")
-        os.environ["KARABAKOM_TLS_BIND"] = "127.0.0.1"
-        for stage in ("expiry", "restart", "withdrawn"):
-            run("PackagedLeaseRecovery", isolated, port, resource, stage)
+        config.write_text(source.replace(runtime, runtime + " lease-seconds: 7, heartbeat-seconds: 2,"), encoding="utf-8")
+        run_listener(isolated, ("expiry", "restart", "withdrawn"))
