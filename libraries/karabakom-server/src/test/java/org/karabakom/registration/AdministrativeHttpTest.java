@@ -49,6 +49,121 @@ public final class AdministrativeHttpTest {
     }
 
     @TempDir Path directory;
+    @Test void localOntologyStagingRequiresExplicitReviewAndPreservesTheRunningComposition() throws Exception {
+        protectDirectory();
+        String base = "/api/v1/admin/ontologies";
+        var config = directory.resolve("karabakom.yaml");
+        String initial = """
+                karabakom:
+                  setup: {version: 1}
+                  persistence: {version: 1, type: tdb2, directory: db}
+                  administration: {version: 1, bootstrap: true, verifier-file: admin-verifier.json, web-origin: 'https://admin.example'}
+                """;
+        Files.writeString(config,initial);
+        var installation = new Installation(directory);
+        installation.apply();
+        LocalAdministrator.initialize(directory);
+        String secret = LocalAdministrator.takeSecret(directory).strip();
+        var bootstrap = installation.administrationPolicy().orElseThrow();
+        try (var handler = new AdministrativeHttp(new LocalAdministrator(directory,bootstrap),bootstrap)) {
+            String token = JsonParser.parseString(call(handler,"POST","/api/v1/admin/login",secret,null).body())
+                    .getAsJsonObject().get("session").getAsString();
+            assertEquals(403,call(handler,"GET",base,null,token).code);
+        }
+        String configured = initial.replace("bootstrap: true","bootstrap: false");
+        Files.writeString(config,configured);
+        String lock = installation.apply();
+        var policy = installation.administrationPolicy().orElseThrow();
+        UUID receipt;
+        try (var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation);
+             var handler = new AdministrativeHttp(new LocalAdministrator(directory,policy),policy,directory,store)) {
+            var head = store.current().id();
+            assertEquals(401,callJson(handler,"POST",base+"/install","{",null).code);
+            assertEquals(401,call(handler,"GET",base,null,"x".repeat(43)).code);
+            String token = JsonParser.parseString(call(handler,"POST","/api/v1/admin/login",secret,null).body())
+                    .getAsJsonObject().get("session").getAsString();
+            var response = call(handler,"GET",base,null,token);
+            assertEquals(200,response.code,response.body());
+            var page = JsonParser.parseString(response.body()).getAsJsonObject();
+            String revision = page.get("revision").getAsString();
+            assertTrue(response.body().contains("AVAILABLE"));
+            assertTrue(response.body().contains("ACTIVE"));
+            assertFalse(response.body().contains("karabakom.yaml"));
+            String query = "{\"revision\":\""+revision+"\",\"distribution\":\"bfo\",\"entry\":\"default\"}";
+            assertEquals(1,page.getAsJsonArray("items").asList().stream()
+                    .filter(row -> row.getAsJsonObject().get("distribution").getAsString().equals("bfo")).count());
+            var detail = callJson(handler,"POST",base+"/detail",query,token);
+            assertEquals(200,detail.code);
+            assertTrue(detail.body().contains("http://purl.obolibrary.org/obo/bfo.owl"));
+            assertFalse(response.body().contains("http://purl.obolibrary.org/obo/bfo.owl"));
+            assertEquals(404,callJson(handler,"POST",base+"/activate",query,token).code);
+            assertEquals(409,callJson(handler,"POST",base+"/preview",query.replace("bfo","native"),token).code);
+            assertEquals(404,callJson(handler,"POST",base+"/preview",query.replace("bfo","unknown"),token).code);
+            assertEquals(400,callJson(handler,"POST",base+"/preview",query.replace("{","{\"entry\":\"x\","),token).code);
+            assertEquals(400,callJson(handler,"POST",base+"/install",query,token).code);
+            var browser = new Fake("POST","/api/v1/admin/login",secret);
+            browser.request.set("Host","admin.example");
+            browser.request.set("Origin","https://admin.example");
+            browser.request.set("Content-Type","text/plain");
+            handler.handle(browser);
+            assertEquals(204,browser.code);
+            for (boolean csrf : new boolean[]{false,true}) {
+                var request = new Fake("POST",base+"/page","{\"revision\":\""+revision+"\",\"offset\":0}");
+                request.request.set("Host","admin.example");
+                request.request.set("Origin","https://admin.example");
+                request.request.set("Cookie",browser.response.getFirst("Set-Cookie").split(";",2)[0]);
+                request.request.set("Content-Type","application/json");
+                if (csrf) request.request.set("X-CSRF-Token",browser.response.getFirst("X-CSRF-Token"));
+                handler.handle(request);
+                assertEquals(csrf ? 200 : 401,request.code);
+                if (csrf) assertEquals(response.body(),request.body());
+            }
+            var proposed = callJson(handler,"POST",base+"/preview",query,token);
+            assertEquals(200,proposed.code,proposed.body());
+            var preview = JsonParser.parseString(proposed.body()).getAsJsonObject();
+            assertNotEquals(page.get("composition"),preview.get("candidate"));
+            assertTrue(store.ontologyReceipts().isEmpty());
+            String command = query.replace("}",",\"accept\":"+preview.get("digest")+"}");
+            assertEquals(409,callJson(handler,"POST",base+"/install",
+                    command.replace(preview.get("digest").getAsString(),"wrong"),token).code);
+            Files.writeString(config,configured.replace("version: 1}","version: 1, profiles: [core]}"));
+            assertEquals(409,callJson(handler,"POST",base+"/install",command,token).code);
+            Files.writeString(config,configured);
+            assertTrue(store.ontologyReceipts().isEmpty());
+            var inventory = store.ontologyInventory();
+            var reviewed = inventory.preview(directory,"bfo","bfo");
+            assertEquals(preview.get("digest").getAsString(),reviewed.digest());
+            assertThrows(SecurityException.class, () -> store.stageOntology(java.util.List.of(),inventory.identity(),
+                    reviewed,() -> { throw new SecurityException(); }));
+            assertTrue(store.ontologyReceipts().isEmpty());
+            var saved = callJson(handler,"POST",base+"/install",command,token);
+            assertEquals(200,saved.code,saved.body());
+            assertThrows(java.util.ConcurrentModificationException.class, () -> store.stageOntology(
+                    java.util.List.of(),inventory.identity(),reviewed,() -> fail("stale writer")));
+            receipt = UUID.fromString(JsonParser.parseString(saved.body()).getAsJsonObject().get("id").getAsString());
+            assertEquals(409,callJson(handler,"POST",base+"/install",command,token).code);
+            assertEquals(1,store.ontologyReceipts().size());
+            assertEquals(head,store.current().id());
+            assertEquals(lock,installation.show());
+            assertEquals(configured,Files.readString(config));
+            assertEquals(204,call(handler,"POST","/api/v1/admin/logout",null,token).code);
+            assertEquals(401,call(handler,"GET",base,null,token).code);
+        }
+        try (var store = Tdb2KnowledgeStore.openOwned(installation);
+             var handler = new AdministrativeHttp(new LocalAdministrator(directory,policy),policy,directory,store)) {
+            String token = JsonParser.parseString(call(handler,"POST","/api/v1/admin/login",secret,null).body())
+                    .getAsJsonObject().get("session").getAsString();
+            var page = call(handler,"GET",base,null,token);
+            assertTrue(page.body().contains("INSTALLED"),page.body());
+            var revision = JsonParser.parseString(page.body()).getAsJsonObject().get("revision");
+            var history = callJson(handler,"POST",base+"/history","{\"offset\":0,\"revision\":"+revision+"}",token);
+            assertEquals(200,history.code);
+            assertTrue(history.body().contains(receipt.toString()));
+            assertEquals(1,store.ontologyReceipts().size());
+            assertEquals(installation.verify(),store.current().metadata().composition());
+        }
+    }
+
 
     @Test void interactiveAccountRestAssignmentAndRevocationStayEffectiveAfterRestart() throws Exception {
         protectDirectory();

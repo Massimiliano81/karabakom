@@ -1,10 +1,14 @@
 # Accepted first-public-release roadmap
 
+## D34.3 — Local ontology administration backend
+
+**24 December 2026.** The maintainer approved D34.2 and authorized D34.3. The [backend and verification record](docs/administrative-ontologies-api.md) are ready for review. A Local Administrator can inspect packaged roots, validate a proposed edition offline and record an inactive installation. 140 focused tests passed. A packaged HTTPS restart preserved the BFO receipt and the active Native composition. Back up before the first installation because older servers cannot open the new receipt graph. External imports and language support follow in D34.4. Activation remains deferred to D34.6. Production AI stays disabled.
+
 ## D34.2 — Administration / Ontologies
 
 **24 December 2026.** The maintainer accepted D34.1.K for the first release only with AI disabled and authorized D34.2. This clears the design prerequisite. English-3 remains deterministic. Production inference and assisted confirmation remain locked. The unresolved evidence for future AI enablement and the existing licensing and release gates stand.
 
-[Functional design and review cases](docs/analysis/d34-2-ontologies.md) · [Offline Studio prototype](docs/analysis/d34-2-ontologies.html). Submitted for maintainer review. No production implementation or D34.3 authorization follows.
+[Functional design and review cases](docs/analysis/d34-2-ontologies.md) · [Offline Studio prototype](docs/analysis/d34-2-ontologies.html). Approved by the maintainer on 24 December 2026.
 
 ## R3 — Qualification plan for mixed registrations
 
@@ -604,8 +608,8 @@ dependencies and historical publication traceability.
 | D34.1.K.8 | Integrated lifecycle qualification with separately authorized live Luna inference across Native, OpenAPI, MCP and A2A. Exercise real Triage, human correction, Acceptance, explicit confirmation, governed test publication, equivalent reuse, withdrawal, reacquisition and deterministic discovery. |
 | D34.1.K.9 | Repeat the independent semantic benchmark comparing English-3, historical B2, Luna K.5 and integrated behavior. Measure calibration, readiness, Triage, Acceptance precision, false high confidence, correction rates, review effort, complete registration correctness, exact and broader discovery, consumption, latency and proposal variability. Compare thresholds and identify justified remediation. |
 | D34.1.K.10 | [AR.10.9.E](docs/analysis/ar-10-9-ai-qualification.md#ar109e--first-release-decision) records the first-release NO-GO for production AI. The [24 December review](docs/analysis/ar-10-9-ai-qualification.md#d341k10-release-review) records the remaining K.7–K.9 evidence and review requirements. Limited K acceptance permits D34.2. Production AI remains LOCKED. |
-| D34.2 | [Functional design](docs/analysis/d34-2-ontologies.md) and [Studio prototype](docs/analysis/d34-2-ontologies.html) submitted for review. |
-| D34.3 | Ontology management backend |
+| D34.2 | [Functional design](docs/analysis/d34-2-ontologies.md) and [Studio prototype](docs/analysis/d34-2-ontologies.html) approved. |
+| D34.3 | [Ontology management backend](docs/administrative-ontologies-api.md) submitted for review. |
 | D34.4 | External ontology import, source-language declarations and administrator confirmation |
 | D34.5 | Semantic integration and canonical identity, governed English evidence admission |
 | D34.6 | Lifecycle, dependencies and governance |

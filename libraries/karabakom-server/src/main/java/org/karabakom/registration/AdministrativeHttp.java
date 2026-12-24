@@ -25,6 +25,7 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
     private final AdminPolicy policy;
     private final IdentityProviderAdministration identityProvider;
     private final AdministrativeUsersHttp users;
+    private final OntologyAdministration ontologies;
     private final AiProvidersHttp ai;
     private volatile Set<String> applicationPermissions = Set.of();
     private final LongSupplier ticks;
@@ -72,6 +73,8 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
         this.policy = policy;
         this.identityProvider = directory == null ? null : new IdentityProviderAdministration(directory, policy);
         this.users = store == null ? null : new AdministrativeUsersHttp(store);
+        this.ontologies = store == null || directory == null || policy.bootstrap() ? null
+                : new OntologyAdministration(directory,store);
         this.ticks = ticks;
         this.window = ticks.getAsLong();
         this.generation = credential.generation();
@@ -122,6 +125,20 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
             String token = sessionToken(exchange);
             var session = session(exchange, token, !route.equals("/api/v1/admin/check"));
             if (session == null) { audit("ADMIN_SESSION_REJECTED"); reply(exchange, 401, "Unauthorized"); return; }
+            if (route.equals("/api/v1/admin/ontologies") || route.startsWith("/api/v1/admin/ontologies/")) {
+                var headers = exchange.getRequestHeaders();
+                if (ontologies == null || !route.equals(exchange.getRequestURI().getRawPath())
+                        || headers.containsKey("Host") && headers.get("Host").size() != 1
+                        || headers.containsKey("Origin") && headers.get("Origin").size() != 1
+                        || headers.containsKey("X-CSRF-Token") && headers.get("X-CSRF-Token").size() != 1) {
+                    reply(exchange,403,"Forbidden");
+                    return;
+                }
+                ontologies.handle(exchange,route,() -> {
+                    if (!validApplicationSession(token)) throw new SecurityException();
+                });
+                return;
+            }
             if (users != null && (route.equals("/api/v1/admin/users")
                     || route.startsWith("/api/v1/admin/users/") || route.equals("/api/v1/admin/roles"))) {
                 users.handle(exchange); return;

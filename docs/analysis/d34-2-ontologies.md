@@ -2,7 +2,7 @@
 
 24 December 2026 · [Roadmap](../../ROADMAP.md#d34-administrative-ontology-management) · [Baseline](https://github.com/Massimiliano81/karabakom/tree/113f1489db45a6f9235bc8986daa06416208a785) · [Interactive prototype](d34-2-ontologies.html)
 
-**Functional proposal for maintainer review.** D34.1.K was accepted for the first release with AI disabled. Keep [production assistance locked](../adr/0036-assisted-registration.md). No change to matching, setup, permissions or installed data. D34.3 requires separate approval.
+**Approved by the maintainer on 24 December 2026.** D34.1.K was accepted for the first release with AI disabled. Keep [production assistance locked](../adr/0036-assisted-registration.md). No change to matching, setup, permissions or installed data. The maintainer authorized [D34.3 backend work](../administrative-ontologies-api.md).
 
 ## Operator outcome
 

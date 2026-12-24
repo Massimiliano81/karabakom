@@ -26,6 +26,7 @@ import org.karabakom.engine.graph.*;
 import org.karabakom.engine.query.QueryScope;
 import org.karabakom.engine.validation.*;
 import org.karabakom.setup.Installation;
+import org.karabakom.setup.OntologyInventory;
 
 /** Embedded single-process store. Immutable named packets and snapshot membership live
  * in the same TDB2 transaction as the current pointer. Validation runs inside the
@@ -62,6 +63,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     private static final String HUMAN_USER_VALUE = INTERNAL + "human-user-value";
     private static final String HUMAN_MIGRATION = HUMAN_USERS + ":migration-v1";
     private static final String HUMAN_AUDIT = INTERNAL + "human-authorization-audit";
+    private static final String ONTOLOGY_STAGING = INTERNAL + "ontology-staging";
     private static final String AI = INTERNAL + "ai-providers";
     private static final String AI_AUDIT = INTERNAL + "ai-audit";
     private final AiCustody custody = new AiCustody();
@@ -470,6 +472,74 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     /** Internal change record retained in the same transaction as the account. */
     private record HumanAudit(UUID id, UUID correlation, Instant timestamp, String actor,
             UUID account, HumanUser previous, HumanUser current, String outcome) {}
+
+    /** Local edition staging is private installation state, never part of a semantic snapshot. */
+    public record OntologyReceipt(UUID id, String time, String actor, String inventory,
+            OntologyInventory.Preview preview) {
+        public OntologyReceipt {
+            Objects.requireNonNull(id);
+            Instant.parse(time);
+            if (!"LOCAL_ADMINISTRATOR".equals(actor) || !inventory.matches("[a-f0-9]{64}")
+                    || preview.edition().active() || preview.edition().protectedRoot()
+                    || "native".equals(preview.edition().distribution()) || !preview.matches(inventory))
+                throw new IllegalArgumentException("Invalid ontology receipt");
+        }
+    }
+
+    /** Read selectable descriptors against this owner's loaded composition. */
+    public OntologyInventory ontologyInventory() throws IOException {
+        return new OntologyInventory(configuration.ontology());
+    }
+
+    // Append-only within one exclusive store owner. Rebuild only from a committed read
+    // snapshot. An aborted writer must never publish an index for an uncommitted row.
+    private volatile List<OntologyReceipt> receiptIndex = List.of();
+
+    private List<OntologyReceipt> stagedOntologies() {
+        var graph = dataset.getNamedModel(ONTOLOGY_STAGING);
+        if (graph.size() > 256) throw new IllegalStateException("ONTOLOGY_LIMIT");
+        var receipts = new ArrayList<OntologyReceipt>();
+        var seen = new HashSet<UUID>();
+        for (var statement : graph.listStatements().toList()) {
+            var receipt = JSON.fromJson(statement.getString(),OntologyReceipt.class);
+            if (!statement.getPredicate().getURI().equals(ONTOLOGY_STAGING)
+                    || !statement.getSubject().equals(graph.createResource(ONTOLOGY_STAGING + ":" + receipt.id()))
+                    || !seen.add(receipt.id()))
+                throw new IllegalStateException("ONTOLOGY_STATE");
+            receipts.add(receipt);
+        }
+        receipts.sort(Comparator.comparing(OntologyReceipt::id));
+        return List.copyOf(receipts);
+    }
+
+    /** Read immutable receipts in a single transaction. */
+    public List<OntologyReceipt> ontologyReceipts() {
+        return transaction(false, () -> {
+            var cached = receiptIndex;
+            if (dataset.getNamedModel(ONTOLOGY_STAGING).size() == cached.size()) return cached;
+            return receiptIndex = stagedOntologies();
+        });
+    }
+
+    /** Compare and append the validated inactive edition and its audit evidence atomically. */
+    public OntologyReceipt stageOntology(List<OntologyReceipt> expected, String inventory,
+            OntologyInventory.Preview preview, Runnable authorize) {
+        return transaction(true, () -> {
+            var before = stagedOntologies();
+            if (!before.equals(expected) || !metadata().composition().equals(preview.composition()))
+                throw new ConcurrentModificationException();
+            if (before.size() >= 256) throw new IllegalStateException("ONTOLOGY_LIMIT");
+            if (before.stream().anyMatch(r -> r.preview().digest().equals(preview.digest())))
+                throw new ConcurrentModificationException();
+            var receipt = new OntologyReceipt(UUID.randomUUID(),Instant.now().toString(),
+                    "LOCAL_ADMINISTRATOR",inventory,preview);
+            var graph = dataset.getNamedModel(ONTOLOGY_STAGING);
+            authorize.run();
+            graph.add(graph.createResource(ONTOLOGY_STAGING + ":" + receipt.id()),
+                    graph.createProperty(ONTOLOGY_STAGING),JSON.toJson(receipt));
+            return receipt;
+        });
+    }
 
     /** Installation custody follows the same exclusive owner as the dataset. */
     public AiCustody custody() { return custody; }
@@ -1186,6 +1256,10 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         }
         var stored = new HashSet<String>();
         dataset.listNames().forEachRemaining(stored::add);
+        if (stored.contains(ONTOLOGY_STAGING)) {
+            receiptIndex = stagedOntologies();
+            graphs.add(ONTOLOGY_STAGING);
+        }
         if (stored.contains(WORKSPACE)) graphs.add(WORKSPACE);
         if (stored.contains(INBOX)) graphs.add(INBOX);
         if (stored.contains(STEWARD)) graphs.add(STEWARD);

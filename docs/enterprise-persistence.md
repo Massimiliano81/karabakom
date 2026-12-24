@@ -224,3 +224,9 @@ Private matching entries use versioned dependency keys and content checks. Missi
 ### Per-offering qualification
 
 AR.10.5 writes private child proofs, checksums and projected results in the same journal transaction as the qualification. Each proof includes the revision and assessment identifiers, the result, any diagnostic code and the selected canonical targets with their editions. A proof exceeding 131,072 characters is replaced by a local EVIDENCE_LIMIT exception. A compact multi-offering summary binds the counts to the ordered proof set. Replaying the same content keeps the original generation. The parent cannot grant approval to those children. Existing admission limits, graph boundaries and publication checks still apply.
+
+## Ontology staging
+
+The private TDB2 ontology-staging graph holds append-only installation receipts under the existing writer. Each event binds the administrator, UTC time, reviewed inventory and preview. The [administrative contract](administrative-ontologies-api.md) describes the bounds and how to reconcile an interrupted response. Staging leaves the verified composition and discovery data unchanged.
+
+Before the first installation, retain a consistent backup of the store, matching installation configuration and distributions. Earlier servers reject the new private graph once a receipt exists. A binary downgrade alone cannot reopen that store. Restore the complete pre-installation backup if reverting, accounting for any later writes that would be lost. Never delete the graph by hand.

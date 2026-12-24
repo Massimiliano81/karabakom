@@ -104,6 +104,12 @@
         </dependency>
         <dependency>
             <groupId>org.karabakom</groupId>
+            <artifactId>karabakom-ontology-bfo</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.karabakom</groupId>
             <artifactId>karabakom-provider-sdk</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>

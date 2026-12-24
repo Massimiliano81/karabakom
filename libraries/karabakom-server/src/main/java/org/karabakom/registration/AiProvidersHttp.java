@@ -2,13 +2,8 @@
 package org.karabakom.registration;
 
 import com.google.gson.JsonObject;
-import com.google.gson.Strictness;
-import com.google.gson.stream.JsonReader;
-import com.google.gson.stream.JsonToken;
 import com.sun.net.httpserver.HttpExchange;
 import java.io.IOException;
-import java.io.StringReader;
-import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -198,7 +193,7 @@ final class AiProvidersHttp {
         }
         if (method.equals("GET") || method.equals("DELETE")) {
             if (exchange.getRequestBody().read() != -1) throw new IllegalArgumentException();
-        } else body = parse(exchange);
+        } else body = AdministrativeCommand.parse(exchange);
         if (operation.equals("transition")) {
             if (!body.has("newId")) throw new IllegalArgumentException();
             id = body.get("newId").getAsString();
@@ -238,40 +233,5 @@ final class AiProvidersHttp {
             }
         }
         AdministrativeHttp.reply(exchange, status, status == 204 ? "" : result.toString());
-    }
-
-    private static JsonObject parse(HttpExchange exchange) throws IOException {
-        var types = exchange.getRequestHeaders().get("Content-Type");
-        if (types == null || types.size() != 1
-                || !types.getFirst().toLowerCase(Locale.ROOT).matches("application/json(?:;[ \\t]*charset=utf-8)?")
-                || exchange.getRequestHeaders().containsKey("Content-Encoding")) throw new IllegalArgumentException();
-        byte[] bytes = exchange.getRequestBody().readNBytes(8193);
-        try (var reader = new JsonReader(new StringReader(
-                StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString()))) {
-            if (bytes.length > 8192) throw new IllegalArgumentException();
-            reader.setStrictness(Strictness.STRICT);
-            reader.beginObject();
-            var body = new JsonObject();
-            while (reader.hasNext()) {
-                String key = reader.nextName();
-                if (body.has(key) || !key.matches("[a-zA-Z]{1,32}")) throw new IllegalArgumentException();
-                switch (reader.peek()) {
-                    case STRING -> body.addProperty(key, reader.nextString());
-                    case NUMBER -> {
-                        String number = reader.nextString();
-                        if (key.equals("confidenceThreshold") && number.length() <= 64)
-                            body.addProperty(key,new java.math.BigDecimal(number));
-                        else body.addProperty(key,Long.parseLong(number));
-                    }
-                    case BOOLEAN -> body.addProperty(key, reader.nextBoolean());
-                    default -> throw new IllegalArgumentException();
-                }
-            }
-            reader.endObject();
-            if (reader.peek() != JsonToken.END_DOCUMENT) throw new IllegalArgumentException();
-            return body;
-        } catch (IOException | RuntimeException invalid) {
-            throw new IllegalArgumentException();
-        } finally { Arrays.fill(bytes, (byte) 0); }
     }
 }
