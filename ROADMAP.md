@@ -1,8 +1,12 @@
 # Accepted first-public-release roadmap
 
+## AR.10.11 — Retire superseded Registry assumptions
+
+**24 December 2026.** [Cleanup decisions and verification](docs/analysis/ar-10-11-cleanup.md) cover published mapping evidence, the Studio demo and obsolete presentation code. Historical evidence and compatibility readers remain available. AR.10.12 requires separate authorization.
+
 ## AR.10.10 — Studio and SDK integration
 
-**Implementation under qualification, 23 December 2026.** [Scope, checks and limits](docs/analysis/ar-10-10-studio-sdk.md). The maintainer authorized AR.10.10 after integrating AR.10.9 into main. Retain the approved offering design, English-3, governed deterministic approval and the production AI lock. The session selector now offers Italian for the review workflow. The maintainer accepted the Studio inspection within the scope reported below.
+**Integrated on 24 December 2026 at [b2026d0](https://github.com/Massimiliano81/karabakom/commit/b2026d0bb6ecd7e85be8020e04476d3abc153aee).** [Scope, checks and limits](docs/analysis/ar-10-10-studio-sdk.md). The maintainer authorized AR.10.10 after integrating AR.10.9 into main. Retain the approved offering design, English-3, governed deterministic approval and the production AI lock. The session selector now offers Italian for the review workflow. The maintainer accepted the Studio inspection within the scope reported below.
 
 ### AR.10.10.UX — Studio usability and access remediation
 
@@ -53,9 +57,9 @@ AR.10.9.C used isolated Luna testing with synthetic data on the private workstat
 | AR.10.7 | Approved. Governed automatic decisions, independent-review precedence, transactional audit and policy transitions. AI remains disabled. |
 | AR.10.8 | Approved. Offering-scoped resubmission, governed synonym preview and revision, independent review of manual corrections and reconciliation. See the evidence for limits. |
 | AR.10.9 | First-release decision complete. Production AI excluded. Retain K.7–K.9 evidence gaps and require a new explicit activation decision before enabling assistance. |
-| AR.10.10 | In progress. Use the deterministic workflow with production AI locked. Deliver reviewed Studio and SDK projections, Acceptance, Triage, administration and history. Requalify bounded reads and Web/Desktop parity. |
-| AR.10.10.UX | In progress within AR.10.10. Resolve the 14 Studio findings and repeat authenticated inspection. |
-| AR.10.11 | Retire proven obsolete paths, fixtures and guidance after replacement coverage. Preserve historical evidence. |
+| AR.10.10 | Integrated. Studio and SDK projections, Acceptance, Triage, administration and history. Production AI stays locked. Retain the documented verification limits. |
+| AR.10.10.UX | UX.A–E accepted. UX-17 integrated. UX-15 and UX-16 remain scheduled for the final pre-release Studio review. |
+| AR.10.11 | Implemented. [Retirement decisions and checks](docs/analysis/ar-10-11-cleanup.md). Historical evidence preserved. |
 | AR.10.12 | Integrated four-origin qualification, policy races, recovery, performance, discovery and maintainer demo. Return to the remaining first-release obligations. |
 
 ### Suggested human visual reviews
