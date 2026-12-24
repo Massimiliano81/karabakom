@@ -1,8 +1,12 @@
 # Accepted first-public-release roadmap
 
+## AR.10.12 — Integrated qualification
+
+**24 December 2026. Review complete, qualification open.** The [H review](docs/analysis/ar-10-12-h-review.md) reconciles the [A matrix](docs/analysis/ar-10-12-a-assessment.md) through G. Follow up on selector archival through each adapter and the intermittent filtered Approvals deadline. The maintainer deferred live D2 and G1 to the [pre-release Studio review](#final-studio-readability-review-before-release). Keep production AI locked. D34.1.K remains open and D34.2 requires explicit K acceptance.
+
 ## AR.10.11 — Retire superseded Registry assumptions
 
-**24 December 2026.** [Cleanup decisions and verification](docs/analysis/ar-10-11-cleanup.md) cover published mapping evidence, the Studio demo and obsolete presentation code. Historical evidence and compatibility readers remain available. AR.10.12 requires separate authorization.
+**24 December 2026.** [Cleanup decisions and verification](docs/analysis/ar-10-11-cleanup.md) cover published mapping evidence, the Studio demo and obsolete presentation code. Historical evidence and compatibility readers remain available.
 
 ## AR.10.10 — Studio and SDK integration
 
@@ -282,7 +286,7 @@ Review what to keep, remove or reorganize across Studio using the completed work
 - **UX-15 — Qualification results.** Show meaningful provider and capability names, explain why a result needs attention and distinguish original assessment from current publication. Keep identifiers available in technical details.
 - **UX-16 — Semantic mapping review.** Show each capability, input and output with its associated concept, actual status and permitted action. Distinguish missing evidence from a confirmed match.
 
-Check the final layout with the Manufacturing demo before freezing the candidate. Repeat the visual check during R3 on the frozen artifacts before release approval.
+Complete the [deferred D2 and G1 walkthrough](docs/analysis/ar-10-12-g-studio.md) on the same Manufacturing store with authenticated Web and Windows sessions in both languages. Record access after revocation, conflict, policy transition, lease loss and recovery for each client. Check the final layout before freezing the candidate. Repeat the visual check during R3 on the frozen artifacts before release approval.
 
 ### Mandatory R3 qualification
 
