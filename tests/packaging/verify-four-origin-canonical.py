@@ -72,7 +72,7 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
                     *[HERE / name for name in ("RegistrationCheck.java", "RegistryCheck.java",
                         "PackagedNativeCheck.java", "PackagedOpenApiCheck.java",
                         "PackagedMcpCheck.java", "PackagedA2aCheck.java",
-                        "PackagedFourOriginCheck.java", "PackagedAcquisitionEvidenceCheck.java",
+                        "PackagedFourOriginCheck.java", "PackagedLeaseRecovery.java", "PackagedAcquisitionEvidenceCheck.java",
                         "PackagedAcquisitionFailureCheck.java", "PackagedGrantPinCheck.java",
                         "D40ContractSourceCheck.java", "D40IndustrialCatalog.java",
                         "D40IndustrialFixture.java", "D40NativeFixture.java", "D40RuntimeControl.java")]], cwd=ROOT, check=True)
@@ -792,3 +792,24 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
     run("PackagedFourOriginCheck", "unchanged", installation)
     run("PackagedFourOriginCheck", "availability", installation)
     run("PackagedFourOriginCheck", "negative", installation)
+    if os.getenv("AR1012_RECOVERY") == "1":
+        isolated = directory / "lease-recovery"
+        shutil.copytree(installation, isolated)
+        with socket.socket() as rest, socket.socket() as mcp:
+            rest.bind(("127.0.0.1", 0))
+            mcp.bind(("127.0.0.1", 0))
+            port, mcp_port = rest.getsockname()[1], mcp.getsockname()[1]
+        resource = f"https://127.0.0.1:{mcp_port}/catalog/mcp"
+        config = isolated / "karabakom.yaml"
+        runtime = "  runtime: {version: 1, enabled: true,"
+        source = config.read_text(encoding="utf-8")
+        source = "\n".join(line.replace('resources: [', 'resources: ["urn:fixture:work:ArchiveInternalWork",')
+                           if line.startswith("        search: {") else line for line in source.splitlines())
+        if source.count(runtime) != 1:
+            raise AssertionError("Missing runtime configuration")
+        config.write_text(source.replace(runtime, runtime + " lease-seconds: 7, heartbeat-seconds: 2,")
+                          + f'\n  mcp: {{version: 1, enabled: true, port: {mcp_port}, endpoint: /catalog/mcp, '
+                            f'resource-uri: "{resource}"}}\n', encoding="utf-8")
+        os.environ["KARABAKOM_TLS_BIND"] = "127.0.0.1"
+        for stage in ("expiry", "restart", "withdrawn"):
+            run("PackagedLeaseRecovery", isolated, port, resource, stage)

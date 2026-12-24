@@ -292,16 +292,25 @@ public class RegistryTest {
     @Test void automaticOfferingApproval() throws Exception { offeringSet(false,true); }
 
     @Test void approvalInterleavingsAndCorrectionAccess() throws Exception {
-        offeringSet(false,true,true);
+        offeringSet(false,true,Scenario.INTERLEAVE);
+    }
+
+    @Test void interruptedCorrectionAndPublication() throws Exception {
+        offeringSet(false,true,Scenario.RECOVERY);
     }
 
     private void offeringSet(boolean publish) throws Exception { offeringSet(publish,false); }
 
     private void offeringSet(boolean publish, boolean automatic) throws Exception {
-        offeringSet(publish,automatic,false);
+        offeringSet(publish,automatic,Scenario.DEFAULT);
     }
 
-    private void offeringSet(boolean publish, boolean automatic, boolean interleave) throws Exception {
+    private enum Scenario { DEFAULT, INTERLEAVE, RECOVERY }
+
+    private void offeringSet(boolean publish, boolean automatic, Scenario scenario) throws Exception {
+        boolean interleave = scenario == Scenario.INTERLEAVE;
+        Map<String,String> recovery = null;
+        UUID recoveryReceipt = null;
         var source = new ContractSource(UUID.randomUUID(), "local-offerings",
                 new IntegrationAdapter.Format("openapi", "application/json", "3.1.1"),
                 new IntegrationAdapter.Identity("openapi", "1"));
@@ -442,6 +451,16 @@ public class RegistryTest {
                 var state = registry.qualifyTechnical(provider, receipt, correlation);
                 assertEquals("OFFERING_RESULTS", state);
                 var page = service.offerings(provider, receipt, null, 0, correlation);
+                if (scenario == Scenario.RECOVERY && pass == 2) {
+                    registry.configureApprovals(registry.approvalPolicy().revision(),false,correlation,() -> {});
+                    var author = reviewer(service,"independent-reviewer");
+                    var item = page.items().stream().filter(m -> "UNRESOLVED_SEMANTIC_TARGET".equals(m.reason()))
+                            .findFirst().orElseThrow();
+                    recovery = overrideCommand(registry,author,page.generation(),receipt,0,item,
+                            definition.iri(),targetEdition,correlation);
+                    recoveryReceipt = receipt;
+                    break;
+                }
                 if (!publish && !automatic && pass >= 2) {
                     var reviewer = service.authenticate(issueHuman(key,"reviewer","independent-reviewer",
                             "registry:read registry:approve"),correlation);
@@ -792,6 +811,10 @@ public class RegistryTest {
                 }
             }
         }
+        if (scenario == Scenario.RECOVERY) {
+            recoverWrites(recoveryReceipt,recovery);
+            return;
+        }
         if (automatic) {
             try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
                 RegistryJournal journal = store;
@@ -812,6 +835,90 @@ public class RegistryTest {
                     assertTrue(journal.activePredecessor(id,publication.id()));
                 }
             }
+        }
+    }
+
+    private ResourceServer.Principal reviewer(RegistrationService service,String subject) throws Exception {
+        return service.authenticate(issueHuman(testKey,"reviewer",subject,"registry:read registry:approve"),UUID.randomUUID());
+    }
+
+    private void recoverWrites(UUID receipt,Map<String,String> command) throws Exception {
+        var scope = Set.of(command.get("offering"));
+        UUID head;
+        try (var service = RegistrationService.open(directory)) {
+            var registry = ApprovalChecks.interrupt(service,"correct",false);
+            var store = (Tdb2KnowledgeStore)attachedJournal(service,registry);
+            head = store.current().id();
+            var author = reviewer(service,"independent-reviewer");
+            assertThrows(ApprovalChecks.InterruptedWrite.class,() -> registry.triage(author,receipt,command,UUID.randomUUID()));
+        }
+        Map<String,RegistryJournal.Correction> corrections;
+        try (var service = RegistrationService.open(directory)) {
+            var registry = ApprovalChecks.interrupt(service,"correct",true);
+            var store = (Tdb2KnowledgeStore)attachedJournal(service,registry);
+            assertEquals(head,store.current().id());
+            assertTrue(store.corrections(scope).isEmpty());
+            var author = reviewer(service,"independent-reviewer");
+            assertThrows(ApprovalChecks.InterruptedWrite.class,() -> registry.triage(author,receipt,command,UUID.randomUUID()));
+            corrections = store.corrections(scope);
+            assertEquals(1,corrections.size());
+        }
+        UUID id;
+        RegistryJournal.Confirmation confirmation;
+        String evidence;
+        try (var service = RegistrationService.open(directory)) {
+            var registry = ApprovalChecks.interrupt(service,"publishConfirmedNative",false);
+            var store = (Tdb2KnowledgeStore)attachedJournal(service,registry);
+            var author = reviewer(service,"independent-reviewer");
+            assertEquals(corrections,store.corrections(scope));
+            assertEquals("QUALIFICATION_STALE",assertThrows(IllegalStateException.class,
+                    () -> registry.triage(author,receipt,command,UUID.randomUUID())).getMessage());
+            var retry = new HashMap<>(command);
+            retry.put("action","REASSESS");
+            registry.triage(author,receipt,retry,UUID.randomUUID());
+            var provider = service.authenticate(issue(testKey,"api",
+                    "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+            var page = service.offerings(provider,receipt,null,0,UUID.randomUUID());
+            assertNotEquals(command.get("generation"),page.generation().toString());
+            id = page.items().stream().filter(i -> scope.contains(i.offeringId())).findFirst().orElseThrow().reviewId();
+            assertPending(store,id);
+            var q = store.qualification(id).orElseThrow();
+            evidence = q.evidence();
+            var digest = com.google.gson.JsonParser.parseString(evidence).getAsJsonObject().get("digest").getAsString();
+            var actor = reviewer(service,"reviewer-one");
+            assertThrows(ApprovalChecks.InterruptedWrite.class,
+                    () -> registry.confirmNative(actor,id,q.id(),digest,UUID.randomUUID()));
+            confirmation = store.confirmation(id).orElseThrow();
+            assertEquals("HUMAN",confirmation.audit().mode());
+            assertEquals("reviewer-one",confirmation.reviewerSubject());
+        }
+        RegistryJournal.Decision publication;
+        try (var service = RegistrationService.open(directory)) {
+            var registry = ApprovalChecks.interrupt(service,"publishConfirmedNative",true);
+            var store = (Tdb2KnowledgeStore)attachedJournal(service,registry);
+            assertEquals(head,store.current().id());
+            assertEquals(confirmation,store.confirmation(id).orElseThrow());
+            assertEquals("CONFIRMED",store.latest(id).orElseThrow().state());
+            assertTrue(store.inspect(id).recent().stream().noneMatch(d -> d.state().equals("PUBLISHED")));
+            assertEquals(0,registry.reconcileNative(16)); // response lost after commit
+            publication = store.latest(id).orElseThrow();
+            assertEquals("PUBLISHED",publication.state());
+            assertEquals(head,publication.base());
+            assertNotEquals(head,publication.snapshot());
+        }
+        try (var service = RegistrationService.open(directory)) {
+            var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+            var store = (Tdb2KnowledgeStore)attachedJournal(service,registry);
+            assertEquals(0,registry.reconcileNative(16));
+            assertEquals(publication.snapshot(),store.current().id());
+            assertEquals(publication,store.latest(id).orElseThrow());
+            assertTrue(store.activePredecessor(id,publication.id()));
+            assertEquals(corrections,store.corrections(scope));
+            assertEquals(evidence,store.qualification(id).orElseThrow().evidence());
+            assertEquals(confirmation,store.confirmation(id).orElseThrow());
+            var history = store.inspect(id).recent();
+            for (var state : List.of("CONFIRMED","PUBLISHED"))
+                assertEquals(1,history.stream().filter(d -> d.state().equals(state)).count());
         }
     }
 

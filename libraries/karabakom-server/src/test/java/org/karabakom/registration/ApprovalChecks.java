@@ -94,13 +94,35 @@ public final class ApprovalChecks {
 
     // Pause just before the real transaction. Only the first invocation performs the change.
     private static SemanticRegistry intercept(RegistrationService service,String point,Runnable action) {
+        return intercept(service,point,action,Boundary.ENTRY);
+    }
+
+    private enum Boundary { ENTRY, TRANSACTION, RESPONSE }
+    public static final class InterruptedWrite extends RuntimeException {}
+
+    public static SemanticRegistry interrupt(RegistrationService service,String point,boolean committed) {
+        return intercept(service,point,() -> { throw new InterruptedWrite(); },
+                committed ? Boundary.RESPONSE : Boundary.TRANSACTION);
+    }
+
+    private static SemanticRegistry intercept(RegistrationService service,String point,Runnable action,Boundary boundary) {
         var first = new AtomicBoolean(true);
         return (SemanticRegistry)service.attach((RegistrationService.ManagementFactory)(security,storage,owners) -> {
             var store = (Tdb2KnowledgeStore)storage;
             var journal = (RegistryJournal)java.lang.reflect.Proxy.newProxyInstance(RegistryJournal.class.getClassLoader(),
                     new Class<?>[]{RegistryJournal.class},(proxy,method,args) -> {
-                        if (point.equals(method.getName()) && first.compareAndSet(true,false)) action.run();
-                        try { return method.invoke(store,args); }
+                        boolean hit = point.equals(method.getName()) && first.compareAndSet(true,false);
+                        if (hit && boundary == Boundary.ENTRY) action.run();
+                        if (hit && boundary == Boundary.TRANSACTION) {
+                            // Fail after the real authorization check inside the writer transaction.
+                            var authorize = (Runnable)args[args.length-1];
+                            args[args.length-1] = (Runnable)() -> { authorize.run(); action.run(); };
+                        }
+                        try {
+                            var result = method.invoke(store,args);
+                            if (hit && boundary == Boundary.RESPONSE) action.run();
+                            return result;
+                        }
                         catch (InvocationTargetException wrapped) { throw wrapped.getCause(); }
                     });
             return new SemanticRegistry(security,store,store,journal,store,store,owners);
