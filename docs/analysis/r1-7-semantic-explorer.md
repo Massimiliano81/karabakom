@@ -1,6 +1,6 @@
 # R1.7 — Semantic Explorer
 
-24 December 2026 · Design approved · Studio implementation in review · [Roadmap](../../ROADMAP.md#r17--semantic-explorer)
+24 December 2026 · Studio implementation accepted with limitations · [Roadmap](../../ROADMAP.md#r17--semantic-explorer)
 
 [Open the interactive prototype](r1-7-semantic-explorer.html) locally. Its industrial examples are fictional. The file works offline and stores nothing.
 
@@ -41,3 +41,5 @@ Search returns up to eight labels per page. A relationship page requests up to f
 - Flutter analysis and the release Web build passed. On a disposable native HTTPS installation, unauthenticated lookup returned 401. Chromium used a real Local Administrator session. All eight concept requests in the final Web walkthrough carried the browser session protection token and returned 200. Switching between map and list and moving cards required no extra reads. The test browser used the Flutter SDK's local Roboto in place of unavailable external font delivery. Offline font packaging remains unverified.
 - The Studio suite recorded 165 passes and four failed image comparisons in the existing Registry, login, users and access tests. The Registry comparison changed from 1.81% to 1.97% different pixels. The menu now hides Explorer without the required grant. The reference images were left unchanged. The ordinary user's narrow drawer test now verifies this exclusion and retains ordering and keyboard checks.
 - Native desktop verification, visual reconciliation and independent review remain outstanding, as do the previously recorded R1.6 and D34 release checks. No release or merge is implied.
+
+The maintainer accepted the Local Administrator scope at `2c6a74a` with the limitations above on 24 December 2026. The outstanding checks remain due before release.
