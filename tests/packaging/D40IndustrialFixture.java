@@ -1039,9 +1039,36 @@ public final class D40IndustrialFixture {
                 sources.resolve("maintenance-management-openapi-v2.json"))).getAsJsonObject();
         var operation = doc.getAsJsonObject("paths").getAsJsonObject("/maintenance/work-orders/{workOrderId}")
                 .getAsJsonObject("get");
-        operation.addProperty("operationId","locateFixture");
-        operation.remove("summary");
-        operation.addProperty("description","Locate fixture");
+        boolean walkthrough = "1".equals(System.getenv("AR1012_WALKTHROUGH"));
+        if (walkthrough) {
+            var paths = doc.getAsJsonObject("paths");
+            var template = paths.getAsJsonObject("/maintenance/work-orders/{workOrderId}");
+            var compact = template.getAsJsonObject("get");
+            compact.keySet().retainAll(Set.of("operationId","summary","description"));
+            template.keySet().retainAll(Set.of("get"));
+            compact.add("responses",com.google.gson.JsonParser.parseString("{\"204\":{\"description\":\"Done\"}}"));
+            paths.remove("/maintenance/work-orders");
+            paths.remove("/maintenance/work-orders/{workOrderId}");
+            for (int i=0;i<100;i++) {
+                var path = template.deepCopy();
+                var get = path.getAsJsonObject("get");
+                if (i==3 || i==37 || i==99) {
+                    get.addProperty("operationId","locateFixture"+i);
+                    get.remove("summary");
+                    get.addProperty("description","Locate fixture "+i);
+                } else {
+                    String[] separators = {"-", "_", "--", "__", "-_"};
+                    get.addProperty("operationId","Get"+separators[i%5]+"Maintenance"
+                            +separators[(i/5)%5]+"Work"+separators[i/25]+"Order");
+                }
+                paths.add("/inspection/"+i,path);
+            }
+        }
+        if (!walkthrough) {
+            operation.addProperty("operationId","locateFixture");
+            operation.remove("summary");
+            operation.addProperty("description","Locate fixture");
+        }
         UUID receipt;
         try (var service = RegistrationService.open(dir)) {
             var provider = service.authenticate(RegistrationCheck.token(key,"maintenance-management-api-client",
@@ -1055,11 +1082,25 @@ public final class D40IndustrialFixture {
         try (var store = Tdb2KnowledgeStore.openOwned(new Installation(dir))) {
             var journal = (RegistryJournal)store;
             var page = journal.offeringPage(receipt,null,0);
-            if (page.total()!=2 || page.items().stream().filter(o -> "TRIAGE".equals(o.outcome())).count()!=1
-                    || page.items().stream().filter(o -> "ACCEPTANCE".equals(o.outcome()) && o.reviewId()!=null
-                    && "PENDING_CONFIRMATION".equals(journal.qualification(o.reviewId()).orElseThrow().state())).count()!=1)
-                throw new AssertionError("Unexpected Studio queues "+page);
-            System.out.println("STUDIO_QUEUES pending=1 triage=1 receipt="+receipt);
+            var generation = page.generation();
+            int pending = 0, triage = 0;
+            var ids = new TreeSet<String>();
+            do {
+                for (var item : page.items()) {
+                    if (!ids.add(item.offeringId())) throw new AssertionError("Repeated offering");
+                    if ("TRIAGE".equals(item.outcome()) && "UNRESOLVED_SEMANTIC_TARGET".equals(item.reason())) triage++;
+                    else if ("ACCEPTANCE".equals(item.outcome()) && item.reviewId()!=null
+                            && "PENDING_CONFIRMATION".equals(journal.qualification(item.reviewId()).orElseThrow().state())
+                            && journal.confirmation(item.reviewId()).isEmpty() && journal.latest(item.reviewId()).isEmpty())
+                        pending++;
+                    else throw new AssertionError("Unexpected offering state "+item.reason());
+                }
+                page = page.nextOffset()==null ? null : journal.offeringPage(receipt,generation,page.nextOffset());
+            } while (page!=null);
+            if (pending!=(walkthrough ? 97 : 1) || triage!=(walkthrough ? 3 : 1)
+                    || journal.approvalPolicy().automaticApprovals())
+                throw new AssertionError("Unexpected queues pending="+pending+" triage="+triage);
+            System.out.println("STUDIO_QUEUES pending="+pending+" triage="+triage+" receipt="+receipt);
         }
     }
 

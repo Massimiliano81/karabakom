@@ -72,9 +72,36 @@ CMD ["/var/lib/karabakom","8443","https"]
     public.update(kid="studio-ci",alg="RS256",use="sig")
     subject = str(uuid.uuid4())
     now = int(time.time())
-    user = jwt.encode(dict(iss=ISSUER,aud="karabakom",sub=subject,client_id="karabakom-studio-web",
-        azp="karabakom-studio-web",gty="authorization_code",scope="openid registry:read registry:approve",
-        iat=now,exp=now+600),key,algorithm="RS256",headers={"typ":"at+jwt","kid":"studio-ci"})
+    walkthrough = os.getenv("AR1012_WALKTHROUGH") == "1"
+
+    def session(client):
+        return jwt.encode(dict(iss=ISSUER,aud="karabakom",sub=subject,client_id=client,
+            azp=client,gty="authorization_code",scope="openid registry:read registry:approve",
+            iat=now,exp=now+600),key,algorithm="RS256",headers={"typ":"at+jwt","kid":"studio-ci"})
+
+    user = session("karabakom-studio-web")
+    desktop = session("karabakom-studio-desktop")
+
+    def queues(identity):
+        assert live.request("auth/session",identity)["state"]=="ACTIVE"
+        pending = []
+        fields = {"pageSize":8}
+        while True:
+            result = live.request("registry/registrations/pending",identity,fields)
+            for row in result["items"]:
+                assert row["provider"]=="maintenance-management-api" and row.get("offeringSelector")
+                pending.append(row["registration"])
+            if not result["more"]:
+                break
+            assert len(result["items"])==8 and len(pending)<100
+            fields.update(head=result["head"],after=pending[-1])
+        assert len(set(pending))==len(pending)==(97 if walkthrough else 1), len(pending)
+        triage = live.request("registry/registrations/triage",identity,{"head":result["head"]})
+        row, = triage["items"]
+        assert not triage["more"] and row["provider"]=="maintenance-management-api"
+        assert row["triageCount"]==(3 if walkthrough else 1) and row["acceptanceCount"]==len(pending)
+        return result["head"],pending,row["registration"]
+
     subprocess.run(["docker","run","--rm","-i","-v",VOL+":/data","--entrypoint","sh",img,
                     "-c","umask 077; cat > /data/public-keys.json"],
                    input=json.dumps({"keys":[public]}).encode(),check=True)
@@ -100,18 +127,13 @@ CMD ["/var/lib/karabakom","8443","https"]
             if attempt:
                 docker("stop","-t","60",LIVE)
                 live.switch(server,LIVE)
-            assert live.request("auth/session",user)["state"]=="ACTIVE"
-            counts = []
-            for queue in ("pending","triage"):
-                rows = live.request("registry/registrations/"+queue,user,{})["items"]
-                counts.append(len(rows))
-                assert len(rows)==1 and rows[0]["provider"]=="maintenance-management-api", queue
-                if queue=="pending":
-                    assert rows[0].get("offeringSelector")
-                else:
-                    assert rows[0]["triageCount"]==1
-            print("DEMO_D_QUEUES",attempt,counts,flush=True)
-            assert counts == [1,1]
+            observed = queues(user)
+            if walkthrough:
+                assert queues(desktop)==observed
+            if attempt:
+                assert observed==before
+            before = observed
+            print("DEMO_D_QUEUES",attempt,len(observed[1]),"paired",walkthrough,flush=True)
         docker("tag",img,live.UX_IMAGE)
         live.ux_switch(server)
         assert live.request("auth/session",user)["state"]=="ACTIVE"
@@ -138,26 +160,63 @@ CMD ["/var/lib/karabakom","8443","https"]
         assert not current["registryResources"]
         assert len(live.request("registry/providers/search-light",user,{})["items"]) == 4
         live.request(path,token,{"version":current["version"],"roles":["REGISTRY_OPERATOR","SEMANTIC_STEWARD"]},"PATCH")
-        endpoint = "registry/registrations/" + rows[0]["registration"] + "/triage"
-        page = live.request(endpoint,user,{"action":"LIST","offset":"0"})
-        item, = [row for row in page["items"] if row["outcome"]=="TRIAGE"]
-        pin = dict(offset="0",generation=page["generation"],offering=item["offeringId"],revision=item["revisionId"])
-        if item.get("assessmentId"):
-            pin["assessment"]=item["assessmentId"]
+        endpoint = "registry/registrations/" + before[2] + "/triage"
+
+        def exceptions(identity):
+            fields = {"action":"LIST","offset":"0"}
+            found = []
+            seen = set()
+            while True:
+                page = live.request(endpoint,identity,fields)
+                assert page["total"]==(100 if walkthrough else 2)
+                if "generation" in fields:
+                    assert fields["generation"]==page["generation"]
+                for item in page["items"]:
+                    assert item["offeringId"] not in seen
+                    seen.add(item["offeringId"])
+                    if item["outcome"]=="TRIAGE":
+                        pin = dict(offset=fields["offset"],generation=page["generation"],
+                                   offering=item["offeringId"],revision=item["revisionId"])
+                        if item.get("assessmentId"):
+                            pin["assessment"]=item["assessmentId"]
+                        found.append(pin)
+                if page.get("nextOffset") is None:
+                    break
+                assert len(seen)==page["nextOffset"] and page["items"]
+                fields.update(offset=str(page["nextOffset"]),generation=page["generation"])
+            assert len(seen)==page["total"] and len(found)==(3 if walkthrough else 1)
+            return found
+
+        pins = exceptions(user)
+        if walkthrough:
+            assert exceptions(desktop)==pins
+        pin = pins[0]
         detail = live.request(endpoint,user,dict(pin,action="TARGETS"))
         capability, = [row for row in detail["targets"] if row["category"]=="CAPABILITY"]
         matches = live.request(endpoint,user,dict(pin,action="SEARCH",selector=capability["selector"],
                                                  query="Get maintenance work order"))
         assert any(row["concept"]=="urn:fixture:work:GetMaintenanceWorkOrder" and row["edition"]
                    for row in matches["items"]), "Missing compatible Manufacturing capability"
+        if walkthrough:
+            request = dict(pin,action="SEARCH",selector=capability["selector"],query="Get maintenance work order")
+            assert live.request(endpoint,desktop,request)==matches
+            current = live.request(path,token)
+            live.request(path,token,{"version":current["version"],"roles":["REGISTRY_OPERATOR"]},"PATCH")
+            for identity in (user,desktop):
+                try:
+                    live.request(endpoint,identity,request)
+                except urllib.error.HTTPError as denied:
+                    assert denied.code==403, denied.code
+                else:
+                    raise AssertionError("Search still available after steward revocation")
+            print("G_PAIRED_HTTPS pending=97 triage=3 revoked=2",flush=True)
         print("UX_SEARCH_AND_ROLE_ONLY_PASS",flush=True)
         live.request("admin/logout",token,method="POST")
         print("UX_PREVIEW_PASS",len(providers),flush=True)
         for rollback in (True,False,True):
             live.ux_switch(server,rollback)
             assert live.request("auth/session",user)["state"]=="ACTIVE"
-            for queue in ("pending","triage"):
-                assert len(live.request("registry/registrations/"+queue,user,{})["items"]) == 1
+            assert queues(user)==before
         print("UX_COPY_ROLLBACK_PASS",flush=True)
     finally:
         subprocess.run(["docker","logs","--tail","10",LIVE],check=True)

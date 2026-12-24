@@ -1,0 +1,55 @@
+name: AR.10.12.G verification
+on:
+  push:
+    branches: [ar-10-12-g]
+permissions:
+  contents: read
+jobs:
+  studio:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        if: runner.os == 'Linux'
+        with:
+          distribution: temurin
+          java-version: '27'
+      - run: |
+          git clone -q --depth 1 --branch 3.44.8 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          cd frontend
+          flutter pub get
+          flutter gen-l10n
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            flutter build windows --release --no-pub
+            flutter test --no-pub test/ux_correction_test.dart test/offering_workflow_test.dart
+          else
+            flutter build web --release --no-pub --base-href /studio/
+            flutter test --no-pub --platform chrome test/ux_correction_test.dart test/offering_workflow_test.dart
+          fi
+      - name: Manufacturing HTTPS
+        if: runner.os == 'Linux' && (success() || failure())
+        env:
+          AR1012_WALKTHROUGH: '1'
+          D40_INDUSTRIAL_CHECK: '1'
+          D40_INDUSTRIAL_SKIP_SUCCESSOR: '1'
+          STUDIO_DEMO_QUEUES: '1'
+        run: |
+          echo '<settings><mirrors><mirror><id>central-google</id><mirrorOf>central</mirrorOf><url>https://maven-central.storage-download.googleapis.com/maven2</url></mirror></mirrors></settings>' > "$RUNNER_TEMP/central.xml"
+          mvn -s "$RUNNER_TEMP/central.xml" -B -ntp -pl libraries/karabakom-server -am package '-Dtest=RegistryTest#approvalInterleavingsAndCorrectionAccess' -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/maven.log" 2>&1 || { tail -50 "$RUNNER_TEMP/maven.log"; exit 1; }
+          export D40_INDUSTRIAL_DIR="$RUNNER_TEMP/gdemo"
+          python3 -B tests/packaging/verify-four-origin-canonical.py > "$RUNNER_TEMP/seed.log" 2>&1 || { tail -15 "$RUNNER_TEMP/seed.log"; exit 1; }
+          grep STUDIO_QUEUES "$RUNNER_TEMP/seed.log"
+          python3 -m pip install 'pyjwt[crypto]'
+          python3 -B tests/studio_demo/smoke.py "$D40_INDUSTRIAL_DIR/shared"

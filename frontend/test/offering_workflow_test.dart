@@ -41,7 +41,8 @@ class _Session extends AuthenticationService {
       send(fields);
 }
 
-Widget app(Widget child) => MaterialApp(
+Widget app(Widget child, {String language = 'en'}) => MaterialApp(
+  locale: Locale(language),
   localizationsDelegates: AppLocalizations.localizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
   home: Scaffold(
@@ -206,62 +207,68 @@ void main() {
     expect(saved, isTrue);
   });
 
-  testWidgets('independent reviewer inspects the manual association', (
-    t,
-  ) async {
-    final row = {
-      'registration': 'reg',
-      'qualificationRevision': 'rev',
-      'associationDigest': 'd',
-      'received': '2026-12-23T12:00:00Z',
-      'provider': 'Factory',
-      'origin': 'MCP',
-      'manualCount': 1,
-      'deterministicCount': 0,
-      'assistedCount': 0,
-      'effect': 'FIRST',
-      'offeringSelector': 'orderUsage',
-    };
-    final auth = _Session()
-      ..responses.addAll([
-        {
-          'head': 'h',
-          'items': [row],
-          'more': false,
-        },
-        {
-          ...row,
-          'head': 'h',
-          'canApprove': true,
-          'more': false,
-          'items': [
-            {
-              'current': {
-                'matchingSource': 'MANUAL',
-                'label': 'Job',
-                'contract': {
-                  'category': 'CAPABILITY',
-                  'canonical': 'urn:job',
-                  'edition': 'urn:e',
-                  'overrideVersion': 'v1',
-                  'selector': ['job'],
+  for (final language in ['en', 'it']) {
+    testWidgets('independent reviewer inspects the manual association ($language)', (
+      t,
+    ) async {
+      final row = {
+        'registration': 'reg',
+        'qualificationRevision': 'rev',
+        'associationDigest': 'd',
+        'received': '2026-12-23T12:00:00Z',
+        'provider': 'Factory',
+        'origin': 'MCP',
+        'manualCount': 9,
+        'deterministicCount': 0,
+        'assistedCount': 0,
+        'effect': 'FIRST',
+        'offeringSelector': 'orderUsage',
+      };
+      final auth = _Session()
+        ..responses.addAll([
+          {
+            'head': 'h',
+            'items': [row],
+            'more': false,
+          },
+          {
+            ...row,
+            'head': 'h',
+            'canApprove': true,
+            'more': true,
+            'items': [
+              for (var index = 0; index < 8; index++)
+              {
+                'current': {
+                  'matchingSource': 'MANUAL',
+                  'label': 'Job $index',
+                  'contract': {
+                    'category': 'CAPABILITY',
+                    'canonical': 'urn:job',
+                    'edition': 'urn:e',
+                    'overrideVersion': 'v1',
+                    'selector': ['job$index'],
+                  },
                 },
               },
-            },
-          ],
-        },
-      ]);
-    await t.pumpWidget(app(Approvals(authentication: auth)));
-    await t.pumpAndSettle();
-    await t.tap(find.textContaining('orderUsage'));
-    await t.pumpAndSettle();
-    expect(
-      t
-          .widget<FilledButton>(
-            find.widgetWithText(FilledButton, 'Confirm proposal'),
-          )
-          .onPressed,
-      isNotNull,
-    );
-  });
+            ],
+          },
+        ]);
+      await t.pumpWidget(app(Approvals(authentication: auth), language: language));
+      await t.pumpAndSettle();
+      await t.tap(find.textContaining('orderUsage'));
+      await t.pumpAndSettle();
+      final labels = AppLocalizations.of(t.element(find.byType(Approvals)))!;
+      expect(labels.localeName, language);
+      expect(auth.requests.length, 2);
+      expect(
+        t
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, labels.approvalConfirm),
+            )
+            .onPressed,
+        isNotNull,
+      );
+    });
+  }
 }
