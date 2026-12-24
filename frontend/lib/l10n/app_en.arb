@@ -911,7 +911,7 @@
   "bootStorage": "TDB2 persistence",
   "bootDiscovery": "Discovery service",
   "bootHost": "Discovery test blocked for",
-  "bootToken": "This restriction applies to the metadata test. Sign-in and token acceptance remain unverified.",
+  "bootToken": "The metadata test blocks loopback addresses even on the allowlist. Sign-in and token acceptance remain unverified.",
   "bootFile": "Server filename only, for example public-keys.json. Do not enter a Windows path or URL.",
   "bootPath": "Enter a filename such as public-keys.json without a folder or URL."
 }

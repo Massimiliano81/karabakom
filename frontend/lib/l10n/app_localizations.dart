@@ -4991,7 +4991,7 @@ abstract class AppLocalizations {
   /// No description provided for @bootToken.
   ///
   /// In en, this message translates to:
-  /// **'This restriction applies to the metadata test. Sign-in and token acceptance remain unverified.'**
+  /// **'The metadata test blocks loopback addresses even on the allowlist. Sign-in and token acceptance remain unverified.'**
   String get bootToken;
 
   /// No description provided for @bootFile.

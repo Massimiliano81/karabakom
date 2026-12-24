@@ -365,7 +365,7 @@
   "bootStorage": "Persistenza TDB2",
   "bootDiscovery": "Servizio di discovery",
   "bootHost": "Test di discovery bloccato per",
-  "bootToken": "La restrizione riguarda il test dei metadati. Accesso e accettazione dei token restano da verificare.",
+  "bootToken": "Il test dei metadati blocca gli indirizzi di loopback anche se autorizzati. Accesso e accettazione dei token restano da verificare.",
   "bootFile": "Solo nome del file sul server, ad esempio public-keys.json. Non inserire percorsi Windows o URL.",
   "bootPath": "Inserisci un nome come public-keys.json senza cartella o URL."
 }

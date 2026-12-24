@@ -2673,7 +2673,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get bootHost => 'Test di discovery bloccato per';
 
   @override
-  String get bootToken => 'La restrizione riguarda il test dei metadati. Accesso e accettazione dei token restano da verificare.';
+  String get bootToken => 'Il test dei metadati blocca gli indirizzi di loopback anche se autorizzati. Accesso e accettazione dei token restano da verificare.';
 
   @override
   String get bootFile => 'Solo nome del file sul server, ad esempio public-keys.json. Non inserire percorsi Windows o URL.';

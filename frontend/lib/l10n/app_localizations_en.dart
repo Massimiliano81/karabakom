@@ -2676,7 +2676,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bootHost => 'Discovery test blocked for';
 
   @override
-  String get bootToken => 'This restriction applies to the metadata test. Sign-in and token acceptance remain unverified.';
+  String get bootToken => 'The metadata test blocks loopback addresses even on the allowlist. Sign-in and token acceptance remain unverified.';
 
   @override
   String get bootFile => 'Server filename only, for example public-keys.json. Do not enter a Windows path or URL.';
