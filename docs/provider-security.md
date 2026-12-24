@@ -238,8 +238,8 @@ The retained acquisition library checks integration:read or integration:write ag
 
 The [Users and Roles administrative API](administrative-users-roles-api.md)
 stores migrated compatibility grants separately from managed role jurisdictions.
-An operation uses only jurisdictions belonging to a category that independently
-grants that operation. Local assignment inspection does not evaluate another
+Registry operations granted by a human role span the Registry. Direct grants,
+machine identities, discovery and mapping reviews keep their own scopes. Local assignment inspection does not evaluate another
 user's signed token. The Local Administrator uses its own live session for
 Registry and Discovery dispatch.
 Administrator mapping decisions require a unique current revision jurisdiction;
@@ -251,9 +251,13 @@ R1.10.A.1 adds Local Administrator-only configuration routes to the existing HTT
 
 The discovery test uses a manually configured exact host and optional port allowlist under `administration.oidc-test-hosts`. DNS is resolved once for the socket and the original hostname is verified by TLS. Loopback and link-local targets and redirects are blocked. A passed metadata check cannot establish actual access-token acceptance, public client registration or PKCE compatibility. The existing production JWKS reader remains the only validator for explicitly provisioned local RSA RS256 signing keys; remote metadata never becomes trusted key material. The limited bootstrap import stages public-only keys for offline activation and rejects private, invalid, oversized or ambiguous sets.
 
+## Confirming a registration
+
+Open a proposal to confirm its entire revision, including associations on other pages. Page navigation is optional. Only the explicit confirmation in the dialog submits a decision. A manual correction requires a different authorized reviewer. Existing authority, predecessor, revision and digest checks remain in force.
+
 ## Reviewing an assisted registration
 
 1. Open Registry → Approvals and select a pending revision. Check the origin, registration date, publication effect and any earlier rejection. Match source filters the authorized queue.
-2. Read every page of Complete proposal. Expand a declaration and compare its description with the business definition. Treat an AI suggestion as a proposal. For example, discarded units cannot mean units that passed inspection. Check Compare changes where available and Validation results for the whole revision.
+2. Use Complete proposal to inspect associations as needed. Expand a declaration and compare its description with the business definition. Treat an AI suggestion as a proposal. For example, discarded units cannot mean units that passed inspection. Check Compare changes where available and Validation results for the whole revision.
 3. Reject an incorrect revision with a short reason safe to share with the provider. The provider corrects the declaration and resubmits. Confirm only a complete, correct proposal when independently authorized. Production assisted confirmation is unavailable. Reopen stale reviews and inspect the new revision. If the result is uncertain, consult the history before taking another action.
 4. In Triage, let active qualification finish. Use How to resolve for business or service issues. Refer uncertain delivery to the Local Administrator without resending the request. Published Semantic View discloses only publication-authorized facts.

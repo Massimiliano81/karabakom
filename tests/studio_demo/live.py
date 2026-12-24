@@ -168,8 +168,8 @@ def grant(original, subject):
         request("admin/logout",token,method="POST")
 
 
-UX = LIVE + "-ux-e-d555bb3"
-UX_IMAGE = "karabakom:ux-e-d555bb3"
+UX = LIVE + "-ux17-d555bb3"
+UX_IMAGE = "karabakom:ux17-d555bb3"
 
 
 def ready(name):

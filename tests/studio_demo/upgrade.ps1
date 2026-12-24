@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-# Run only in the isolated UX.E checkout. Build both clients before stopping the demo.
+# Run only in the isolated UX-17 checkout. Build both clients before stopping the demo.
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 Push-Location $root
 try {
-    $tag = 'karabakom:ux-e-d555bb3'
-    $candidate = 'karabakom-ar1010-manufacturing-d-ux-e-d555bb3'
+    $tag = 'karabakom:ux17-d555bb3'
+    $candidate = 'karabakom-ar1010-manufacturing-d-ux17-d555bb3'
     $containers = @(docker ps -a --format '{{.Names}}')
     if ($LASTEXITCODE -ne 0) { throw 'Docker Desktop is unavailable.' }
     $desktop = Join-Path $root 'frontend/build/windows/x64/runner/Release/karabakom_studio.exe'

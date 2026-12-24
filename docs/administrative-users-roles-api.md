@@ -11,11 +11,16 @@ no-store`. Authentication failure is 401; malformed requests are 400.
 | --- | --- | --- |
 | `GET /api/v1/admin/users` | Optional `offset` (0–10000), `limit` (1–100, default 20), `search` (up to 160 characters), `state` (`ACTIVE`, `PENDING`, `DISABLED`, `LOCAL_ADMINISTRATOR`) | 200 JSON `{users,offset,limit,total}`. Ordering is registration time then UUID, with the reserved administrator first when matched. |
 | `GET /api/v1/admin/users/{id}` | Lowercase canonical UUID | 200 JSON account detail; unknown account is 404. |
-| `PATCH /api/v1/admin/users/{id}` | JSON with required numeric `version` and at least one of `roles`, `disabled`, `registryResources`, `discoveryResources`, `reviewRevisions`, `mappingReviewRevisions`, `revokeDirectPermissions` | 200 JSON committed account detail; stale version is 409. |
+| `PATCH /api/v1/admin/users/{id}` | JSON with required numeric `version` and at least one of `roles`, `disabled`, `discoveryResources`, `reviewRevisions`, `mappingReviewRevisions`, `revokeDirectPermissions` | 200 JSON committed account detail; stale version is 409. |
 | `GET /api/v1/admin/roles` | No query | 200 JSON `{roles:[{id,assignable,description,permissions}]}`. |
 
 `roles` is the complete replacement set of zero to five fixed assignable role
-IDs. `disabled` is a boolean. Resource and mapping revision arrays contain
+IDs. `disabled` is a boolean. Registry permissions granted by a role apply to all
+current and future Registry resources, including existing role assignments.
+PATCH rejects `registryResources` (400) to prevent older clients from saving a
+role under the false assumption that it will be restricted. Historical selections
+remain stored for compatibility. Direct grants remain scoped per operation.
+Discovery resource and mapping revision arrays contain
 unique exact URNs and replace their corresponding **managed role** jurisdiction
 sets. `reviewRevisions` is a complete map of revision URNs to existing reviewer
 jurisdiction objects. `revokeDirectPermissions` removes only named migrated
@@ -30,7 +35,7 @@ That update returns 400 until the compatibility permission is revoked. This
 keeps consumer attributes paired with the resources they authorize.
 
 Account details report `roles`, `directCompatibilityPermissions`,
-`assignedPermissions`, managed `registryResources`, `discoveryResources`,
+`assignedPermissions`, historical read-only `registryResources`, `discoveryResources`,
 `reviewRevisions` and `mappingReviewRevisions`, plus the corresponding
 `legacyRegistryResources`, `legacyDiscoveryResources` and
 `legacyReviewRevisions`. Identity, state, version and change attribution are

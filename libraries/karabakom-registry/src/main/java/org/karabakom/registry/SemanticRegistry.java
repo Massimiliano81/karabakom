@@ -2457,7 +2457,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         return result;
     }
 
-    // A receipt proves traversal, never human comprehension or continuing authority.
+    // A receipt binds the reviewer and proposal snapshot. It proves neither traversal nor continuing authority.
     // Losing an ephemeral receipt only requires restarting the review.
     private volatile boolean assistedReview;
 

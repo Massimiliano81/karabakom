@@ -252,6 +252,7 @@ void main() {
     'inspect',
     'direct',
     'directAutomatic',
+    'directManual',
     'stale',
     'automatic',
     'reader',
@@ -272,9 +273,11 @@ void main() {
       const id = '10000000-0000-4000-8000-000000000001';
       final large = scenario == 'large';
       final lastOffset = large ? 128 : 8;
-      final direct = scenario == 'direct' || scenario == 'directAutomatic';
+      final direct = scenario.startsWith('direct');
+      final manual = scenario == 'directManual';
       final paged = direct || large || scenario == 'inspect' || scenario == 'stale';
       final automatic = scenario == 'automatic' || scenario == 'directAutomatic';
+      final assisted = !automatic && !manual;
       final row = {
         'registration': id,
         'qualificationRevision': id,
@@ -289,7 +292,8 @@ void main() {
             : automatic
             ? 1
             : 0,
-        'assistedCount': automatic ? 0 : 1,
+        'assistedCount': assisted ? 1 : 0,
+        if (manual) 'manualCount': 1,
       };
       Map<String, dynamic> field(
         bool ai, {
@@ -356,10 +360,10 @@ void main() {
               'items': [row]
             else ...{
               ...row,
-              'canApprove': automatic,
-              'canConfirmAssisted': !automatic && !['reader', 'locked'].contains(scenario),
+              'canApprove': !assisted,
+              'canConfirmAssisted': assisted && !['reader', 'locked'].contains(scenario),
               'canReject': !automatic && scenario != 'reader',
-              if (!automatic &&
+              if (assisted &&
                   scenario != 'incomplete' &&
                   scenario != 'locked')
                 'inspection': 'receipt$offset',
@@ -547,12 +551,17 @@ void main() {
         await tap('Confirm proposal');
         expect(
           writes.single['inspection'],
-          automatic
+          !assisted
               ? null
               : paged && !direct
               ? 'receipt$lastOffset'
               : 'receipt0',
         );
+        if (direct) {
+          expect(writes.single['qualificationRevision'], row['qualificationRevision']);
+          expect(writes.single['associationDigest'], row['associationDigest']);
+          expect(requests.where((r) => r['section'] == 'proposal'), hasLength(1));
+        }
         if (scenario == 'concurrent') {
           expect(find.textContaining('no longer available'), findsOneWidget);
         } else if (scenario == 'revoked') {

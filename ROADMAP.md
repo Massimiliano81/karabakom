@@ -2,16 +2,18 @@
 
 ## AR.10.10 — Studio and SDK integration
 
-**Implementation under qualification, 23 December 2026.** [Scope, checks and limits](docs/analysis/ar-10-10-studio-sdk.md). The maintainer authorized AR.10.10 after integrating AR.10.9 into main. Retain the approved offering design, English-3, governed deterministic approval and the production AI lock. The session selector now offers Italian for the review workflow. Authenticated joint Web and Desktop inspection remains open.
+**Implementation under qualification, 23 December 2026.** [Scope, checks and limits](docs/analysis/ar-10-10-studio-sdk.md). The maintainer authorized AR.10.10 after integrating AR.10.9 into main. Retain the approved offering design, English-3, governed deterministic approval and the production AI lock. The session selector now offers Italian for the review workflow. The maintainer accepted the Studio inspection within the scope reported below.
 
 ### AR.10.10.UX — Studio usability and access remediation
 
-**In progress, 24 December 2026.** Complete before AR.10.10 acceptance and AR.10.11. [Resolutions and acceptance checks](tests/studio_demo/README.md#studio-ux-remediation).
+**Maintainer acceptance, 24 December 2026.** UX.A–E and the reported visual inspection were accepted. [Resolutions and acceptance checks](tests/studio_demo/README.md#studio-ux-remediation).
 
-1. UX.A implemented, verification open. Resolve Triage and manual corrections (UX-13–14), including edition changes and independent confirmation.
-2. UX.B implemented, verification open. Resolve effective access and resource selection (UX-07–09, UX-11–12). Verify persisted grants with the scoped Manufacturing reviewer.
-3. UX.C implemented, verification open. Resolve identity display, bootstrap and Windows compatibility (UX-01–06, UX-10).
-4. [UX.D in progress](tests/studio_demo/README.md#uxd--integrated-web-and-windows-inspection). Repeat authenticated Web and Windows Desktop inspection in both languages, including contract provenance and duplicate labels. Retain the existing AR.10.10 qualification requirements.
+1. UX.A covers Triage, edition-aware manual corrections and independent confirmation (UX-13–14).
+2. UX.B covers effective access and assignment verification (UX-07–09, UX-11–12). UX.E supersedes Registry resource selection.
+3. UX.C covers identity display, bootstrap and Windows compatibility (UX-01–06, UX-10).
+4. [UX.D](tests/studio_demo/README.md#uxd--integrated-web-and-windows-inspection) covers joint Web and Windows inspection. Maintainer acceptance does not certify every deployment or release gate.
+5. [UX.E](docs/semantic-registry.md#assigning-registry-access-in-studio) applies each human role's Registry operations across the entire Registry. Review existing roles before upgrading.
+6. UX-17 allows explicit confirmation from the first proposal page. Preserve independent review, pinned revisions and the production AI lock. [UX-15 and UX-16](#final-studio-readability-review-before-release) remain deferred.
 
 ## AR.10.9 — AI semantic qualification
 
@@ -266,6 +268,17 @@ intake and cannot silently replace a decision. Document supported origins
 and receipt compatibility, including duplicate rejection and remediation.
 
 Each SDK includes a versioned distributable package, installation instructions, a quickstart, runnable examples, public API documentation, automated tests, authentication and error-handling examples, and compatibility documentation. Plan distribution through PyPI for Python, Maven Central for Java and npm for TypeScript. Actual external publication requires separate explicit maintainer authorization. R3 performs integrated qualification against the packaged server in clean consumer environments. All four SDKs block the first public release.
+
+### Final Studio readability review before release
+
+Schedule this as the last Studio change after functional work, immediately before the R3 candidate freeze. UX-15 and UX-16 are deferred from AR.10.10 and do not block AR.10.11. UX-17 remains a separate functional change.
+
+Review what to keep, remove or reorganize across Studio using the completed workflows. Verify both languages on Web and Windows Desktop.
+
+- **UX-15 — Qualification results.** Show meaningful provider and capability names, explain why a result needs attention and distinguish original assessment from current publication. Keep identifiers available in technical details.
+- **UX-16 — Semantic mapping review.** Show each capability, input and output with its associated concept, actual status and permitted action. Distinguish missing evidence from a confirmed match.
+
+Check the final layout with the Manufacturing demo before freezing the candidate. Repeat the visual check during R3 on the frozen artifacts before release approval.
 
 ### Mandatory R3 qualification
 
