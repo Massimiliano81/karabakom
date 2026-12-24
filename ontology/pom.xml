@@ -28,5 +28,7 @@
         <module>karabakom-ontology-saref</module>
         <module>karabakom-ontology-ssn</module>
         <module>karabakom-ontology-insurance</module>
+        <module>karabakom-ontology-gs1</module>
+        <module>karabakom-ontology-goodrelations</module>
     </modules>
 </project>

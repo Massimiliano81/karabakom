@@ -61,6 +61,7 @@ karabakom:
 | [BIAN](../config/bian.yaml) | BIAN edition `available-1`, vocabulary `0.3.0`. The upstream manifest also identifies package `0.5.0-rc.2` and release `14.0.0`. Its three supplementary graphs retain their source roles. |
 | [Complete banking](../config/banking.yaml) | FIBO and BIAN, with the explicit banking alignment edition as a supplementary assertions graph. The native root replaces the historical aggregate root. |
 | [Manufacturing](../config/manufacturing.yaml) | IOF Supply Chain, SAREF4INMA and SSN, including their required dependencies. |
+| [Retail and E-commerce](../config/retail.yaml) | GS1 Web Vocabulary 1.19.0 and GoodRelations 1.0. Select either root independently or both. [Scope and checks](multi-domain-packs.md#retail-and-e-commerce) |
 | [Limited insurance](../config/insurance.yaml) | FIBO production closure and IRO register core. |
 | [Classifier regression](../config/omg-classifiers.yaml) | Reuses the OMG Commons Classifiers entry independently. OMG also advertises Identifiers as its default entry. |
 

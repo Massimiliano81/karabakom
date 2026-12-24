@@ -1,8 +1,8 @@
-# Manufacturing and insurance domain packs
+# Manufacturing, insurance and retail domain packs
 
 The Java provider rehearsal registers the insurance and manufacturing descriptions separately and together in a combined installation. Both provider processes use the same SDK classpath. [Multi-domain provider examples](provider-sdk.md#execute-the-examples)
 
-Both recipes use format 1 administrator intent and artifact version `0.1.0-SNAPSHOT`. Copy the relevant YAML to the installation directory as `karabakom.yaml`. Use the existing Setup CLI to list the installed distributions, plan, apply and verify. Startup recomputes the lock against local resources. Adding a JAR makes its descriptor discoverable. Selection determines which graphs enter the dataset. [Installation guide](domain-setup.md)
+The recipes use format 1 administrator intent and artifact version `0.1.0-SNAPSHOT`. Copy the relevant YAML to the installation directory as `karabakom.yaml`. Use the existing Setup CLI to list the installed distributions, plan, apply and verify. Startup recomputes the lock against local resources. Adding a JAR makes its descriptor discoverable. Selection determines which graphs enter the dataset. [Installation guide](domain-setup.md)
 
 ## Manufacturing 1.0.0
 
@@ -78,3 +78,30 @@ Insurance and manufacturing providers may register replicas in the same installa
 ## Semantic Discovery qualification
 
 Insurance and manufacturing share the same contract evaluator and search operation. The combined installation exercises an insurance-only consumer grant against a request for manufacturing metadata. Sector selection supplies vocabulary. Discovery rights come from the explicit consumer grant.
+
+## Retail and E-commerce
+
+D34.8 provides a [combined recipe](../config/retail.yaml) and two independent local distributions. Either selected root supplies the RETAIL sector. Selecting both yields one sector with two distinct sources. Studio displays the sector in English and Italian. A provider acquires a domain only through the existing verified reference and graph checks. A provider name or commercial keyword alone cannot classify it.
+
+| Distribution | Evidence and scope | Source |
+| --- | --- | --- |
+| gs1 | Trade items and GTIN, products included in offers, price value, price currency and discounts | [GS1 Web Vocabulary 1.19.0](https://ref.gs1.org/voc/data/1.19.0/gs1Voc.ttl), OWL versionInfo 1.19, unchanged Turtle, Apache-2.0 |
+| goodrelations | Commercial offerings, business functions, methods of payment and price specifications | [GoodRelations 1.0](https://www.heppnetz.de/ontologies/goodrelations/v1.owl), 2011-10-01, unchanged RDF/XML, CC BY 3.0 |
+
+This work is based on the GoodRelations ontology, developed by Martin Hepp. [GoodRelations](http://purl.org/goodrelations/) · [Attribution and retained notices](../THIRD-PARTY-NOTICES) · [Inventory](../licenses/ontology-inventory.csv).
+
+### Install and verify
+
+1. Build the [GS1](../ontology/karabakom-ontology-gs1/) and [GoodRelations](../ontology/karabakom-ontology-goodrelations/) modules with the Maven reactor. Put only the desired JARs on the server classpath before startup. Each includes its own catalog, source manifest, checksum list and license. Neither has OWL imports or an OWL version IRI. The distribution release and byte pins identify each edition.
+2. For a fresh fixed baseline, follow [domain setup](domain-setup.md) with the combined recipe. Remove the unused selection for a single source. Setup-selected roots belong to the baseline. For management via Studio, keep the initial configuration Native-only and follow the [reviewed installation and activation workflow](administrative-ontologies-api.md#d347-studio-administration). Presence on the classpath leaves a root available. Installing it leaves it inactive until separately confirmed and verified on restart.
+3. Check Registry composition after restart. RETAIL remains while either root is selected. Removing a required JAR from an accepted configuration prevents verification. Back up before changes. The existing usage and migration restrictions apply.
+
+An item offered points from a GS1 offer to its product. A GTIN identifies the trade item. The price value and currency remain separate properties. A GoodRelations price specification stays in its own namespace. No new cross-vocabulary equivalence, standards download, identifier allocation, GS1 lookup, GPC data, automatic publication or AI inference is introduced.
+
+### D34.8 evidence and limits
+
+The offline Java 27 build exercised sector selection, lexical policy, administrative HTTP and lifecycle regressions. [RetailPackTest](../libraries/karabakom-registry/src/test/java/org/karabakom/integration/RetailPackTest.java) verifies preview isolation, release mismatch, individual and joint selection, graph provenance, English labels, direction of relationships, distinct price and currency proposals and an unrelated negative query. The original source SHA-256 values match the two publisher records in the D34.1 inventory. The packaging check verified 241 ontology sources across the build, 23 project JARs and 59 pinned runtime dependencies including Studio notice verification.
+
+The focused [packaged check](../tests/packaging/verify.py) applied the combined recipe and verified it with reversed JAR order. Both runs produced 10 documents, 10 graphs and 21,493 quads with the same composition and isomorphic graph snapshots. Omitting either module was rejected. On a disposable HTTPS installation, each root activated and deactivated across verified restarts. An initial run during packaging missed the GoodRelations sector. After the build finished, the packaged Setup JAR matched the reactor artifact and all five starts passed. The earlier mismatch was not independently isolated.
+
+Flutter analysis, 12 focused tests and a release Web build passed. Existing D34.7 visual and desktop limits remain. The evidence covers asserted RDF and English-3 candidate selection. Full OWL consistency, sector-specific SHACL, provider-to-consumer qualification, historical duration migration, independent review and public release clearance remain outside this result. Existing licensing holds remain in force.

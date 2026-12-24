@@ -187,7 +187,7 @@ public final class Installation {
     }
 
     /** Sectors with a supported verified installation recipe. Native is the common baseline. */
-    public enum Sector { BANKING, INSURANCE, MANUFACTURING }
+    public enum Sector { BANKING, INSURANCE, MANUFACTURING, RETAIL }
 
     /** Owns the engine produced by verification and its deterministic composition
      * identity. Closing this handle releases the underlying Knowledge Graph. */
@@ -204,6 +204,8 @@ public final class Installation {
             if (Composition.hasSelectedRoot(lock, "iof", "supplychain")
                     && Composition.hasSelectedRoot(lock, "saref", "saref4inma")
                     && Composition.hasSelectedRoot(lock, "ssn", "ssn")) sectors.add(Sector.MANUFACTURING);
+            if (Composition.hasSelectedRoot(lock, "gs1", "default")
+                    || Composition.hasSelectedRoot(lock, "goodrelations", "default")) sectors.add(Sector.RETAIL);
             return java.util.List.copyOf(sectors);
         }
 
@@ -216,6 +218,7 @@ public final class Installation {
                 var roots = switch (sector) {
                     case BANKING -> Composition.sectorRoots(lock,Map.of("bian","default"));
                     case INSURANCE -> Composition.sectorRoots(lock,Map.of("insurance","iro-core"));
+                    case RETAIL -> Composition.sectorRoots(lock,Map.of("gs1","default","goodrelations","default"));
                     case MANUFACTURING -> Composition.sectorRoots(lock,Map.of("iof","supplychain","saref","saref4inma"));
                 };
                 result.put(sector,roots);

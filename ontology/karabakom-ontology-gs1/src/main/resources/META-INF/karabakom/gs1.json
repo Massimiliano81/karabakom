@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "gs1",
+  "artifact": "karabakom-ontology-gs1",
+  "artifactVersion": "0.1.0-SNAPSHOT",
+  "catalog": "catalog/gs1.xml",
+  "sources": "catalog/gs1-sources.json",
+  "coordinates": {
+    "release": "1.19.0"
+  },
+  "entries": {
+    "default": {
+      "ontologyIri": "https://ref.gs1.org/voc/"
+    }
+  },
+  "license": "Apache-2.0",
+  "displayName": "GS1 Web Vocabulary 1.19.0",
+  "support": [
+    "external/gs1/LICENSE"
+  ],
+  "checksums": "external/gs1/SHA256SUMS"
+}

@@ -5641,6 +5641,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The operation needs an explicit selection or confirmation.'**
   String get ontExplicitApproval;
+
+  /// No description provided for @domainRetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Retail and E-commerce'**
+  String get domainRetail;
 }
 
 class _AppLocalizationsDelegate

@@ -288,6 +288,20 @@ class NativeScenario {
             assert result.returncode != 0 and diagnostic in result.stderr, result.stderr
         return result.stdout
 
+    # Retail starts on the current Native edition and has no historical duration transition.
+    retail = directory / "setup-retail"
+    retail.mkdir()
+    (retail / "karabakom.yaml").write_bytes((ROOT / "config/retail.yaml").read_bytes())
+    retail_packs = {family: artifact(native.with_name(native.name + "-" + family))
+                    for family in ("gs1", "goodrelations")}
+    retail_jars = [artifact(setup), *base, *retail_packs.values()]
+    for order, action in [(retail_jars, "apply"), (retail_jars[::-1], "verify")]:
+        run([directory, *order, yaml, *runtime], HERE / "SetupCheck.java", retail, action,
+            "10", "10", "21493", ENGINE / "src/test/resources", "retail")
+    for family, missing in retail_packs.items():
+        cli([*base[1:], *(jar for jar in retail_packs.values() if jar != missing)],
+            "verify", retail, "Missing local distribution " + family)
+
     sector_insurance_jar = None
     if options.sector_contracts_only:
         sys.path.insert(0, str(HERE / "discovery"))

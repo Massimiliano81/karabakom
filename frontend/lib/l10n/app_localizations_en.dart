@@ -3032,4 +3032,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ontExplicitApproval =>
       'The operation needs an explicit selection or confirmation.';
+
+  @override
+  String get domainRetail => 'Retail and E-commerce';
 }

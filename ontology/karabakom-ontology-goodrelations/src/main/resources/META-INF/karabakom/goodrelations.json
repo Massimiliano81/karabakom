@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "goodrelations",
+  "artifact": "karabakom-ontology-goodrelations",
+  "artifactVersion": "0.1.0-SNAPSHOT",
+  "catalog": "catalog/goodrelations.xml",
+  "sources": "catalog/goodrelations-sources.json",
+  "coordinates": {
+    "release": "1.0"
+  },
+  "entries": {
+    "default": {
+      "ontologyIri": "http://purl.org/goodrelations/v1"
+    }
+  },
+  "license": "CC-BY-3.0",
+  "displayName": "GoodRelations 1.0",
+  "support": [
+    "external/goodrelations/LICENSE"
+  ],
+  "checksums": "external/goodrelations/SHA256SUMS"
+}

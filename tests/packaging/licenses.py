@@ -35,7 +35,7 @@ def notices():
             shared["META-INF/" + path] = data
         kit[path.split(RESOURCE)[-1]] = data
     require({"LICENSE", "NOTICE", "THIRD-PARTY-NOTICES"} <= kit.keys(), "project notices")
-    require(len(shared) == 10 and len(kit) == 45, "notice manifest coverage")
+    require(len(shared) == 10 and len(kit) == 47, "notice manifest coverage")
     return shared, kit
 
 
@@ -58,7 +58,7 @@ def inventory():
         if row["License"] in ("Unknown", "") or row["Distribution classification"] == "LEGAL REVIEW REQUIRED":
             print("HOLD detached redistribution:", path)
             require(row["Ontology"] == "Matching evidence", path)
-    require(len(rows) == 286, "local inventory coverage")
+    require(len(rows) == 288, "local inventory coverage")
     return by_path
 
 
@@ -187,7 +187,7 @@ def semantic_manifest(rows, kit):
                           "catalogDependencies": item.get("dependencies", [])}
         if "banking-alignments" in path:
             manifest[path]["moduleDependencies"] = ["fibo", "omg", "bian"]
-    require(len(manifest) == 241, "physical semantic coverage")
+    require(len(manifest) == 243, "physical semantic coverage")
     return json.dumps(manifest, indent=2, sort_keys=True).encode()
 
 

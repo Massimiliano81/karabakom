@@ -475,5 +475,6 @@
   "ontHead": "Ultima decisione",
   "ontActor": "Autore",
   "ontLocked": "Questa edizione è protetta o già attiva.",
-  "ontExplicitApproval": "L’operazione richiede una selezione o una conferma esplicita."
+  "ontExplicitApproval": "L’operazione richiede una selezione o una conferma esplicita.",
+  "domainRetail": "Commercio al dettaglio ed e-commerce"
 }

@@ -3,7 +3,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:karabakom_studio/app/provider_detail_models.dart';
 import 'package:karabakom_studio/app/registry_models.dart';
 
+import 'package:karabakom_studio/app/registry_presentation.dart'
+    show domainLabel;
+import 'package:karabakom_studio/l10n/app_localizations_en.dart';
+import 'package:karabakom_studio/l10n/app_localizations_it.dart';
+
 void main() {
+  test('retail sector retains its server identity across languages', () {
+    final sector = InstallationComposition(['RETAIL']).installedSectors.single;
+    expect(domainLabel(AppLocalizationsEn(), sector), 'Retail and E-commerce');
+    expect(
+      domainLabel(AppLocalizationsIt(), sector),
+      'Commercio al dettaglio ed e-commerce',
+    );
+  });
+
   test('mapping origin alone never establishes human confirmation', () {
     DetailRow mapping(Map<String, dynamic> evidence) =>
         DetailRow.parse(ProviderSection.mapping, {

@@ -27,6 +27,7 @@ String domainLabel(AppLocalizations s, String value) => switch (value) {
   'BANKING' => s.domainBanking,
   'INSURANCE' => s.domainInsurance,
   'MANUFACTURING' => s.domainManufacturing,
+  'RETAIL' => s.domainRetail,
   _ => value,
 };
 

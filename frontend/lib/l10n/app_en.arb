@@ -1019,5 +1019,6 @@
   "ontHead": "Change head",
   "ontActor": "Actor",
   "ontLocked": "This edition is protected or already active.",
-  "ontExplicitApproval": "The operation needs an explicit selection or confirmation."
+  "ontExplicitApproval": "The operation needs an explicit selection or confirmation.",
+  "domainRetail": "Retail and E-commerce"
 }

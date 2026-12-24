@@ -1,0 +1,26 @@
+{
+  "sources": [
+    {
+      "id": "goodrelations",
+      "name": "GoodRelations",
+      "organization": "Martin Hepp",
+      "version": "1.0",
+      "location": "external/goodrelations/",
+      "catalogPath": "catalog/goodrelations.xml",
+      "graphIri": "urn:karabakom:graph:ontology:goodrelations",
+      "artifacts": [
+        {
+          "ontologyIri": "http://purl.org/goodrelations/v1",
+          "versionIris": [],
+          "url": "https://www.heppnetz.de/ontologies/goodrelations/v1.owl",
+          "originalFormat": "xml",
+          "dependencies": [],
+          "license": "CC-BY-3.0",
+          "name": "v1.owl",
+          "location": "external/goodrelations/v1.owl",
+          "sha256": "4eeecc843408390fc16d69a291cb2ba5454fb124eaedef24a9618f6dd40c1f9e"
+        }
+      ]
+    }
+  ]
+}

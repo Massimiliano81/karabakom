@@ -3044,4 +3044,7 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get ontExplicitApproval =>
       'L’operazione richiede una selezione o una conferma esplicita.';
+
+  @override
+  String get domainRetail => 'Commercio al dettaglio ed e-commerce';
 }

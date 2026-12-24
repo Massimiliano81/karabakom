@@ -1,0 +1,9 @@
+# org.karabakom.retail 1.0.0
+karabakom:
+  setup:
+    version: 1
+    ontologies:
+      native: {vocabulary-version: "0.1.0-SNAPSHOT"}
+      gs1: {release: "1.19.0"}
+      goodrelations: {release: "1.0"}
+    profiles: [core]

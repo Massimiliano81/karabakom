@@ -31,6 +31,22 @@ distribution-admission.json records the 29 November 2026 subset decision
 only. No other BIAN materials are covered. Karabakom's directional alignment
 and citation are original mappings. Retain the endpoint manifest.
 
+Retail and E-commerce
+
+GS1 Web Vocabulary 1.19.0, Copyright 2015-2019 GS1 AISBL.
+https://ref.gs1.org/voc/data/1.19.0/gs1Voc.ttl
+Unmodified Turtle. Retain the embedded GS1 notice and Apache License 2.0
+in external/gs1/LICENSE. GS1 and the GS1 logo are registered trademarks
+of GS1 AISBL.
+
+The GoodRelations Vocabulary for Semantic Web-based E-Commerce 1.0
+This work is based on the GoodRelations ontology, developed by Martin Hepp
+http://purl.org/goodrelations/
+https://www.heppnetz.de/ontologies/goodrelations/v1.owl
+Unmodified RDF/XML, release 2011-10-01. Creative Commons Attribution 3.0
+Unported, https://creativecommons.org/licenses/by/3.0/ and
+external/goodrelations/LICENSE.
+
 Insurance and Manufacturing
 
 Insurance Register Ontology 0.1.0, Fabio Rovai, iro-core.ttl, unmodified.

@@ -1,0 +1,26 @@
+{
+  "sources": [
+    {
+      "id": "gs1",
+      "name": "GS1 Web Vocabulary",
+      "organization": "GS1 AISBL",
+      "version": "1.19.0",
+      "location": "external/gs1/",
+      "catalogPath": "catalog/gs1.xml",
+      "graphIri": "urn:karabakom:graph:ontology:gs1",
+      "artifacts": [
+        {
+          "ontologyIri": "https://ref.gs1.org/voc/",
+          "versionIris": [],
+          "url": "https://ref.gs1.org/voc/data/1.19.0/gs1Voc.ttl",
+          "originalFormat": "turtle",
+          "dependencies": [],
+          "license": "Apache-2.0",
+          "name": "gs1Voc.ttl",
+          "location": "external/gs1/gs1Voc.ttl",
+          "sha256": "fda7a0989aee876f8422cef8a4c5a29029b997a219fdf629169f37b648af35d3"
+        }
+      ]
+    }
+  ]
+}

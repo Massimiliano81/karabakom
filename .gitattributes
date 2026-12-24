@@ -95,3 +95,11 @@ tests/packaging/manufacturing-persistence.ttl text eol=crlf
 
 # AR.2 compares the captured decision text byte-for-byte with LF-delimited output.
 libraries/karabakom-registry/src/test/resources/ar2-before-comparative-decisions.txt text eol=lf
+
+ontology/karabakom-ontology-gs1/src/main/resources/external/gs1/** -text
+ontology/karabakom-ontology-gs1/src/main/resources/catalog/* text eol=lf
+ontology/karabakom-ontology-gs1/src/main/resources/META-INF/karabakom/* text eol=lf
+
+ontology/karabakom-ontology-goodrelations/src/main/resources/external/goodrelations/** -text
+ontology/karabakom-ontology-goodrelations/src/main/resources/catalog/* text eol=lf
+ontology/karabakom-ontology-goodrelations/src/main/resources/META-INF/karabakom/* text eol=lf
