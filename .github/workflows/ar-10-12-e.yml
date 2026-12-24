@@ -17,6 +17,9 @@ jobs:
           distribution: temurin
           java-version: '27'
           cache: maven
-      - run: mvn -B -ntp -pl libraries/karabakom-server -am package '-Dtest=RegistryTest#interruptedCorrectionAndPublication+approvalInterleavingsAndCorrectionAccess+independentOfferingPublication+governedPublicationAndRecovery+restartRechecksProviderAndPolicyBeforePublication+interruptedRegistryValidationKeepsModelsUntilProtectedUseCompletes+automaticOfferingApproval+mixedOfferingQualification' -Dsurefire.failIfNoSpecifiedTests=false
+      - name: Use the Google-hosted Maven Central mirror after HTTP 429
+        run: |
+          echo '<settings><mirrors><mirror><id>central-google</id><mirrorOf>central</mirrorOf><url>https://maven-central.storage-download.googleapis.com/maven2</url></mirror></mirrors></settings>' > "$RUNNER_TEMP/central.xml"
+      - run: mvn -s "$RUNNER_TEMP/central.xml" -B -ntp -pl libraries/karabakom-server -am package '-Dtest=RegistryTest#interruptedCorrectionAndPublication+approvalInterleavingsAndCorrectionAccess+independentOfferingPublication+governedPublicationAndRecovery+restartRechecksProviderAndPolicyBeforePublication+interruptedRegistryValidationKeepsModelsUntilProtectedUseCompletes+automaticOfferingApproval+mixedOfferingQualification' -Dsurefire.failIfNoSpecifiedTests=false
       - run: sha256sum libraries/karabakom-server/target/*.jar ontology/karabakom-ontology/target/*.jar
       - run: AR1012_RECOVERY=1 python3 -B tests/packaging/verify-four-origin-canonical.py
