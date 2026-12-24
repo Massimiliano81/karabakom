@@ -267,6 +267,16 @@ The following are mandatory first-public-release deliverables in priority order.
 
 Each consumer SDK supports authenticated semantic Discovery, Describe, structured capability and contract retrieval, typed request and response models, actionable errors and configurable timeouts. It preserves deterministic server-side ranking and uses standard TLS and authentication mechanisms. SDKs remain domain-agnostic and framework-independent at their core, with lightweight dependencies and no mandatory LLM, duplicate semantic matcher or duplicate authorization logic. They reuse supported server contracts and keep discovery separate from execution.
 
+**Consumer visibility (R2.SDK.1, R2.SDK.2 and R2.SDK.4).** Test each client with the same mixed registration and two differently scoped consumers. Compare exact offering and binding revisions against the [server contract](docs/semantic-discovery.md#consumer-access) for each identity. A receipt can contain published, pending and Triage entries. Only currently eligible published revisions within the caller's grants may appear in any result group. An unpublished replacement cannot displace an eligible predecessor. Exclude superseded and withdrawn revisions. Preserve the server's ranking, compatibility groups, availability and redactions.
+
+| Search | Required outcome |
+| --- | --- |
+| Operational, `includeUnavailable` omitted or false | Require an active lease. Losing the final lease hides the offering until a valid instance registers again. Never retry by silently enabling catalog mode. |
+| Catalog, `includeUnavailable=true` | Require the additional `allow-unavailable` grant. A published offering without a live instance can appear as `NO_ACTIVE_INSTANCE`. This option cannot expand resource grants or reveal private decisions. |
+| Denial or failure | Surface the server error. Never reuse another identity's results, return partial success or report a denial as an empty successful search. |
+
+The [packaged REST/MCP checks](docs/analysis/ar-10-12-e-recovery.md#consumer-discovery-follow-up) provide server evidence. Each SDK still needs its own integration tests against the packaged server.
+
 All three consumer SDKs must expose independent optional booleans
 `requireInputSchema` and `requireOutputSchema` with omitted and false values
 preserving default discovery. Test each direction and both together against

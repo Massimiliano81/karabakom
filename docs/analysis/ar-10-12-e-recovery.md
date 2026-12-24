@@ -40,3 +40,19 @@ mvn -B -ntp -pl libraries/karabakom-server -am -Pextended-timeout test '-Dtest=R
 ```
 
 These are targeted Java and packaged tests. The injected failures and orderly JVM restarts leave physical storage failure and power loss for R2. The full reactor, Windows and Web walkthrough, performance qualification, independent review and frozen-release verification remain outside this result.
+
+## Consumer discovery follow-up
+
+24 December 2026 · [Provider responsibility baseline](https://github.com/Massimiliano81/karabakom/tree/8e679e305e1d372a76ead19165df4a57bf08f630) · [Consumer requirements](../../ROADMAP.md#r2-sdk-deliverables)
+
+The expanded [lease probe](../../tests/packaging/PackagedLeaseRecovery.java) checks the default request by omitting `includeUnavailable` and also exercises explicit false and true. Each query compares REST and MCP and checks the expected provider set. In this fixture, all returned rows are conditional. Availability alone cannot establish compatibility.
+
+| Observation | Result |
+| --- | --- |
+| Native registration, expiry and re-registration | Default search returned one ACTIVE result. After expiry, the operational search returned zero and the authorized catalog returned one NO_ACTIVE_INSTANCE result at the same semantic head. A new generation restored one ACTIVE result. |
+| Restart and withdrawal | The default search returned zero after restart. Each restricted catalog reader saw only its own provider. Withdrawal hid the Native offering even in catalog mode. |
+| Restart after withdrawal | The broader reader saw exactly OpenAPI, MCP and A2A in catalog mode. The private archive capability returned no rows despite a capability grant. |
+
+Run `AR1012_RECOVERY=1 python3 -B tests/packaging/verify-four-origin-canonical.py` from the reactor root after packaging. The first run included six pairs after withdrawal. The broader reader saw zero results by default, then the private capability check hit HTTP 429 on request eleven. The [shared listener](../../libraries/karabakom-server/src/main/java/org/karabakom/registration/RegistrationHttp.java) admits ten discovery requests per minute. The final probe retains default searches before expiry and after restart and omits the extra default search after withdrawal. It preserves the private capability check and leaves all production limits unchanged.
+
+The local Temurin 27 run passed 15 paired searches in three server processes. Server and ontology SHA-256 values matched the [H packages](ar-10-12-h-review.md#cross-checks). No server code changed. These observations cover the packaged discovery endpoints. Language-specific SDK tests, a mixed receipt served through those clients and denial without catalog permission remain separate acceptance checks.

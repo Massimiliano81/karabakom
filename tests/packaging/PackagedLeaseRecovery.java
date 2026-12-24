@@ -42,20 +42,27 @@ public final class PackagedLeaseRecovery {
         return JsonParser.parseString(response.body()).getAsJsonObject();
     }
 
-    private String compare(String reader, boolean unavailable, int count) throws Exception {
+    private String compare(String reader, Boolean unavailable, int count) throws Exception {
         return compare(reader,unavailable,count,CAPABILITY);
     }
 
-    private String compare(String reader, boolean unavailable, int count, String capability) throws Exception {
-        var query = Map.of("composition",composition,"capability",capability,"includeUnavailable",unavailable);
+    private String compare(String reader, Boolean unavailable, int count, String capability) throws Exception {
+        var query = new HashMap<String,Object>(Map.of("composition",composition,"capability",capability));
+        if (unavailable != null) query.put("includeUnavailable",unavailable);
         var rest = pair(reader,query,null,false);
         if (rest.get("truncated").getAsBoolean()
                 || rest.getAsJsonArray("conditional").size()!=count
                 || !rest.getAsJsonArray("compatible").isEmpty() || !rest.getAsJsonArray("rejected").isEmpty())
             throw new AssertionError("Unexpected parity or count for "+reader+" expected="+count);
         var providers = new HashSet<String>();
-        for (var item : rest.getAsJsonArray("conditional"))
-            providers.add(item.getAsJsonObject().get("provider").getAsString());
+        // In this fixture all catalog-mode checks occur without a matching active lease.
+        String availability = Boolean.TRUE.equals(unavailable) ? "NO_ACTIVE_INSTANCE" : "ACTIVE";
+        for (var item : rest.getAsJsonArray("conditional")) {
+            var row = item.getAsJsonObject();
+            if (!availability.equals(row.get("availability").getAsString()))
+                throw new AssertionError("Unexpected availability for "+reader+" expected="+availability);
+            providers.add(row.get("provider").getAsString());
+        }
         var expected = count==0 ? Set.of() : switch (reader) {
             case "restricted" -> Set.of("native");
             case "openapi-restricted" -> Set.of("api");
@@ -154,13 +161,14 @@ public final class PackagedLeaseRecovery {
         } else if (stage.equals("expiry")) {
             String head = compare("restricted",true,1);
             String first = register();
-            compare("restricted",false,1);
+            compare("restricted",null,1);
             Thread.sleep(8000);
             if (!head.equals(compare("restricted",false,0))) throw new AssertionError("Lease changed semantic head");
+            if (!head.equals(compare("restricted",true,1))) throw new AssertionError("Expired offer missing from catalog");
             if (first.equals(register())) throw new AssertionError("Expired generation reused");
             if (!head.equals(compare("restricted",false,1))) throw new AssertionError("Registration changed head");
         } else if (stage.equals("restart")) {
-            compare("restricted",false,0);
+            compare("restricted",null,0);
             compare("restricted",true,1);
             compare("openapi-restricted",true,1);
             register();
