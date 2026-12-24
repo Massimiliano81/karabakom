@@ -26,7 +26,7 @@ Each origin rejected a wrong revision, wrong digest and provider self-confirmati
 | Check | Result and boundary |
 | --- | --- |
 | Native | PASS. One sibling in Triage, one independently published. The excluded offering was absent from the registration index and compiled graph. After retiring the common output meaning, both fresh dependent offerings stayed in Triage without review IDs. |
-| OpenAPI | PASS. The 100-operation fixture retained the 97/3 local split. An unsupported root field put every operation in Triage without review IDs across all pages. |
+| OpenAPI | PASS. The 100-operation fixture retained the 97/3 local split. Correction on 24 December 2026. A loop continuation skipped the shared-root assertion in B, so the original B run established only the local split. [AR.10.12.C](ar-10-12-c-acceptance.md) moved the check onto the executed path and verified that an unsupported root field put all 100 operations in Triage without review IDs. |
 | MCP and A2A | PASS separately. One unrelated tool or skill stayed private while the expected selector remained reviewable. An unknown output across both schemas blocked both. Exact submission reused each receipt. Separate full and minimal protocol tests covered supplement handling and retry boundaries. |
 | Selector removal | PASS at the shared OfferingRecords boundary. An incomplete assessment and empty inventory preserved the correction. A complete replacement archived the removed selector with its removal receipt. Reintroduction did not reactivate it. NOT_RUN for four separate adapter-to-archive journeys. The fixture supplies normalized selectors directly. |
 
