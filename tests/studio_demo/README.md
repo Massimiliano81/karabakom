@@ -26,6 +26,8 @@ Live population still requires provider identities, source assignments, catalog 
 10. Support Windows PowerShell 5.1 JWKS file publication.
 11. UX-11 — Let administrators select providers, capabilities and domains graphically in Resource access. Preview exact resource grants before saving, keep URNs available on demand and preserve least privilege.
 
+**UX-14 — Searchable concept selection in Triage (confirmed, deferred).** For a manual correction, let the operator search authorized enterprise concepts by name and select “Get maintenance work order” for the maintenance capability. Show enough context to distinguish similar matches. Resolve the concept IRI and active edition IRI automatically and expose both on demand. Require no manual IRI entry. At save time, revalidate authorization, target compatibility, qualification revision and the selected edition. If the edition changed, require a fresh selection. Preserve the decision reason, audit trail and independent reviewer confirmation.
+
 Next live target: 12 synthetic providers across Native, OpenAPI, MCP and A2A. Keep the single-provider 97/3 case separate. No live AI or automatic approvals by default.
 
 ## Retained industrial fixture
