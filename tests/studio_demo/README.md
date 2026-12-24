@@ -1,5 +1,25 @@
 # Studio Manufacturing demo
 
+## AR.10.12.G — Paired Manufacturing walkthrough
+
+Use a fresh PowerShell session in this checkout on the dedicated Windows demo host. See the [walkthrough record](../../docs/analysis/ar-10-12-g-studio.md) for what still needs human observation. The original configured `karabakom-ar1010` server must be running, with trusted TLS, Keycloak and both public clients available. If an earlier UX clone is running, return to its source and then the original using the instructions for that checkout before switching. Keep the existing volumes.
+
+Use JDK 27, Maven, Python 3.10+, Flutter 3.44.8, Visual Studio desktop tooling and Docker Desktop with Linux containers. Set JAVA_HOME to JDK 27. Check that the host has the intended demo installation. The following commands build the test fixture, stop the original server at the switch and use its loopback port. Run each line separately and stop on error.
+
+```powershell
+$env:AR1012_WALKTHROUGH = '1'
+.\demo.ps1 status
+.\demo.ps1 live prepare
+.\demo.ps1 live resume
+.\demo.ps1 upgrade
+```
+
+- Keep the flag set for every G command in this session. The initial preparation expects `STUDIO_QUEUES pending=97 triage=3`. It creates `karabakom-ar1010-manufacturing-g` once. The upgrade builds image `karabakom:ar-10-12-g`, copies the stopped G installation into a separate `-studio` volume, verifies it and launches Web and Windows. The standard demo retains its own names. Never mount the preparation directory into the live server.
+- For an existing G installation, skip preparation. Resume the G source if the original server is active. Run the upgrade from the same checkout to reopen the G clone. Changes made to the clone stay there. If a volume exists without its container, stop and inspect it instead of reusing it.
+- Sign in to Web at https://localhost:8443/studio/ and connect Windows to https://localhost:8443. Use the same Keycloak subject on both. The local administrator can assign Registry Operator and, for authorized correction and confirmation, Semantic Steward in Users & Roles on the **active G clone**. Use a second person for confirmation of a manual correction. Keep private credentials and subject identifiers out of the report.
+- Record each observation before a write. Any change on one client affects the other. Inspect the same revision first, then refresh both after the decision. Keep AI and automatic approval off for the initial review.
+- To return from the G Studio clone, run `.\demo.ps1 live rollback`, then `.\demo.ps1 live original`. Verify the original server is ready before clearing the flag with `Remove-Item Env:AR1012_WALKTHROUGH`. These switches interrupt the demo briefly. TLS and Keycloak remain external.
+
 Use Python 3.10+, Docker Desktop and a trusted localhost certificate. Run from the checkout root.
 The existing karabakom-ar1010 container and its installation volume are required for live commands.
 
