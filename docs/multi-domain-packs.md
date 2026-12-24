@@ -189,3 +189,43 @@ The [Java tests](../libraries/karabakom-registry/src/test/java/org/karabakom/int
 Three disposable HTTPS starts exercised preview, install, activation, deactivation and retirement. The sector appeared and disappeared after the respective restarts. Anonymous access, wrong acceptance digests and replayed actions were rejected. The setup lock remained unchanged. The notice check covered 26 project JARs, 245 ontology sources and 59 pinned runtime dependencies. Flutter analysis, 15 selected tests and the release Web build passed with existing translation and font warnings.
 
 Run `python3 -m unittest discover -s tools/healthcare` for six synthetic RF2 tests. No licensed release or vendor approval was available. Real terminology qualification, independent review, visual and desktop acceptance, end-to-end provider qualification and release clearance remain open.
+
+## Integrated qualification
+
+D34.11 · 24 December 2026 · Level 3 · [D34.10 baseline](https://github.com/Massimiliano81/karabakom/commit/c5ba1df3c34590852513a0f992b4bf06b633dbe3)
+
+**Overall status — NOT PASS.** This qualification changes tests and evidence only. Native remains the default. Production AI stays locked. No change to SHACL budgets, semantic thresholds, trust policy, shipped content or licensing. D34.12 and public release remain open.
+
+### Cross-sector installations
+
+The two [packaged setup checks](../tests/packaging/verify.py) use current editions and the banking alignment profile. Each configuration passed apply and startup in a fresh JVM, followed by verification with the JAR order reversed. The [consumer](../tests/packaging/SetupCheck.java) checks the selected sectors, nonempty roots, graph counts and snapshot consistency. The fixtures are qualification inputs only.
+
+| Fixture | Reported sectors | Documents | Graphs | Quads | Distinct union triples |
+|---|---|---:|---:|---:|---:|
+| [Connected](../tests/packaging/connected.yaml) | Banking, Insurance, Retail, Energy, IoT, Smart Buildings, Healthcare | 213 | 27 | 203,398 | 194,313 |
+| [Industrial](../tests/packaging/industrial.yaml) | Banking, Insurance, Manufacturing, Retail, Energy | 216 | 28 | 201,696 | 192,559 |
+
+- Connected identity `dab2bfac885f766e6ef531a85410a3dd2581414d60ce0574a79b17c80f3baf20`. Verification rejected a missing FHIR JAR.
+- Industrial identity `a606e1fd2879849b887a2654907f3a914b9e3d4b75c73f74110d62db354d472d`. Manufacturing selects SSN as infrastructure and imports building vocabulary. Neither warrants separate sector attribution here.
+- The [TDB2 matching test](../libraries/karabakom-registry/src/test/java/org/karabakom/integration/IntegratedSectorsTest.java) preserves separate SOSA and FHIR Observation identities and editions. The bare label remains ambiguous. Medication Request and Contractual Power Limit retain their expected leading candidates. An unrelated query remains unmatched. These checks cover candidate selection only.
+
+**D34.11 capacity finding — OPEN.** Adding FHIR 5.0.0 to Industrial loads 218 documents, 30 graphs and 211,972 quads. The union contains 202,835 distinct triples, exceeding the [SHACL default](shacl-validation-engine.md) by 2,835. Banking alignment validation returns `INPUT_LIMIT/UNDETERMINED`. This is an unevaluated composition, with no conclusion about conformance. The first combined apply failed. A separate regression test then confirmed that the rejected change preserves the accepted lock byte for byte and that restoring the prior configuration verifies. The rejection safeguard passed. The larger combination remains unsupported at this limit. Any change to the validation budget needs its own resource and failure-boundary qualification.
+
+### Lifecycle and regression
+
+**PASS — disposable HTTPS.** Eleven server starts from Native used local administrator authentication, temporary TLS and an isolated store. Install GS1, GoodRelations, SAREF4ENER with Core, SSN, Buildings, FHIR and an internally declared English class. Activate each in that order, restarting after each transition. Deactivate GS1 while GoodRelations keeps Retail active. Deactivate FHIR, restart and retire it. Deactivate the customer import, restart and retire it. Confirm the sector list after each restart, reject anonymous inventory reads, invalid plan digests and replayed actions, and compare the original setup lock after each step. No production service or licensed data was used.
+
+**PASS — focused packaging.** The current-edition portion of the packaging driver ran in isolation with Temurin 27.0.1.1, setup and server runtime JARs. It included Retail, both new fixtures, Healthcare, Energy, IoT, Smart Buildings and the combined energy recipe. This covers the setup portion only. The six synthetic RF2 tests and offline Studio notice check passed. The latter checked 26 project JARs, 245 ontology sources and 59 pinned runtime dependencies. No legal clearance follows from inventory checks.
+
+**FAIL — Flutter regression.** Analysis passed. The complete Linux run passed 146 tests and failed four image-comparison tests covering login, pending access, Registry and Users/Roles. The same eleven image names occur in the [D34.7 record](administrative-ontologies-api.md#d347-studio-administration) and the current run. No golden references were changed. Visual acceptance remains deferred.
+
+**PASS — current four-origin fixture.** Run `python3 tests/packaging/verify-four-origin-canonical.py` with JAVA_HOME set and AR72_BATCH unset. The packaged Native, OpenAPI, MCP and A2A providers reached pending review, rejected wrong revisions, wrong digests and provider self-confirmation, then published under independent reviewer authority. Reopening yielded four offerings and one for the restricted view. Exact replay, unchanged submissions, replica availability, distinct meaning and ambiguous routing to Triage passed. This run uses the driver’s own catalog, separate from the sector configurations above.
+
+**FAIL — historical selector.** Running that driver with `AR72_BATCH=A` stopped at Native confirmation with RESOURCE_DENIED. The selector does not enable the current human reviewer fixture in `PackagedFourOriginCheck.usesHumanReviewer()`. Keep this as separate historical compatibility evidence. No authorization policy was relaxed.
+
+**FAIL — Java regression.** The offline reactor package run with `--fail-at-end` reported 813 tests, three errors and one skip. Integration stopped Registry and Server from running downstream. A separate package run selected the Registry and Server test classes with `-Dmaven.test.failure.ignore=true` to collect both sets of results. Its process exit is not a pass criterion. Registry reported 133 tests with one error. Server reported 163 tests with one error and three skips. Across the two disjoint sets Surefire reported 1,100 passes, five errors and four skips. This was an incremental build with no claim of clean release qualification.
+
+- Only loopback was available. AcquisitionTest initialization requires a private IPv4 address, affecting AcquisitionTest, McpTransportTest and A2aCardAdapterTest. AuthorizedSupplementTest and AiTlsTest.privateAnonymous also failed selecting a private address. Failures during class initialization can mask further methods.
+- KeycloakCompatibilityTest and three server network checks were skipped. Rerun with Keycloak prerequisites and a private interface. RegistryTest passed 53 cases and QualificationCrashTest passed 12. These process-level checks do not qualify physical storage failure.
+
+**Evidence boundaries.** Multi-sector coexistence and the capacity boundary were previously unqualified. The affected matching and packaged setup cases and uncertain regression paths were rerun. D34.6 usage limits, D34.7 visual deferral, D34.9 attribution and D34.10 licensing restrictions remain in force. No earlier pass substitutes for an integrated run. Independent review, Windows desktop, live Keycloak, licensed RF2, physical failure recovery, full OWL consistency and a provider rehearsal inside both large catalogs remain NOT_RUN here. Production AI stays outside first-release qualification. Recheck networking on a private IPv4 runner and disposition the capacity and visual findings before final acceptance.

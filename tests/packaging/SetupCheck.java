@@ -3,6 +3,7 @@ import java.nio.file.Path;
 import java.nio.file.Files;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.HashSet;
 import org.apache.jena.query.QueryExecutionFactory;
@@ -34,6 +35,17 @@ class SetupCheck {
                         org.karabakom.engine.reasoning.ReasoningOptions.defaults())) {
                     org.karabakom.example.LoanExample.demonstrate(loaded.engine(),session);
                 }
+            }
+            if (Set.of("connected", "industrial").contains(args[6])) {
+                var expected = new HashSet<>(Set.of(Installation.Sector.BANKING, Installation.Sector.INSURANCE,
+                        Installation.Sector.RETAIL, Installation.Sector.ENERGY));
+                if (args[6].equals("industrial")) expected.add(Installation.Sector.MANUFACTURING);
+                else expected.addAll(Set.of(Installation.Sector.IOT, Installation.Sector.SMART_BUILDINGS,
+                        Installation.Sector.HEALTHCARE));
+                var roots = loaded.sectorOntologyRoots();
+                if (!expected.equals(roots.keySet()) || !expected.equals(Set.copyOf(loaded.installedSectors()))
+                        || roots.values().stream().anyMatch(Map::isEmpty))
+                    throw new AssertionError("Unexpected sector attribution " + roots);
             }
             if (documents == 202) inspectBanking(loaded.engine(), Path.of(args[5]));
             if (Set.of("manufacturing", "insurance").contains(args[6]))

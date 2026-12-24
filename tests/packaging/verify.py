@@ -302,8 +302,12 @@ class NativeScenario {
         cli([*base[1:], *(jar for jar in retail_packs.values() if jar != missing)],
             "verify", retail, "Missing local distribution " + family)
 
+    common = ("fibo", "omg", "bian", "banking-alignments", "insurance", "gs1", "goodrelations",
+              "saref4ener", "saref4grid", "saref", "ssn")
     # Current-edition sector recipes. Check the shared Core exactly once in the combined graph.
     for mode, families, counts in [
+            ("connected", (*common, "fhir"), (213, 27, 203398)),
+            ("industrial", (*common, "iof", "bfo"), (216, 28, 201696)),
             ("healthcare", ("fhir",), (10, 10, 11139)),
             ("energy", ("saref4ener", "saref4grid", "saref"), (11, 11, 5209)),
             ("iot", ("ssn",), (10, 9, 1676)),
@@ -311,12 +315,27 @@ class NativeScenario {
             ("energy-iot-buildings", ("saref4ener", "saref4grid", "saref", "ssn"), (14, 13, 8225))]:
         folder = directory / ("setup-" + mode)
         folder.mkdir()
-        (folder / "karabakom.yaml").write_bytes((ROOT / "config" / (mode + ".yaml")).read_bytes())
+        recipes = HERE if mode in ("connected", "industrial") else ROOT / "config"
+        (folder / "karabakom.yaml").write_bytes((recipes / (mode + ".yaml")).read_bytes())
         packs = [artifact(native.with_name(native.name + "-" + family)) for family in families]
         jars = [artifact(setup), *base, *packs]
         for order, action in [(jars, "apply"), (jars[::-1], "verify")]:
             run([directory, *order, yaml, *runtime], HERE / "SetupCheck.java", folder, action,
                 *map(str, counts), ENGINE / "src/test/resources", mode)
+        if mode == "connected":
+            cli([*base[1:], *packs[:-1]], "verify", folder, "Missing local distribution fhir")
+        if mode == "industrial":
+            # Adding FHIR exceeds the SHACL data budget. Preserve the accepted installation.
+            lock_path = folder / "karabakom.lock.json"
+            original = lock_path.read_bytes()
+            config = folder / "karabakom.yaml"
+            desired = config.read_text()
+            config.write_text(desired.replace("    alignments:", '      fhir: {release: "5.0.0"}\n    alignments:'))
+            cli([*base[1:], *packs, artifact(native.with_name(native.name + "-fhir"))],
+                "apply", folder, "INPUT_LIMIT/UNDETERMINED")
+            assert lock_path.read_bytes() == original
+            config.write_text(desired)
+            cli([*base[1:], *packs], "verify", folder)
         if mode == "energy":
             cli([*base[1:], *packs[:-1]], "verify", folder, "Missing local distribution saref")
 

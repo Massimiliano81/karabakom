@@ -1,8 +1,12 @@
 # Accepted first-public-release roadmap
 
+## D34.11 — Integrated qualification
+
+**24 December 2026.** [Integrated evidence and capacity finding](docs/multi-domain-packs.md#integrated-qualification) — NOT PASS. Two current-edition compositions passed. Industrial with FHIR exceeds the SHACL input budget. The prior installation survived the rejected change. Java networking prerequisites and Flutter image comparisons remain open. No release or D34.12 acceptance.
+
 ## D34.10 — Healthcare
 
-**24 December 2026.** The [FHIR R5 schema projection and isolated RF2 checker](docs/multi-domain-packs.md#healthcare) are submitted for review. The optional package keeps Native as the default. Production AI stays disabled. SNOMED CT remains customer-supplied and blocked for real use pending licensed access, vendor review and qualification. D34.11 awaits authorization.
+**24 December 2026.** The [FHIR R5 schema projection and isolated RF2 checker](docs/multi-domain-packs.md#healthcare) are submitted for review. The optional package keeps Native as the default. Production AI stays disabled. SNOMED CT remains customer-supplied and blocked for real use pending licensed access, vendor review and qualification. D34.11 was subsequently authorized for qualification.
 
 ## D34.9 — Energy, IoT and Smart Buildings
 
@@ -647,7 +651,7 @@ dependencies and historical publication traceability.
 | D34.8 | [Retail and E-commerce](docs/multi-domain-packs.md#retail-and-e-commerce) approved with documented limitations. |
 | D34.9 | [Energy, IoT and Smart Buildings](docs/multi-domain-packs.md#energy-iot-and-smart-buildings) approved with documented limitations. |
 | D34.10 | [Healthcare](docs/multi-domain-packs.md#healthcare) submitted for review. FHIR R5 projection tested. SNOMED CT limited to synthetic offline checks. |
-| D34.11 | Integrated qualification |
+| D34.11 | [Integrated qualification](docs/multi-domain-packs.md#integrated-qualification) — NOT PASS. |
 | D34.12 | Final maintainer acceptance |
 
 Backend gaps and unresolved design choices require reconciliation before implementation. No executable graph proof

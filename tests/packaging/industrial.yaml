@@ -1,0 +1,18 @@
+karabakom:
+  setup:
+    version: 1
+    ontologies:
+      native: {vocabulary-version: "0.1.0-SNAPSHOT"}
+      fibo: {release: "2026Q3"}
+      bian: {release: "14.0.0", edition: available-1, package-version: "0.5.0-rc.2", vocabulary-version: "0.3.0"}
+      insurance: {entry: iro-core, release: "0.1.0"}
+      gs1: {release: "1.19.0"}
+      goodrelations: {release: "1.0"}
+      iof: {entry: supplychain, release: "202502"}
+      saref: {entry: saref4inma, release: "2.1.1"}
+      ssn: {entry: ssn, release: "2017-10-19"}
+      saref4ener: {release: "2.1.1"}
+      saref4grid: {release: "2.1.1"}
+    alignments:
+      banking: {edition: "0.1.0-SNAPSHOT"}
+    profiles: [banking-alignment]
