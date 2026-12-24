@@ -1,6 +1,6 @@
 # AR.10.9 — AI semantic qualification
 
-23 December 2026 · **First-release decision complete. Production AI excluded. K remains open.**
+24 December 2026 · **D34.1.K accepted for the first release only with AI disabled.** The maintainer authorized [D34.2 design](d34-2-ontologies.md). This decision supersedes earlier sequencing holds below. Production AI qualification remains open.
 
 [Roadmap](../../ROADMAP.md) · [Offering lifecycle](../adr/0037-offering-qualification-lifecycle.md) · [Provider settings](../administrative-ai-providers-api.md) · [Registration](../registration-api.md)
 
@@ -83,7 +83,7 @@ python3 -B tests/ar10_9/offline.py
 
 Local Temurin 27 and Maven 3.9.11 passed the ten focused provider and Registry cases. In the expanded run, 33 passed, two private gateway cases skipped and AiTlsTest.privateAnonymous failed before listener startup because the host lacked a site-local IPv4 interface. The offline replay passed locally. [Ubuntu CI on Temurin 27](https://github.com/Massimiliano81/karabakom/actions/runs/51618109670/job/159546847086) passed all 36 tests with no skips, including those three cases, and reproduced both offline panel rows. The [tested revision](https://github.com/Massimiliano81/karabakom/commit/56f32b873ff816a4ed2d0730f46b66c2c3943e59) added only the temporary verification workflow. The final change removes that workflow and updates documentation.
 
-**K remains open.** Independent semantic and security reviews, integrated release checks and explicit maintainer acceptance remain outstanding. D34.2 requires explicit K acceptance. Enabling production assistance requires a separate decision. The deferred Studio inspection and manual filter issue remain tracked in the [roadmap](../../ROADMAP.md).
+**Production AI qualification remains open.** Independent semantic and security reviews, integrated release checks and explicit approval are still required for AI activation. Enabling production assistance requires a separate decision. The deferred Studio inspection and manual filter issue remain tracked in the [roadmap](../../ROADMAP.md).
 
 ## K.10 readiness recommendation
 
@@ -189,4 +189,4 @@ The [runner](../../tests/ar10_9/panel.py) replays current English-3 selections a
 1. Obtain the historical outputs with provenance. The checkout lacks `tests/d34k2b/new.tsv`, `tests/d34k3/metrics/items.tsv`, `tests/d34k3/discovery.tsv` and `tests/d34k5/runs.tsv`. Keep historical harnesses pinned. The old K.5 script rewrites the codec and cannot establish stock adapter behavior.
 2. Preserve the C baseline. Any additional live comparison requires a separately scoped provider and trial authorization.
 3. Exercise scoped jobs, stale results, correction, independent review, test publication, reuse, withdrawal, reacquisition and deterministic discovery across the four origins. Do not treat isolated fixture publication as live approval.
-4. Compare the four arms on the same panel. Separate calibration fitting from holdout evaluation. Report threshold coverage, confidence errors, Acceptance precision, corrections, review effort, complete registration, exact and broader discovery, cost, latency and variation. Require a versioned applicable calibration for every indispensable AI contribution. Keep production AI locked pending the full K.10 review and a new explicit decision. D34.2 requires explicit K acceptance.
+4. Compare the four arms on the same panel. Separate calibration fitting from holdout evaluation. Report threshold coverage, confidence errors, Acceptance precision, corrections, review effort, complete registration, exact and broader discovery, cost, latency and variation. Require a versioned applicable calibration for every indispensable AI contribution. Keep production AI locked pending the full K.10 review and a new explicit decision. The limited acceptance for the first release clears D34.2 independently of future AI qualification.

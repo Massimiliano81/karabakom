@@ -1,16 +1,22 @@
 # Accepted first-public-release roadmap
 
+## D34.2 — Administration / Ontologies
+
+**24 December 2026.** The maintainer accepted D34.1.K for the first release only with AI disabled and authorized D34.2. This clears the design prerequisite. English-3 remains deterministic. Production inference and assisted confirmation remain locked. The unresolved evidence for future AI enablement and the existing licensing and release gates stand.
+
+[Functional design and review cases](docs/analysis/d34-2-ontologies.md) · [Offline Studio prototype](docs/analysis/d34-2-ontologies.html). Submitted for maintainer review. No production implementation or D34.3 authorization follows.
+
 ## R3 — Qualification plan for mixed registrations
 
 **24 December 2026.** The [13 acceptance scenarios](#r3-acceptance-matrix) define the evidence required on the frozen candidate. Execution remains pending. Karabakom handles individual outcomes. Providers change a declaration only on explicit request. Consumers see only eligible published revisions within their grants. The [manual filter issue](#open-issue--manual-approvals-filter) and [deferred Studio review](#final-studio-readability-review-before-release) remain open.
 
 ## D34.1.K.10 — First-release AI scope
 
-**24 December 2026.** The [readiness review](docs/analysis/ar-10-9-ai-qualification.md#d341k10-release-review) retains the AR.10.9.E decision. Retain the deterministic workflow with production AI locked. The optional second-model trial remains deferred. K.7–K.9 evidence and independent reviews remain incomplete. K acceptance and D34.2 are pending. The [R2 SDK requirements](#r2-sdk-deliverables) and [R3 acceptance criteria](#r3-acceptance-matrix) apply with AI disabled.
+**24 December 2026.** The [readiness review](docs/analysis/ar-10-9-ai-qualification.md#d341k10-release-review) retains the AR.10.9.E decision. Retain the deterministic workflow with production AI locked. The optional second-model trial remains deferred. K.7–K.9 evidence and independent reviews remain incomplete. K acceptance is limited to the AI-disabled first release. The [R2 SDK requirements](#r2-sdk-deliverables) and [R3 acceptance criteria](#r3-acceptance-matrix) apply with AI disabled.
 
 ## AR.10.12 — Integrated qualification
 
-**24 December 2026. Review complete, qualification open.** The [H review](docs/analysis/ar-10-12-h-review.md) reconciles the [A matrix](docs/analysis/ar-10-12-a-assessment.md) through G. [Selector archival follow-up](docs/analysis/ar-10-12-h-review.md#b2-adapter-follow-up) covers all four adapters. The maintainer deferred live D2 and G1 to the [pre-release Studio review](#final-studio-readability-review-before-release). Keep production AI locked. D34.1.K remains open and D34.2 requires explicit K acceptance.
+**24 December 2026. Review complete, qualification open.** The [H review](docs/analysis/ar-10-12-h-review.md) reconciles the [A matrix](docs/analysis/ar-10-12-a-assessment.md) through G. [Selector archival follow-up](docs/analysis/ar-10-12-h-review.md#b2-adapter-follow-up) covers all four adapters. The maintainer deferred live D2 and G1 to the [pre-release Studio review](#final-studio-readability-review-before-release). Keep production AI locked. The later limited K acceptance leaves the outstanding AR.10.12 checks unchanged.
 
 ### Open issue — Manual Approvals filter
 
@@ -37,7 +43,7 @@
 
 ## AR.10.9 — AI semantic qualification
 
-**AR.10.9.E completed on 23 December 2026.** [First-release decision](docs/analysis/ar-10-9-ai-qualification.md#ar109e--first-release-decision) — keep English-3 as the deterministic matcher and production AI locked. The maintainer deferred the optional second-model trial. K remains open and D34.2 remains blocked. AR.10.10 received separate authorization.
+**AR.10.9.E completed on 23 December 2026.** [First-release decision](docs/analysis/ar-10-9-ai-qualification.md#ar109e--first-release-decision) — keep English-3 as the deterministic matcher and production AI locked. The maintainer deferred the optional second-model trial. At that point K remained open and D34.2 was blocked. AR.10.10 received separate authorization.
 
 **AR.10.9.C experiment accepted on 23 December 2026.** [Private Luna results](docs/analysis/ar-10-9-ai-qualification.md#ar109c--private-luna-panel) show 144/144 structurally valid replies and 7/108 correct complete positives at raw 0.95. [AR.10.9.D](docs/analysis/ar-10-9-ai-qualification.md#ar109d--optional-second-model) was deferred without a second live trial.
 
@@ -91,13 +97,13 @@ These checkpoints are proposals for the maintainer. They do not change the seque
 
 Use one synthetic provider throughout the inspection. Begin with AI and automatic approvals off. Across the 100 offerings, ask the reviewer to locate the three exceptions, explain why each is private and identify who can act. After an independent approval show the difference between acceptance, publication and runtime availability. On a separate run enable automatic approvals and verify that the existing queue stays unchanged. Resubmit a local change against a manual override and inspect the conflict, preserved live revision and audit history. Run this scenario with English and Italian labels, using formal identifiers only on demand.
 
-D34.2 remains gated by explicit K acceptance. Full ontology management and R1.6 retain their existing dependency order. R1.7–R1.11, R2 packaging and SDKs, and R3 qualification remain in scope. Apply the [provider responsibility rule](#r2-sdk-deliverables) to mixed outcomes. Verify per-offering decisions in Karabakom during R3. Keep independent human review as the default scenario and add automatic-policy coverage. Do not remove SDK or recovery gates.
+The limited K acceptance permits D34.2 design work. Full ontology management and R1.6 retain their existing dependency order. R1.7–R1.11, R2 packaging and SDKs, and R3 qualification remain in scope. Apply the [provider responsibility rule](#r2-sdk-deliverables) to mixed outcomes. Verify per-offering decisions in Karabakom during R3. Keep independent human review as the default scenario and add automatic-policy coverage. Do not remove SDK or recovery gates.
 
 ## Previously recorded milestones
 
 **TEST.1 — Test suite audit and consolidation.** Dedicated maintenance increment
 submitted for maintainer acceptance. See the [audit and qualification record](docs/analysis/test-suite-consolidation.md).
-Functional work remains paused. This increment grants no authority for D34.1.K.5 or D34.2.
+This historical increment did not authorize D34.1.K.5 or D34.2.
 
 **R1.5 — PASS WITH DOCUMENTED LIMITATIONS.** The maintainer accepted the
 implementation and final Level 3 evidence
@@ -545,7 +551,7 @@ approval and predecessor acceptance. H requires verified Luna access under E,
 I requires qualified infrastructure and the C baseline, J requires a favorable
 benchmark decision and separately approved usage controls. K must qualify
 provider-free operation too. A negative result returns to the maintainer for
-replanning. D34.2 follows explicit K acceptance, then D34.3–D34.12 retain their order,
+replanning. D34.2 follows the limited K acceptance recorded above. D34.3–D34.12 retain their order,
 licensing gates and first-release obligations before R1.6. This sequencing
 creates no AI runtime dependency for ontology management or discovery.
 
@@ -585,7 +591,7 @@ dependencies and historical publication traceability.
 | D34.1.J.2 | Unified Artificial Intelligence administration accepted by the maintainer within the documented and qualified scope, including the final visual and functional refinements to Providers and Usage. All outstanding integrated requirements remain in force. |
 | D34.1.J.2.A | AI usage authorization and automation assessment accepted by the maintainer. Alternative B approved. |
 | D34.1.J.2.B | Reusable authorization and simplified Usage authorized for implementation and qualification under [ADR 0036](docs/adr/0036-assisted-registration.md#d341j2-administration-ai-usage). Accepted by the maintainer within the documented and qualified scope, including final visual and functional refinements. Production locked. The administrator authorizes the permitted scope of AI usage. Karabakom automatically manages individual eligible requests. An independent human reviewer confirms the semantic correctness of the complete registration proposal. |
-| D34.1.K | [Integrated qualification and release gates](docs/adr/0036-assisted-registration.md#d341k-integrated-qualification-and-release-gates) authorized. Qualification remains open after AR.10.9.E. Production AI locked. D34.2 has not started. |
+| D34.1.K | [Integrated qualification and release gates](docs/adr/0036-assisted-registration.md#d341k-integrated-qualification-and-release-gates) accepted for the first release only, with AI disabled. Production AI qualification remains open. |
 | D34.1.K.1.B | Experimental qualification accepted within its documented scope. B2 (English-3, standard ontologies and authorized Enterprise Catalog candidates) is the preferred initial production strategy. F2 remains experimental and deferred. |
 | D34.1.K.2 | Semantic errors and contradiction detection accepted as an architectural and experimental assessment. [ADR 0036](docs/adr/0036-assisted-registration.md#d341k2a-deterministic-contradiction-detection) records the permanent semantic integrity principle. |
 | D34.1.K.2.A | Alternative B accepted within its qualified scope. Corrected English-3 is the production reference. |
@@ -597,8 +603,8 @@ dependencies and historical publication traceability.
 | D34.1.K.7 | Governed production AI adapter integration. Address K.5 stock adapter limits, structured semantic replies, per-association confidence, malformed and incomplete responses, transport authorization, bounded inference and optional operation. |
 | D34.1.K.8 | Integrated lifecycle qualification with separately authorized live Luna inference across Native, OpenAPI, MCP and A2A. Exercise real Triage, human correction, Acceptance, explicit confirmation, governed test publication, equivalent reuse, withdrawal, reacquisition and deterministic discovery. |
 | D34.1.K.9 | Repeat the independent semantic benchmark comparing English-3, historical B2, Luna K.5 and integrated behavior. Measure calibration, readiness, Triage, Acceptance precision, false high confidence, correction rates, review effort, complete registration correctness, exact and broader discovery, consumption, latency and proposal variability. Compare thresholds and identify justified remediation. |
-| D34.1.K.10 | [AR.10.9.E](docs/analysis/ar-10-9-ai-qualification.md#ar109e--first-release-decision) records the first-release NO-GO for production AI. The [24 December review](docs/analysis/ar-10-9-ai-qualification.md#d341k10-release-review) records the remaining K.7–K.9 evidence and review requirements. K remains OPEN and production AI LOCKED. D34.2 requires explicit K acceptance. |
-| D34.2 | Functional design and Studio prototype |
+| D34.1.K.10 | [AR.10.9.E](docs/analysis/ar-10-9-ai-qualification.md#ar109e--first-release-decision) records the first-release NO-GO for production AI. The [24 December review](docs/analysis/ar-10-9-ai-qualification.md#d341k10-release-review) records the remaining K.7–K.9 evidence and review requirements. Limited K acceptance permits D34.2. Production AI remains LOCKED. |
+| D34.2 | [Functional design](docs/analysis/d34-2-ontologies.md) and [Studio prototype](docs/analysis/d34-2-ontologies.html) submitted for review. |
 | D34.3 | Ontology management backend |
 | D34.4 | External ontology import, source-language declarations and administrator confirmation |
 | D34.5 | Semantic integration and canonical identity, governed English evidence admission |

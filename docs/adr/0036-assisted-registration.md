@@ -1,5 +1,9 @@
 # ADR 0036 · Optional assistance for registration qualification
 
+## First-release disposition · 24 December 2026
+
+The maintainer accepted D34.1.K only for the first release with AI disabled and authorized [D34.2 functional design](../analysis/d34-2-ontologies.md). This supersedes the earlier D34.2 sequencing holds below. All AI activation gates remain in force. Production dispatch and assisted confirmation stay locked. No live trial, deployment or release approval follows.
+
 ## D34.1.K.6 confidence routing and mandatory human Acceptance
 
 22 December 2026 · K.5 accepted as an experiment with documented limitations

@@ -1,0 +1,1398 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"
+    />
+    <title>Karabakom · Ontologie</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #153646;
+        background: #f4f7f9;
+        font:
+          14px/1.45 "Segoe UI",
+          Arial,
+          sans-serif;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      select {
+        cursor: pointer;
+      }
+      button,
+      select,
+      input[type="search"] {
+        background: white;
+        border: 1px solid #cdd9df;
+        border-radius: 6px;
+        min-height: 36px;
+        padding: 7px 12px;
+      }
+      button {
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+      }
+      button:hover,
+      select:hover {
+        background: #edf6f6;
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #de9329;
+        outline-offset: 1px;
+      }
+      svg {
+        width: 18px;
+        height: 18px;
+        flex: none;
+        vertical-align: middle;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      header,
+      .flex,
+      .row,
+      .tabs,
+      .tools,
+      .nav,
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      header {
+        min-height: 44px;
+        background: #0b3442;
+        color: white;
+        padding: 4px 16px;
+      }
+      header img {
+        width: 27px;
+        height: 29px;
+        object-fit: contain;
+      }
+      header select {
+        margin-left: auto;
+      }
+      .wide + select {
+        margin-left: 0;
+      }
+      header strong {
+        font-size: 18px;
+        letter-spacing: -0.4px;
+      }
+      header select,
+      header button {
+        color: white;
+        background: transparent;
+        border: 0;
+        padding: 4px;
+      }
+      header option {
+        color: #143746;
+      }
+      header button:hover,
+      header select:hover {
+        background: #195065;
+      }
+      .avatar {
+        border-radius: 50%;
+        background: #c9ebeb;
+        color: #104452;
+        width: 29px;
+        height: 29px;
+        display: grid;
+        place-items: center;
+        font-size: 12px;
+      }
+      .push {
+        margin-left: auto;
+      }
+      .sep {
+        border-left: 1px solid #ffffff50;
+        padding-left: 14px;
+      }
+      .shell {
+        display: grid;
+        grid-template-columns: 216px minmax(0, 1fr);
+        min-height: calc(100vh - 44px);
+      }
+      nav {
+        background: #fff;
+        border-right: 1px solid #dae3e7;
+        padding: 15px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      .nav {
+        min-height: 40px;
+        padding: 8px 10px;
+        color: #526b77;
+      }
+      .sub {
+        padding-left: 22px;
+      }
+      .on {
+        background: #def1f1;
+        color: #075e61;
+        border-radius: 6px;
+        font-weight: 600;
+      }
+      .foot {
+        margin-top: auto;
+        border-top: 1px solid #dae3e7;
+        padding: 16px 8px 4px;
+        color: #526a76;
+        font-size: 13px;
+      }
+      main {
+        min-width: 0;
+        padding: 16px;
+      }
+      .heading {
+        justify-content: space-between;
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 24px;
+        letter-spacing: -0.6px;
+      }
+      h2 {
+        font-size: 18px;
+        line-height: 1.3;
+      }
+      h3 {
+        font-size: 14px;
+      }
+      small,
+      .muted,
+      dt {
+        color: #556e7a;
+        font-size: 13px;
+      }
+      .primary {
+        background: #006c70;
+        border-color: #006c70;
+        color: white;
+      }
+      .primary:hover {
+        background: #00565b;
+      }
+      .link {
+        padding: 3px 4px;
+        border: 0;
+        background: transparent;
+        color: #086b70;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(315px, 32%);
+        gap: 12px;
+        align-items: start;
+      }
+      .panel,
+      dialog {
+        background: white;
+        border: 1px solid #d5e0e5;
+        border-radius: 9px;
+        box-shadow: 0 2px 3px #15364606;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .tabs {
+        gap: 14px;
+        flex-wrap: wrap;
+        border-bottom: 1px solid #dae4e8;
+        padding: 0 14px;
+      }
+      .tabs button {
+        border: 0;
+        background: none;
+        border-radius: 0;
+        border-bottom: 3px solid transparent;
+        color: #4b6571;
+        padding: 10px 1px 8px;
+      }
+      .tabs button[aria-pressed="true"] {
+        color: #056568;
+        border-color: #00777a;
+      }
+      .count {
+        font-size: 12px;
+        background: #edf2f5;
+        color: #3e5866;
+        border-radius: 6px;
+        padding: 1px 6px;
+      }
+      .tools {
+        padding: 12px;
+        flex-wrap: wrap;
+      }
+      .search {
+        position: relative;
+        flex: 1;
+        min-width: 145px;
+      }
+      .search svg {
+        position: absolute;
+        left: 10px;
+        top: 10px;
+        color: #627e8b;
+      }
+      .search input {
+        padding-left: 34px;
+        width: 100%;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 100px 75px 108px;
+        gap: 6px;
+        width: 100%;
+        text-align: left;
+        border: 0;
+        border-top: 1px solid #e2e9ed;
+        border-radius: 0;
+        padding: 10px 14px;
+        font-weight: 400;
+      }
+      .row b {
+        font-weight: 600;
+      }
+      .labels {
+        background: #f5f8fa;
+        color: #506874;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .selected {
+        background: #e8f6f5;
+        box-shadow: inset 3px 0 #00787b;
+      }
+      .badge {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        justify-self: start;
+        border-radius: 20px;
+        padding: 3px 9px;
+        font-weight: 600;
+        font-size: 12px;
+        color: #485e6b;
+        background: #ecf0f3;
+      }
+      .badge:before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .active {
+        background: #e1f4ec;
+        color: #156447;
+      }
+      .installed {
+        background: #e4effd;
+        color: #26578d;
+      }
+      .retired {
+        background: #fff0dd;
+        color: #854c10;
+      }
+      .bottom {
+        border-top: 1px solid #dae3e7;
+        padding: 12px 14px;
+      }
+      .pad {
+        padding: 16px;
+      }
+      .title {
+        color: #0a6c72;
+        background: #e1f3f2;
+        border-radius: 8px;
+        padding: 9px;
+        display: flex;
+      }
+      .title svg {
+        width: 22px;
+        height: 22px;
+      }
+      .stack > * + * {
+        margin-top: 12px;
+      }
+      .note,
+      .warn {
+        background: #eff6fa;
+        border-radius: 6px;
+        padding: 12px;
+        color: #355568;
+      }
+      .warn {
+        background: #fff4df;
+        color: #794513;
+      }
+      .actions {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        margin-top: 18px;
+      }
+      dl {
+        margin: 0;
+      }
+      dl div {
+        display: flex;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 9px 0;
+        border-bottom: 1px solid #e4eaee;
+      }
+      dd {
+        margin: 0;
+        text-align: right;
+        font-weight: 600;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+        color: #16676d;
+      }
+      details p {
+        font-size: 13px;
+        padding: 6px 0;
+      }
+      .event {
+        border-left: 2px solid #6aa9ab;
+        padding-left: 12px;
+      }
+      .event small {
+        display: block;
+      }
+      .empty {
+        padding: 30px;
+        text-align: center;
+      }
+      .check {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+      }
+      .check input {
+        accent-color: #006c70;
+        width: 17px;
+        height: 17px;
+        flex: none;
+      }
+      dialog {
+        color: inherit;
+        width: min(480px, 95vw);
+        padding: 20px;
+        border: 0;
+        box-shadow: 0 18px 50px #062d3e30;
+        max-height: 90vh;
+      }
+      dialog::backdrop {
+        background: #092c3c70;
+      }
+      dialog select {
+        width: 100%;
+        margin-top: 6px;
+      }
+      .danger {
+        color: #a03925;
+      }
+      .navline {
+        border-top: 1px solid #e3eaed;
+        margin: 7px 0;
+      }
+      #notice:not(:empty) {
+        padding: 10px 14px;
+        background: #dff3ea;
+        color: #15563e;
+        margin-bottom: 12px;
+        border-radius: 6px;
+      }
+      #notice:empty {
+        display: none;
+      }
+      .side {
+        display: none;
+      }
+      @media (max-width: 1210px) {
+        .shell {
+          grid-template-columns: 1fr;
+        }
+        nav {
+          display: none;
+        }
+        .side {
+          display: inline-flex;
+        }
+        .sideopen nav {
+          display: flex;
+          position: absolute;
+          z-index: 2;
+          box-shadow: 0 10px 25px #1234;
+        }
+        .sideopen nav .foot {
+          margin-top: 12px;
+        }
+      }
+      @media (max-width: 930px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .profile {
+          display: none;
+        }
+        .row {
+          grid-template-columns: 1fr 100px 86px 114px;
+        }
+      }
+      @media (max-width: 620px) {
+        main {
+          padding: 10px;
+        }
+        .row {
+          grid-template-columns: 1fr auto;
+          gap: 4px 12px;
+        }
+        .labels,
+        .wide {
+          display: none;
+        }
+        header .wide + select {
+          margin-left: auto;
+        }
+        .row b {
+          grid-column: 1/-1;
+        }
+        .row .badge {
+          grid-column: 2;
+          grid-row: 2;
+        }
+        .row .ver {
+          grid-column: 1;
+        }
+        .tabs {
+          gap: 8px;
+          padding: 0 10px;
+        }
+        .tabs button {
+          font-size: 13px;
+        }
+        .tools > * {
+          width: 100%;
+        }
+        header {
+          gap: 6px;
+          padding: 4px 8px;
+        }
+        .sep {
+          padding-left: 6px;
+        }
+        .heading {
+          gap: 8px;
+        }
+        .actions {
+          justify-content: start;
+        }
+        button {
+          min-height: 40px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header id="head"></header>
+    <div class="shell">
+      <nav id="nav"></nav>
+      <main>
+        <div id="heading"></div>
+        <div id="notice" role="status"></div>
+        <div class="grid">
+          <section id="list" class="panel"></section>
+          <section id="detail" class="panel" tabindex="-1"></section>
+        </div>
+      </main>
+    </div>
+    <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id),
+        logo =
+          "data:image/png;base64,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ZI+lNQCIiIxVrfBTgn3LO0MyrYiFMykPv6vdC2sAEBFpxmDh68CJ3hmSaath8fkcaeu1c1ENACIiTQnGI/GBwOXeJZJpr6WQXsAMW9U7REREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREnuf/A0Zg9V0jftmrAAAAAElFTkSuQmCC";
+      const icons = {
+        box: "M12 2 2 7l10 5 10-5z M2 12l10 5 10-5 M2 17l10 5 10-5",
+        add: "M12 4v16M4 12h16",
+        search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6",
+        people:
+          "M12 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M2 21v-3a6 5 0 0 1 12 0v3 M16 4q6 4 0 7 M17 14q5 1 5 7",
+        key: "M11 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M11 12h11v4m-5-4v3",
+        shield: "M12 2 3 6v6q0 6 9 10 9-4 9-10V6z M8 12l3 3 5-6",
+        clock: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2",
+        menu: "M3 5h18M3 12h18M3 19h18",
+        gear: "M3 6h18M3 12h18M3 18h18M7 4v4M16 10v4M9 16v4",
+        link: "M4 12h16 M4 8v8 M20 8v8",
+        reset: "M4 10a8 8 0 1 1 1 7 M4 4v6h6",
+      };
+      const icon = (k) =>
+        '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' +
+        icons[k] +
+        '"/></svg>';
+      let it = true,
+        items,
+        id,
+        tab,
+        filter,
+        kind,
+        search,
+        historyRows;
+      const L = (a, b) => (it ? a : b);
+      function reset() {
+        items = [
+          ["core", "Karabakom Native", "Native", "1.0", "active", [], 0],
+          [
+            "common",
+            "Enterprise Commons",
+            "Enterprise",
+            "2.1",
+            "installed",
+            ["core"],
+            0,
+          ],
+          [
+            "assets",
+            "Asset Management",
+            "Enterprise",
+            "3.2",
+            "installed",
+            ["common"],
+            0,
+          ],
+          [
+            "work",
+            "Work Orders",
+            "Enterprise",
+            "1.4",
+            "available",
+            ["assets"],
+            0,
+          ],
+          [
+            "sector",
+            "Industrial Measures",
+            "Standard",
+            "1.2",
+            "available",
+            ["core"],
+            0,
+          ],
+          ["fibo", "FIBO", "Standard", "2026 Q3", "available", ["core"], 0],
+          ["bian", "BIAN", "Standard", "14.0", "available", ["core"], 0],
+          [
+            "old",
+            "Asset Management",
+            "Enterprise",
+            "3.1",
+            "retired",
+            ["common"],
+            12,
+          ],
+        ].map(([key, name, type, version, state, deps, refs]) => ({
+          key,
+          name,
+          type,
+          version,
+          state,
+          deps,
+          refs,
+        }));
+        id = "assets";
+        tab = "info";
+        filter = "all";
+        kind = "all";
+        search = "";
+        historyRows = [];
+      }
+      const find = (k) => items.find((x) => x.key === k),
+        label = (x) => x.name + " · " + x.version;
+      const states = () => ({
+        all: L("Tutte", "All"),
+        active: L("Attive", "Active"),
+        installed: L("Installate", "Installed"),
+        available: L("Disponibili", "Available"),
+        retired: L("Ritirate", "Retired"),
+      });
+      const status = (s) =>
+        ({
+          active: L("Attiva", "Active"),
+          installed: L("Installata", "Installed"),
+          available: L("Disponibile", "Available"),
+          retired: L("Ritirata", "Retired"),
+        })[s];
+      const badge = (x) =>
+        '<span class="badge ' + x.state + '">' + status(x.state) + "</span>";
+      const admin = () => L("Amministratore locale", "Local Administrator");
+      const title = () => L("Ontologie", "Ontologies");
+      const btn = (a, t, c = "") =>
+        '<button class="' + c + '" data-action="' + a + '">' + t + "</button>";
+      const note = (s, w = false) =>
+        '<div class="' + (w ? "warn" : "note") + '">' + s + "</div>";
+      const deps = (x) => x.deps.map(find);
+      function closure(x) {
+        let out = new Set();
+        function visit(y) {
+          for (let d of deps(y)) {
+            visit(d);
+            out.add(d);
+          }
+        }
+        visit(x);
+        return [...out];
+      }
+      const dependents = (x) =>
+        items.filter((y) => y.state === "active" && closure(y).includes(x));
+      const lines = (rows) =>
+        "<dl>" +
+        rows
+          .map(([k, v]) => "<div><dt>" + k + "</dt><dd>" + v + "</dd></div>")
+          .join("") +
+        "</dl>";
+      function render(msg = "") {
+        document.documentElement.lang = L("it", "en");
+        document.title = "Karabakom · " + title();
+        $("head").innerHTML =
+          btn("menu", icon("menu") + "<span hidden>Menu</span>", "side") +
+          '<img alt="" src="' +
+          logo +
+          '"><strong>Karabakom</strong><span class="push wide">' +
+          L("Prototipo", "Prototype") +
+          ' · D34.2</span><select id="lang" aria-label="' +
+          L("Lingua", "Language") +
+          '" class="sep"><option value="it">IT</option><option value="en">EN</option></select>' +
+          btn(
+            "account",
+            '<span class="avatar">LA</span><span class="profile">' +
+              admin() +
+              "</span>⌄",
+          );
+        $("lang").value = L("it", "en");
+        $("head").querySelector(".side").setAttribute("aria-label", "Menu");
+        $("nav").innerHTML =
+          '<div class="nav"><strong>' +
+          icon("shield") +
+          " " +
+          L("Amministrazione", "Administration") +
+          "</strong></div>" +
+          [
+            ["key", "Identity Provider"],
+            ["people", L("Utenti e ruoli", "Users and roles")],
+            ["box", title()],
+            ["gear", L("Criteri", "Policies")],
+            ["clock", L("Registro attività", "Audit trail")],
+          ]
+            .map(
+              ([i, n]) =>
+                '<div class="nav sub ' +
+                (i === "box" ? "on" : "") +
+                '">' +
+                icon(i) +
+                n +
+                "</div>",
+            )
+            .join("") +
+          '<div class="foot">' +
+          L("Simulazione offline", "Offline simulation") +
+          "<br>" +
+          btn(
+            "reset",
+            icon("reset") + L("Ripristina demo", "Reset demo"),
+            "link",
+          ) +
+          "</div>";
+        $("heading").innerHTML =
+          '<div class="flex heading"><div><h1>' +
+          title() +
+          '</h1><p class="muted">' +
+          L(
+            "Gestisci le fonti usate per le nuove associazioni semantiche.",
+            "Manage sources used for new semantic matches.",
+          ) +
+          "</p></div>" +
+          btn(
+            "import",
+            icon("add") + L("Importa pacchetto", "Import package"),
+            "primary",
+          ) +
+          "</div>";
+        $("notice").textContent = msg;
+        $("list").innerHTML =
+          '<div class="tabs">' +
+          Object.entries(states())
+            .map(
+              ([k, v]) =>
+                '<button data-action="filter-' +
+                k +
+                '" aria-pressed="' +
+                (k === filter) +
+                '">' +
+                v +
+                ' <span class="count">' +
+                items.filter((x) => k === "all" || x.state === k).length +
+                "</span></button>",
+            )
+            .join("") +
+          '</div><div class="tools"><div class="search">' +
+          icon("search") +
+          '<input type="search" id="query" placeholder="' +
+          L("Cerca per nome o versione", "Search name or version") +
+          '" aria-label="' +
+          L("Cerca", "Search") +
+          '"></div><select id="kind" aria-label="' +
+          L("Tipo", "Type") +
+          '"><option value="all">' +
+          L("Tutti i tipi", "All types") +
+          '</option><option>Native</option><option>Standard</option><option>Enterprise</option></select></div><div id="rows"></div>';
+        $("query").value = search;
+        $("kind").value = kind;
+        rows();
+      }
+      function rows() {
+        const subset = items.filter(
+          (x) =>
+            (filter === "all" || filter === x.state) &&
+            (kind === "all" || kind === x.type) &&
+            label(x).toLowerCase().includes(search.trim().toLowerCase()),
+        );
+        if (!subset.some((x) => x.key === id)) {
+          id = subset[0]?.key;
+          tab = "info";
+        }
+        $("rows").innerHTML =
+          '<div class="row labels"><span>' +
+          L("Ontologia", "Ontology") +
+          "</span><span>" +
+          L("Tipo", "Type") +
+          "</span><span>" +
+          L("Versione", "Version") +
+          "</span><span>" +
+          L("Stato", "Status") +
+          "</span></div>" +
+          subset
+            .map(
+              (x) =>
+                '<button class="row ' +
+                (x.key === id ? "selected" : "") +
+                '" data-action="pick-' +
+                x.key +
+                '" aria-pressed="' +
+                (x.key === id) +
+                '"><b>' +
+                x.name +
+                "</b><span>" +
+                x.type +
+                '</span><span class="ver">' +
+                x.version +
+                "</span>" +
+                badge(x) +
+                "</button>",
+            )
+            .join("") +
+          (subset.length
+            ? ""
+            : '<div class="empty">' +
+              L("Nessuna corrispondenza", "No matches") +
+              " " +
+              btn("clear", L("Azzera filtri", "Clear filters"), "link") +
+              "</div>") +
+          '<div class="bottom muted">' +
+          subset.length +
+          " / " +
+          items.length +
+          " " +
+          L("edizioni · dati dimostrativi", "editions · sample data") +
+          "</div>";
+        detail();
+      }
+      const action = (a) =>
+        ({
+          install: L("Installa", "Install"),
+          activate: L("Attiva", "Activate"),
+          deactivate: L("Disattiva", "Deactivate"),
+          retire: L("Ritira", "Retire"),
+          upgrade: L("Aggiorna", "Upgrade"),
+        })[a];
+      const why = (x) =>
+        ({
+          active: L(
+            "In uso per le nuove associazioni.",
+            "Used for new matches.",
+          ),
+          installed: L(
+            "Installata, esclusa dalle nuove associazioni fino all’attivazione.",
+            "Installed and excluded from new matches until activated.",
+          ),
+          available: L(
+            "Pacchetto locale disponibile. L’installazione non attiva la fonte.",
+            "Local package available. Installation does not activate this source.",
+          ),
+          retired: L(
+            "Edizione conservata per i riferimenti storici.",
+            "Edition retained for historical references.",
+          ),
+        })[x.state];
+      const refs = (x) =>
+        lines([
+          [L("Riferimenti storici", "Historical references"), x.refs],
+          [
+            L("Fonti attive dipendenti", "Active dependents"),
+            dependents(x).length,
+          ],
+        ]);
+      function detail() {
+        let x = find(id),
+          d = $("detail");
+        if (!x) {
+          d.hidden = true;
+          return;
+        }
+        d.hidden = false;
+        let body = "",
+          locked = x.key === "core",
+          a = {
+            installed: "activate",
+            active: "deactivate",
+            available: "install",
+          }[x.state];
+        let links = (arr) =>
+          arr
+            .map(
+              (y) =>
+                '<div class="flex">' +
+                btn("goto-" + y.key, label(y), "link") +
+                badge(y) +
+                "</div>",
+            )
+            .join("") ||
+          '<span class="muted">' + L("Nessuna", "None") + "</span>";
+        if (tab === "info") {
+          body =
+            '<div class="flex">' +
+            badge(x) +
+            '<span class="muted">' +
+            x.type +
+            "</span></div>" +
+            why(x) +
+            lines([
+              [
+                L("Origine", "Source"),
+                x.type === "Enterprise"
+                  ? L("Catalogo aziendale", "Enterprise repository")
+                  : L("Distribuzione locale", "Local distribution"),
+              ],
+              [
+                L("Dipendenze richieste", "Required dependencies"),
+                closure(x).length,
+              ],
+              [L("Riferimenti storici", "Historical references"), x.refs],
+            ]);
+          if (locked)
+            body += note(
+              L(
+                "Native è obbligatoria. Non può essere disattivata o ritirata.",
+                "Native is mandatory. It cannot be deactivated or retired.",
+              ),
+            );
+          if (
+            x.state === "installed" &&
+            closure(x).some((y) => y.state !== "active")
+          )
+            body += note(
+              L(
+                "Prima di attivare, verifica le dipendenze inattive.",
+                "Review inactive dependencies before activation.",
+              ),
+            );
+          if (x.key === "assets" && x.state === "active" && !find("assets33"))
+            body += note(
+              L("Anteprima aggiornamento 3.3", "Preview upgrade to 3.3") +
+                " " +
+                btn("upgrade", action("upgrade"), "link"),
+            );
+          if (x.lang)
+            body += note(
+              L(
+                "Contenuti senza tag confermati in inglese. Tag italiani conservati ed esclusi dal matching.",
+                "Untagged content confirmed as English. Italian tags retained and excluded from matching.",
+              ),
+            );
+          body +=
+            "<details><summary>" +
+            L("Dettagli tecnici", "Technical details") +
+            "</summary><p>urn:demo:" +
+            x.key +
+            ":" +
+            x.version +
+            "</p><p>" +
+            L("Pacchetto", "Package") +
+            " · " +
+            x.key +
+            "-" +
+            x.version +
+            ".zip</p><p>" +
+            L(
+              "Provenienza e controlli simulati",
+              "Simulated provenance and checks",
+            ) +
+            "</p></details>";
+          if (!locked && a)
+            body +=
+              '<div class="actions">' +
+              (x.state === "installed"
+                ? btn("retire", action("retire"), "danger")
+                : "") +
+              btn(a, action(a), x.state === "active" ? "" : "primary") +
+              "</div>";
+        } else if (tab === "deps")
+          body =
+            "<h3>" +
+            L("Richieste per l’attivazione", "Required for activation") +
+            "</h3>" +
+            links(closure(x)) +
+            "<h3>" +
+            L(
+              "Fonti attive che la utilizzano",
+              "Active sources using this edition",
+            ) +
+            "</h3>" +
+            links(dependents(x));
+        else
+          body =
+            items
+              .filter((y) => y.name === x.name)
+              .sort((a, b) => b.version.localeCompare(a.version))
+              .map(
+                (y) =>
+                  '<div class="event">' +
+                  btn("goto-" + y.key, "v" + y.version, "link") +
+                  " " +
+                  badge(y) +
+                  "<small>" +
+                  y.refs +
+                  " " +
+                  L("riferimenti storici", "historical references") +
+                  "</small></div>",
+              )
+              .join("") +
+            "<h3>" +
+            L("Attività nella demo", "Demo activity") +
+            "</h3>" +
+            (historyRows
+              .filter((e) => e.id === id)
+              .map(
+                (e) =>
+                  '<p class="event">' + status(e.s) + " · " + admin() + "</p>",
+              )
+              .join("") ||
+              "<small>" +
+                L(
+                  "Nessuna modifica in questa sessione.",
+                  "No changes in this session.",
+                ) +
+                "</small>");
+        d.innerHTML =
+          '<div class="pad flex"><span class="title">' +
+          icon("box") +
+          "</span><div><h2>" +
+          x.name +
+          "</h2><small>" +
+          L("Edizione", "Edition") +
+          " " +
+          x.version +
+          '</small></div></div><div class="tabs">' +
+          [
+            ["info", L("Dettagli", "Details")],
+            ["deps", L("Dipendenze", "Dependencies")],
+            ["history", L("Cronologia", "History")],
+          ]
+            .map(
+              ([k, n]) =>
+                '<button aria-pressed="' +
+                (k === tab) +
+                '" data-action="tab-' +
+                k +
+                '">' +
+                n +
+                "</button>",
+            )
+            .join("") +
+          '</div><div class="pad stack">' +
+          body +
+          "</div>";
+      }
+      const modal = $("modal");
+      let accept = null;
+      function dialog(title, content, ok, fn, check = "") {
+        accept = fn;
+        modal.innerHTML =
+          '<h2 id="modalTitle">' +
+          title +
+          '</h2><div class="stack" style="margin-top:14px">' +
+          content +
+          (check
+            ? '<label class="check"><input id="agree" type="checkbox">' +
+              check +
+              "</label>"
+            : "") +
+          '</div><div class="actions">' +
+          btn("close", fn ? L("Annulla", "Cancel") : L("Chiudi", "Close")) +
+          (fn
+            ? '<button class="primary" data-action="ok" id="ok" ' +
+              (check ? "disabled" : "") +
+              ">" +
+              ok +
+              "</button>"
+            : "") +
+          "</div>";
+        if (!modal.open) modal.showModal();
+        else modal.querySelector("button").focus();
+      }
+      function selectItem(key, msg = "") {
+        id = key;
+        filter = kind = "all";
+        search = "";
+        tab = "info";
+        render(msg);
+        if (innerWidth <= 930) $("detail").focus();
+      }
+      function change(x, s) {
+        x.state = s;
+        historyRows.unshift({ id: x.key, s });
+      }
+      function plan(a, x) {
+        if (!x || x.key === "core" || x.state === "retired") return;
+        let de = dependents(x),
+          need = closure(x).filter((y) => y.state !== "active"),
+          blocked = "",
+          check = "";
+        let predecessor = x.key === "assets33" ? find("assets") : null;
+        if (a === "activate" && predecessor && dependents(predecessor).length)
+          blocked = L(
+            "Work Orders richiede ancora la 3.2.",
+            "Work Orders still requires 3.2.",
+          );
+        if (a === "activate" && need.some((y) => y.state !== "installed"))
+          blocked = L(
+            "Installa prima le dipendenze mancanti. Una fonte ritirata richiede un’edizione compatibile.",
+            "Install missing dependencies first. A retired source needs a compatible edition.",
+          );
+        if (["deactivate", "upgrade", "retire"].includes(a) && de.length)
+          blocked =
+            L(
+              "Operazione bloccata. Dipendenze attive",
+              "Blocked by active dependencies",
+            ) +
+            " · " +
+            de.map(label).join(", ");
+        if (a === "install" && ["fibo", "bian"].includes(x.key))
+          blocked = L(
+            "Verifica dei diritti in sospeso per questo esempio.",
+            "Rights review pending for this example.",
+          );
+        let content = "<b>" + label(x) + "</b>" + refs(x);
+        if (a === "activate") {
+          if (predecessor && predecessor.state !== "retired")
+            content += note(
+              L(
+                "La 3.3 sostituirà la 3.2. I riferimenti storici rimarranno sulla 3.2.",
+                "3.3 will replace 3.2. Historical references will stay on 3.2.",
+              ),
+              true,
+            );
+          content += note(
+            L(
+              "Controlli simulati superati. La nuova composizione vale per le associazioni future.",
+              "Simulated checks passed. The new composition applies to future matches.",
+            ),
+          );
+          content +=
+            "<h3>" +
+            L("Dipendenze obbligatorie", "Required dependencies") +
+            "</h3>" +
+            closure(x)
+              .map((y) => '<div class="flex">' + label(y) + badge(y) + "</div>")
+              .join("");
+          if (need.length)
+            check =
+              L("Accetto di attivare anche ", "I agree to activate ") +
+              need.map(label).join(", ");
+        }
+        if (blocked)
+          return dialog(
+            L("Verifica necessaria", "Review required"),
+            content + note(blocked, true),
+          );
+        if (a === "install")
+          content += note(
+            L(
+              "Il pacchetto resterà inattivo. Nessuna dipendenza sarà scaricata.",
+              "The package stays inactive. No dependencies will be downloaded.",
+            ),
+          );
+        if (a === "upgrade")
+          content +=
+            note(
+              L(
+                "Installa la 3.3 senza attivarla. La 3.2 resta attiva fino alla conferma della sostituzione.",
+                "Install 3.3 without activating it. Edition 3.2 stays active until replacement is confirmed.",
+              ),
+            ) +
+            "<p>" +
+            closure(x).map(label).join(" · ") +
+            "</p>";
+        if (a === "deactivate" || a === "retire")
+          content += note(
+            L(
+              "I riferimenti storici restano invariati. Questa edizione sarà esclusa dalle nuove associazioni.",
+              "Historical references stay unchanged. This edition will be excluded from new matches.",
+            ),
+            true,
+          );
+        dialog(
+          action(a) + " · " + x.name,
+          content,
+          a === "upgrade" ? action("install") : L("Conferma", "Confirm"),
+          () => {
+            if (a === "activate") {
+              need.forEach((y) => change(y, "active"));
+              if (predecessor && predecessor.state !== "retired")
+                change(predecessor, "retired");
+            }
+            if (a === "upgrade") {
+              const next = { ...x, key: "assets33", version: "3.3", refs: 0 };
+              items.unshift(next);
+              change(next, "installed");
+              selectItem(
+                next.key,
+                L(
+                  "3.3 installata. La 3.2 è ancora attiva.",
+                  "3.3 installed. 3.2 is still active.",
+                ),
+              );
+              return;
+            }
+            change(
+              x,
+              {
+                install: "installed",
+                activate: "active",
+                deactivate: "installed",
+                retire: "retired",
+              }[a],
+            );
+            selectItem(x.key, label(x) + " · " + status(x.state));
+          },
+          check,
+        );
+      }
+      function importDemo() {
+        dialog(
+          L("Importa pacchetto aziendale", "Import enterprise package"),
+          "<p>" +
+            L(
+              "Scegli un esempio locale. Nessun file verrà caricato.",
+              "Choose a local sample. No files will be uploaded.",
+            ) +
+            "</p><label>" +
+            L("Pacchetto di esempio", "Sample package") +
+            '<select id="sample"><option value="maintenance">Maintenance 1.0</option><option value="missing">Fleet 2.0 · ' +
+            L("modulo assente", "missing module") +
+            '</option><option value="collision">Parts 1.1 · ' +
+            L("conflitto", "conflict") +
+            "</option></select></label>",
+          L("Verifica", "Validate"),
+          () => {
+            let v = $("sample").value;
+            let err =
+              v === "missing"
+                ? L(
+                    "Manca Fleet Base 2.0. Fornisci il modulo locale e ripeti la verifica.",
+                    "Fleet Base 2.0 is missing. Supply the local module and validate again.",
+                  )
+                : v === "collision"
+                  ? L(
+                      "Namespace già assegnato a Karabakom Native. Correggi il pacchetto.",
+                      "Namespace already assigned to Karabakom Native. Correct the package.",
+                    )
+                  : find(v)
+                    ? L(
+                        "Edizione già presente nello storico o nell’inventario.",
+                        "Edition already present in inventory or history.",
+                      )
+                    : "";
+            if (err)
+              return dialog(
+                L("Importazione bloccata", "Import blocked"),
+                note(err, true),
+              );
+            dialog(
+              "Maintenance · 1.0",
+              note(
+                L(
+                  "Origine aziendale. Integrità, sicurezza, namespace e compatibilità verificati nella simulazione.",
+                  "Enterprise source. Integrity, security, namespace and compatibility checks passed in the simulation.",
+                ),
+              ) +
+                lines([
+                  [L("Dipendenza", "Dependency"), "Karabakom Native 1.0"],
+                  [L("Etichette inglesi", "English labels"), 18],
+                  [L("Senza tag", "Untagged"), 5],
+                  [L("Italiane escluse", "Italian excluded"), 2],
+                ]) +
+                "<p>" +
+                L(
+                  "Le etichette italiane restano nella fonte originale. Il pacchetto verrà installato senza attivazione.",
+                  "Italian labels remain in the original source. Installation leaves the package inactive.",
+                ) +
+                "</p>",
+              action("install"),
+              () => {
+                let x = {
+                  key: v,
+                  name: "Maintenance",
+                  type: "Enterprise",
+                  version: "1.0",
+                  deps: ["core"],
+                  refs: 0,
+                  lang: true,
+                };
+                items.push(x);
+                change(x, "installed");
+                selectItem(
+                  v,
+                  L(
+                    "Maintenance installata. Attivazione separata.",
+                    "Maintenance installed. Activation is separate.",
+                  ),
+                );
+              },
+              L(
+                "Confermo che le cinque etichette senza tag sono in inglese.",
+                "I confirm the five untagged labels are English.",
+              ),
+            );
+          },
+        );
+      }
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") document.body.classList.remove("sideopen");
+      });
+      document.addEventListener("change", (e) => {
+        let t = e.target;
+        if (t.id === "lang") {
+          it = t.value === "it";
+          render();
+          $("lang").focus();
+        }
+        if (t.id === "kind") {
+          kind = t.value;
+          rows();
+        }
+        if (t.id === "agree") $("ok").disabled = !t.checked;
+      });
+      document.addEventListener("input", (e) => {
+        if (e.target.id === "query") {
+          search = e.target.value;
+          rows();
+        }
+      });
+      document.addEventListener("click", (e) => {
+        let b = e.target.closest("button[data-action]");
+        if (!b) return;
+        let a = b.dataset.action,
+          [cmd, key] = a.split("-");
+        if (a === "menu") {
+          document.body.classList.toggle("sideopen");
+          return;
+        }
+        document.body.classList.remove("sideopen");
+        if (a === "close") modal.close();
+        else if (a === "ok") {
+          let f = accept;
+          modal.close();
+          f();
+        } else if (a === "reset") {
+          reset();
+          render();
+        } else if (a === "account")
+          dialog(
+            admin(),
+            note(
+              L(
+                "Sessione dimostrativa locale. Nessun accesso a installazioni reali.",
+                "Local demo session. No access to real installations.",
+              ),
+            ) + btn("resetDialog", L("Ripristina demo", "Reset demo"), "link"),
+          );
+        else if (a === "resetDialog") {
+          modal.close();
+          reset();
+          render();
+        } else if (a === "import") importDemo();
+        else if (a === "clear") selectItem("assets");
+        else if (cmd === "filter") {
+          filter = key;
+          rows();
+          document
+            .querySelectorAll("#list .tabs button")
+            .forEach((t) => t.setAttribute("aria-pressed", String(t === b)));
+        } else if (cmd === "pick") {
+          id = key;
+          tab = "info";
+          rows();
+          if (innerWidth <= 930) $("detail").focus();
+          else document.querySelector('[data-action="' + a + '"]').focus();
+        } else if (cmd === "goto") selectItem(key);
+        else if (cmd === "tab") {
+          tab = key;
+          detail();
+          document.querySelector('[data-action="' + a + '"]').focus();
+        } else plan(a, find(id));
+      });
+      reset();
+      render();
+    </script>
+  </body>
+</html>
