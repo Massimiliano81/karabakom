@@ -2623,4 +2623,43 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get uxTwo => 'Inserisci almeno due caratteri.';
+
+  @override
+  String get grantBrowse => 'Seleziona risorse del Registry';
+
+  @override
+  String get grantShared => 'La registrazione può coprire più funzionalità. Verifica le risorse prima di aggiungerle alla bozza.';
+
+  @override
+  String get grantAdd => 'Aggiungi alla bozza';
+
+  @override
+  String get grantCount => 'Risorse univoche';
+
+  @override
+  String get grantVerify => 'Salvataggio non verificato. Ricarica l’utente e confronta le assegnazioni prima di riprovare.';
+
+  @override
+  String get grantHint => 'Semantic Reviewer verifica le corrispondenze. Per approvare nel Registry serve registry:approve, incluso in Semantic Steward. Controlla tutti i permessi prima di assegnare un ruolo.';
+
+  @override
+  String get grantPreview => 'Operazioni assegnate nella bozza';
+
+  @override
+  String get grantScope => 'L’accesso effettivo dipende anche dagli ambiti del token, dallo stato dell’account e dalle risorse esatte.';
+
+  @override
+  String get grantEmpty => 'Nessun provider corrente visibile per questo account. Controlla l’accesso o chiedi all’amministratore di verificare le risorse del Registry.';
+
+  @override
+  String get grantNone => 'Nessuna operazione assegnata';
+
+  @override
+  String get grantRefresh => 'I dati del Registry sono cambiati o non sono verificabili. Riapri il selettore per aggiornarli.';
+
+  @override
+  String get grantDuplicates => 'Le voci ripetute vengono conteggiate e salvate una sola volta.';
+
+  @override
+  String get grantAdded => 'Nuove risorse';
 }

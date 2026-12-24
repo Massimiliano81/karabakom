@@ -557,8 +557,24 @@ class _RegistryScreenState extends State<RegistryScreen> {
                                 domain == null &&
                                 lease == null &&
                                 visibility == PublicationVisibility.current
-                            ? s.emptyProviders
+                            ? (widget.authenticationService.administrator ? s.emptyProviders : s.grantEmpty)
                             : s.noMatchingProviders,
+                      ),
+                    if (page != null && page!.items.isEmpty && !loading &&
+                        !widget.authenticationService.administrator &&
+                        search.text.isEmpty && origin == null && domain == null &&
+                        lease == null && visibility == PublicationVisibility.current)
+                      TextButton.icon(
+                        icon: const Icon(Icons.refresh),
+                        label: Text(s.usersCheckAccess),
+                        onPressed: () async {
+                          try {
+                            await widget.authenticationService.refreshOrdinarySession();
+                            if (mounted && authorized) await _load();
+                          } catch (_) {
+                            if (mounted) _discardPage('unauthorized');
+                          }
+                        },
                       ),
                     if (page != null && page!.items.isNotEmpty && !useTable)
                       for (final provider in page!.items)

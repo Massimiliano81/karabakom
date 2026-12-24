@@ -325,5 +325,18 @@
   "uxCapability": "Funzionalità",
   "uxParameter": "Parametro",
   "uxField": "Campo",
-  "uxTwo": "Inserisci almeno due caratteri."
+  "uxTwo": "Inserisci almeno due caratteri.",
+  "grantBrowse": "Seleziona risorse del Registry",
+  "grantShared": "La registrazione può coprire più funzionalità. Verifica le risorse prima di aggiungerle alla bozza.",
+  "grantAdd": "Aggiungi alla bozza",
+  "grantCount": "Risorse univoche",
+  "grantVerify": "Salvataggio non verificato. Ricarica l’utente e confronta le assegnazioni prima di riprovare.",
+  "grantHint": "Semantic Reviewer verifica le corrispondenze. Per approvare nel Registry serve registry:approve, incluso in Semantic Steward. Controlla tutti i permessi prima di assegnare un ruolo.",
+  "grantPreview": "Operazioni assegnate nella bozza",
+  "grantScope": "L’accesso effettivo dipende anche dagli ambiti del token, dallo stato dell’account e dalle risorse esatte.",
+  "grantEmpty": "Nessun provider corrente visibile per questo account. Controlla l’accesso o chiedi all’amministratore di verificare le risorse del Registry.",
+  "grantNone": "Nessuna operazione assegnata",
+  "grantRefresh": "I dati del Registry sono cambiati o non sono verificabili. Riapri il selettore per aggiornarli.",
+  "grantDuplicates": "Le voci ripetute vengono conteggiate e salvate una sola volta.",
+  "grantAdded": "Nuove risorse"
 }

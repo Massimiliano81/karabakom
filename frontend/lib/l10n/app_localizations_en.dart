@@ -2617,4 +2617,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uxTwo => 'Enter at least two characters.';
+
+  @override
+  String get grantBrowse => 'Choose Registry resources';
+
+  @override
+  String get grantShared => 'This registration may cover multiple capabilities. Check the exact resources before adding them to the draft.';
+
+  @override
+  String get grantAdd => 'Add to draft';
+
+  @override
+  String get grantCount => 'Unique resources';
+
+  @override
+  String get grantVerify => 'Save could not be verified. Reload the user and compare assignments before retrying.';
+
+  @override
+  String get grantHint => 'Semantic Reviewer reviews mappings. Registry approval requires registry:approve, included in Semantic Steward. Check all permissions before assigning a role.';
+
+  @override
+  String get grantPreview => 'Assigned operations in this draft';
+
+  @override
+  String get grantScope => 'Actual access also depends on token scopes, account state and exact resources.';
+
+  @override
+  String get grantEmpty => 'No current providers are visible to your account. Check access or ask an administrator to verify your Registry resources.';
+
+  @override
+  String get grantNone => 'No assigned operations';
+
+  @override
+  String get grantRefresh => 'Registry data changed or could not be verified. Reopen the selector to refresh.';
+
+  @override
+  String get grantDuplicates => 'Repeated entries are counted and saved once.';
+
+  @override
+  String get grantAdded => 'New resources';
 }
