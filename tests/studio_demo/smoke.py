@@ -64,10 +64,20 @@ CMD ["/var/lib/karabakom","8443","https"]
     cert = docker("run","--rm","-v",TLS+":/tls:ro","--entrypoint","cat",img,"/tls/cert.pem")
     (root/"cert.pem").write_text(cert+"\n")
     os.environ["SSL_CERT_FILE"] = str(root/"cert.pem")
-    # Use a public test key only in the isolated CI environment.
+    # Disposable test identity, independent of all provider fixture keys.
+    import jwt, json, time, uuid
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    key = rsa.generate_private_key(public_exponent=65537,key_size=2048)
+    public = json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(key.public_key()))
+    public.update(kid="studio-ci",alg="RS256",use="sig")
+    subject = str(uuid.uuid4())
+    now = int(time.time())
+    user = jwt.encode(dict(iss=ISSUER,aud="karabakom",sub=subject,client_id="karabakom-studio-web",
+        azp="karabakom-studio-web",gty="authorization_code",scope="openid registry:read registry:approve",
+        iat=now,exp=now+600),key,algorithm="RS256",headers={"typ":"at+jwt","kid":"studio-ci"})
     subprocess.run(["docker","run","--rm","-i","-v",VOL+":/data","--entrypoint","sh",img,
                     "-c","umask 077; cat > /data/public-keys.json"],
-                   input=(fixture/"public-keys.json").read_bytes(),check=True)
+                   input=json.dumps({"keys":[public]}).encode(),check=True)
     docker("create","--name",NAME,"-v",VOL+":"+ROOT,img)
     server = live.inspect_server()
     live.install(server,fixture)
@@ -79,7 +89,26 @@ CMD ["/var/lib/karabakom","8443","https"]
             assert response.status == 200 and b"flutter" in response.read().lower()
         token = live.request("admin/login",body={"secret":secret})["session"]
         assert live.request("admin/users",token)["total"] >= 1
+        identity = live.request("auth/session",user)
+        print("DEMO_D_ACCOUNT",identity.get("state"))
+        path = "admin/users/" + identity["id"]
+        account = live.request(path,token)
+        _, resources = live.configuration((fixture/"karabakom.yaml").read_text())
+        updated = live.request(path,token,dict(version=account["version"],roles=["REGISTRY_OPERATOR"],
+                                                registryResources=resources),"PATCH")
+        assert set(updated["registryResources"]) == set(resources)
         live.request("admin/logout",token,method="POST")
+        for attempt in range(2):
+            if attempt:
+                docker("stop","-t","60",LIVE)
+                live.switch(server,LIVE)
+            assert live.request("auth/session",user)["state"]=="ACTIVE"
+            counts = []
+            for queue in ("pending","triage"):
+                rows = live.request("registry/registrations/"+queue,user,{})["items"]
+                counts.append(len(rows))
+            print("DEMO_D_QUEUES",attempt,counts,flush=True)
+            assert counts == [1,1]
         print("DEMO_C_HTTPS_CONFIG_AND_ADMIN_PASS")
     finally:
         subprocess.run(["docker","logs","--tail","10",LIVE],check=True)

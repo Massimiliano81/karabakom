@@ -12,7 +12,7 @@ import uuid
 
 from demo import BASE, NAME, VOL, copy_volume, docker, inspect_server, rehearse, local_opener, TLS
 
-LIVE = NAME + "-manufacturing"
+LIVE = NAME + "-manufacturing-d"
 ISSUER = "https://localhost:19443/realms/karabakom-demo"
 ROOT = "/var/lib/karabakom"
 LABEL = "org.karabakom.demo.source"
@@ -22,7 +22,7 @@ JAVA = ["--entrypoint", "java"]
 def configuration(source):
     lines = source.splitlines()
     auth = next(line for line in lines if line.startswith("    authentication:"))
-    if "https://identity.example.org/machines" not in auth or source.count("    authentication:") != 1:
+    if "issuer-uri: " + ISSUER + "," not in auth or source.count("    authentication:") != 1:
         raise ValueError("Unexpected fixture issuer")
     human = lines.index("      human-operators:")
     consumers = lines.index("      consumers:")
