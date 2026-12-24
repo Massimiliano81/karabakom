@@ -1345,6 +1345,74 @@ public class RegistryTest {
         externalOriginPublication(origin,false,false,"isolation");
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"NATIVE","OPENAPI","MCP","A2A"})
+    void removedOutputCorrection(String origin) throws Exception {
+        if (origin.equals("NATIVE") || origin.equals("OPENAPI"))
+            nativeAndOpenApi(false,false,false,false,origin);
+        else externalOriginPublication(origin,false,false,"archive");
+    }
+
+    private void checkOutputRemoval(String origin, RSAKey key, ContractSource source, String revision,
+            String document, String supplement, String concept, String edition) throws Exception {
+        boolean nativeContract = origin.equals("NATIVE");
+        String client = nativeContract ? "native" : origin.equals("OPENAPI") ? "api" : "external";
+        String offering = null;
+        RegistryJournal.Correction original = null;
+        var receipts = new HashSet<UUID>();
+        for (int step = 0; step < 3; step++) {
+            String field = step == 1 ? "newReceipt" : "garagePaint";
+            String payload = unknownReceipt(document).replace("garagePaint",field);
+            try (var service = RegistrationService.open(directory)) {
+                var correlation = UUID.randomUUID();
+                var provider = service.authenticate(issue(key,client,"registration:submit registration:read"
+                        + (nativeContract ? "" : " integration:write integration:read")),correlation);
+                var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+                var journal = attachedJournal(service,registry);
+                if (step == 1) assertEquals(List.of(original),List.copyOf(journal.corrections(Set.of(offering)).values()));
+                if (step == 2) assertTrue(journal.corrections(Set.of(offering)).isEmpty());
+                String version = "archive-" + step;
+                byte[] bytes = payload.getBytes(StandardCharsets.UTF_8);
+                var receipt = nativeContract
+                        ? service.submit(provider,"1",revision,version,bytes,correlation).receipt().registrationId()
+                        : service.submitTechnical(provider,source,UUID.randomUUID(),revision,version,bytes,correlation)
+                                .receipt().registrationId();
+                assertTrue(receipts.add(receipt),"Expected a fresh inventory receipt");
+                if (origin.equals("A2A")) retrySupplement(service,provider,origin,receipt,"OrchestrateInternalWork",
+                        unknownReceipt(supplement).replace("garagePaint",field));
+                if (nativeContract) registry.qualifyNative(provider,receipt,correlation);
+                else registry.qualifyTechnical(provider,receipt,correlation);
+                var page = journal.offeringPage(receipt,null,0);
+                assertEquals(1,page.items().size());
+                var item = page.items().getFirst();
+                if (step == 0) offering = item.offeringId();
+                assertEquals(offering,item.offeringId());
+                assertNotNull(item.assessmentId(),item.reason());
+                assertEquals("TRIAGE",item.outcome(),item.reason());
+                assertNull(item.reviewId());
+                var author = service.authenticate(issueHuman(key,"reviewer","independent-reviewer",
+                        "registry:read registry:approve"),correlation);
+                var request = new HashMap<>(Map.of("action","TARGETS","generation",page.generation().toString(),
+                        "offset","0","offering",offering,"revision",item.revisionId(),"assessment",item.assessmentId()));
+                var detail = (Map<?,?>)registry.triage(author,receipt,request,correlation);
+                var outputs = ((List<?>)detail.get("targets")).stream().map(t -> (Map<?,?>)t)
+                        .filter(t -> "OUTPUT".equals(t.get("category"))).toList();
+                assertEquals(1,outputs.size());
+                var output = outputs.getFirst();
+                assertTrue(output.get("path").toString().contains(field),output::toString);
+                if (step == 0) {
+                    request.putAll(Map.of("action","SET_OVERRIDE","selector",output.get("selector").toString(),
+                            "concept",concept,"edition",edition,"version","NONE","reason","Reviewed receipt meaning"));
+                    original = (RegistryJournal.Correction)registry.triage(author,receipt,request,correlation);
+                    assertEquals(output.get("selector"),original.selector());
+                } else {
+                    assertEquals(step == 2,original.selector().equals(output.get("selector")));
+                    assertTrue(journal.corrections(Set.of(offering)).isEmpty());
+                }
+            }
+        }
+    }
+
     private void checkExternalIsolation(String origin, ContractSource source, RSAKey key,
             String document, String revision, String skill, String supplement) throws Exception {
         boolean mcp = origin.equals("MCP");
@@ -1464,6 +1532,7 @@ public class RegistryTest {
         var outputMeaning = new EnterpriseSemanticCatalog.Definition(namespace, "WorkReceipt",
                 EnterpriseSemanticCatalog.Kind.OWL_CLASS, "work receipt",
                 "Recorded completion of governed internal work.", null, null);
+        String outputEdition;
         UUID externalHead;
         String composition;
         try (var store = Tdb2KnowledgeStore.create(installation)) {
@@ -1480,13 +1549,13 @@ public class RegistryTest {
                             "Enterprise internal work context.","Distinct governed sequence of work.",
                             Set.of(),Set.of(),Set.of())),null,UUID.randomUUID());
             head = store.current().id();
-            catalog.resolve(steward,head,outputMeaning,new EnterpriseSemanticCatalog.Adjudication(
+            outputEdition = catalog.resolve(steward,head,outputMeaning,new EnterpriseSemanticCatalog.Adjudication(
                     EnterpriseSemanticCatalog.MeaningDecision.ESTABLISHED_NEW_MEANING,null,null,Set.of(),
                     "Steward confirms a distinct work receipt meaning.",
                     new EnterpriseSemanticCatalog.NoveltyEvidence(head,outputMeaning,
                             "Represent a completed work receipt.","Return its structured outcome.",
                             "Governed work result context.","Distinct result record meaning.",
-                            Set.of(),Set.of(),Set.of())),null,UUID.randomUUID());
+                            Set.of(),Set.of(),Set.of())),null,UUID.randomUUID()).graph();
             externalHead = store.current().id();
         }
         String input = """
@@ -1528,6 +1597,10 @@ public class RegistryTest {
                 "skills":[{"id":"%s","name":"Orchestrate internal work","description":"%s","tags":[]}]}
                 """.formatted(skill,description);
         String revision = origin.equals("MCP") ? format.version() : "7";
+        if ("archive".equals(change)) {
+            checkOutputRemoval(origin,key,source,revision,document,supplement,outputMeaning.iri(),outputEdition);
+            return;
+        }
         if ("isolation".equals(change)) {
             checkExternalIsolation(origin,source,key,document,revision,skill,supplement);
             return;
@@ -2633,6 +2706,11 @@ public class RegistryTest {
     }
 
     private void nativeAndOpenApi(boolean assisted, boolean mixedNative, boolean bound, boolean wrong) throws Exception {
+        nativeAndOpenApi(assisted,mixedNative,bound,wrong,null);
+    }
+
+    private void nativeAndOpenApi(boolean assisted, boolean mixedNative, boolean bound, boolean wrong,
+            String archive) throws Exception {
         String prefix = "urn:fixture:native:";
         String namespace = "urn:fixture:work:";
         var names = List.of("asset", "asset1", "role", "cap", "offer", "offer1", "policy", "policy1", "contract",
@@ -2699,6 +2777,7 @@ public class RegistryTest {
         Files.writeString(directory.resolve("karabakom.yaml"), configuration);
         var installation = new Installation(directory);
         installation.apply();
+        String outputEdition;
         String composition;
         UUID catalogHead;
         var definition = new EnterpriseSemanticCatalog.Definition(namespace, "OrchestrateInternalWork",
@@ -2723,13 +2802,13 @@ public class RegistryTest {
                     null, null, Set.of(), "Steward confirms a distinct internal work capability.", novelty),
                     null, UUID.randomUUID());
             var next = store.current().id();
-            catalog.resolve(steward, next, outputMeaning, new EnterpriseSemanticCatalog.Adjudication(
+            outputEdition = catalog.resolve(steward, next, outputMeaning, new EnterpriseSemanticCatalog.Adjudication(
                     EnterpriseSemanticCatalog.MeaningDecision.ESTABLISHED_NEW_MEANING,
                     null, null, Set.of(), "Steward confirms a distinct work receipt meaning.",
                     new EnterpriseSemanticCatalog.NoveltyEvidence(next, outputMeaning,
                             "Represent a completed work receipt.", "Return its structured outcome.",
                             "Governed work result context.", "Distinct result record meaning.",
-                            Set.of(), Set.of(), Set.of())), null, UUID.randomUUID());
+                            Set.of(), Set.of(), Set.of())), null, UUID.randomUUID()).graph();
             catalogHead = store.current().id();
             var correlation = UUID.randomUUID();
             var denied = security.authenticate(issue(key,"native","registration:read"),correlation);
@@ -2760,6 +2839,10 @@ public class RegistryTest {
                      "description":"Recorded completion of governed internal work.","additionalProperties":false}},
                      "required":["workReceipt"],"additionalProperties":false}}}}}}}}}
                 """;
+        if ("OPENAPI".equals(archive)) {
+            checkOutputRemoval(archive,key,source,"1",openApi,null,outputMeaning.iri(),outputEdition);
+            return;
+        }
         UUID openApiRegistration;
         UUID openApiQualification;
         UUID openApiTriage;
@@ -2996,6 +3079,11 @@ public class RegistryTest {
                 StandardCharsets.UTF_8) + quad("urn:fixture:native:spec1",
                 "<http://www.w3.org/2000/01/rdf-schema#comment>",
                 "\"Example literal <" + ROOT + "governance/GovernancePolicy>\"")).getBytes(StandardCharsets.UTF_8);
+        if ("NATIVE".equals(archive)) {
+            checkOutputRemoval(archive,key,null,composition,new String(bytes,StandardCharsets.UTF_8),null,
+                    outputMeaning.iri(),outputEdition);
+            return;
+        }
         if (mixedNative) {
             var original = new String(bytes,StandardCharsets.UTF_8);
             var neighbour = original.replace(prefix,prefix+"second-")

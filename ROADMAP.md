@@ -2,7 +2,11 @@
 
 ## AR.10.12 — Integrated qualification
 
-**24 December 2026. Review complete, qualification open.** The [H review](docs/analysis/ar-10-12-h-review.md) reconciles the [A matrix](docs/analysis/ar-10-12-a-assessment.md) through G. Follow up on selector archival through each adapter and the intermittent filtered Approvals deadline. The maintainer deferred live D2 and G1 to the [pre-release Studio review](#final-studio-readability-review-before-release). Keep production AI locked. D34.1.K remains open and D34.2 requires explicit K acceptance.
+**24 December 2026. Review complete, qualification open.** The [H review](docs/analysis/ar-10-12-h-review.md) reconciles the [A matrix](docs/analysis/ar-10-12-a-assessment.md) through G. [Selector archival follow-up](docs/analysis/ar-10-12-h-review.md#b2-adapter-follow-up) covers all four adapters. The maintainer deferred live D2 and G1 to the [pre-release Studio review](#final-studio-readability-review-before-release). Keep production AI locked. D34.1.K remains open and D34.2 requires explicit K acceptance.
+
+### Open issue — Manual Approvals filter
+
+**Deferred by the maintainer on 24 December 2026.** Continue independent work. The [H measurements](docs/analysis/ar-10-12-h-review.md#local-diagnostics) show intermittent `PERSISTENCE_DEADLINE_OUTCOME_UNKNOWN` on `matchSource=MANUAL` in the mixed 100-operation inventory. Reproduce with `RegistryTest#mixedOfferingQualification` in isolation and under contention. Before closing, show repeatable reads within the existing 2,000 ms budget with the expected authorized results, unchanged ordering and no partial responses. Track separately from discovery and the deferred Studio inspection.
 
 ## AR.10.11 — Retire superseded Registry assumptions
 
