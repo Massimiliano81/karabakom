@@ -169,25 +169,7 @@ class _TriageState extends State<Triage> {
     }
   }
 
-  Map<String, String> get codes => {
-    'OFFERING_TRIAGE': s.offReview,
-    'LOW_CONFIDENCE': s.reviewLowConfidence,
-    'CONFIDENCE_UNAVAILABLE': s.reviewMissingConfidence,
-    'AMBIGUOUS': s.triageAmbiguous,
-    'CONTRADICTORY': s.triageConflict,
-    'UNMATCHED': s.triageUnmatched,
-    'MISSING_OUTPUT_SCHEMA': s.triageSchema,
-    'UNSUPPORTED_OUTPUT_SCHEMA': s.triageUnsupported,
-    'INCOMPLETE_TECHNICAL_CONTRACT': s.triageIncomplete,
-    'MISSING_STRUCTURED_CONTRACT': s.triageIncomplete,
-    'UNRESOLVED_SEMANTIC_TARGET': s.triageExplain,
-    'INCOMPLETE_TARGET_COVERAGE': s.triageCoverageFailed,
-    'CANONICAL_CAPABILITY_UNAVAILABLE': s.triageCanonical,
-    'STEWARDSHIP_REQUIRED': s.triageIdentity,
-    'PUBLICATION_VALIDATION_FAILED': s.triageGraph,
-    'EVIDENCE_LIMIT': s.triageLimit,
-    'QUALIFICATION_FAILED': s.triageFailed,
-  };
+  Map<String, String> get codes => triageIssueLabels(s);
   Map<String, String> get origins => {
     'NATIVE': s.originNative,
     'MCP': s.originMcp,

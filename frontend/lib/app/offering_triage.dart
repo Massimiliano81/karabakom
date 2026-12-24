@@ -18,6 +18,26 @@ _Row _decode(http.Response response, AppLocalizations s) {
   return jsonDecode(utf8.decode(response.bodyBytes)) as _Row;
 }
 
+Map<String, String> triageIssueLabels(AppLocalizations s) => {
+    'OFFERING_TRIAGE': s.offReview,
+    'LOW_CONFIDENCE': s.reviewLowConfidence,
+    'CONFIDENCE_UNAVAILABLE': s.reviewMissingConfidence,
+    'AMBIGUOUS': s.triageAmbiguous,
+    'CONTRADICTORY': s.triageConflict,
+    'UNMATCHED': s.triageUnmatched,
+    'MISSING_OUTPUT_SCHEMA': s.triageSchema,
+    'UNSUPPORTED_OUTPUT_SCHEMA': s.triageUnsupported,
+    'INCOMPLETE_TECHNICAL_CONTRACT': s.triageIncomplete,
+    'MISSING_STRUCTURED_CONTRACT': s.triageIncomplete,
+    'UNRESOLVED_SEMANTIC_TARGET': s.triageExplain,
+    'INCOMPLETE_TARGET_COVERAGE': s.triageCoverageFailed,
+    'CANONICAL_CAPABILITY_UNAVAILABLE': s.triageCanonical,
+    'STEWARDSHIP_REQUIRED': s.triageIdentity,
+    'PUBLICATION_VALIDATION_FAILED': s.triageGraph,
+    'EVIDENCE_LIMIT': s.triageLimit,
+    'QUALIFICATION_FAILED': s.triageFailed,
+  };
+
 class OfferingTriage extends StatefulWidget {
   const OfferingTriage({
     super.key,
@@ -249,6 +269,10 @@ class _OfferingTriageState extends State<OfferingTriage> {
     );
   }
 
+  String issue(_Row item) => item['reason'] == 'OVERRIDE_CONFLICT'
+      ? s.offConflict
+      : triageIssueLabels(s)[item['reason']] ?? s.triageExplain;
+
   Widget editor() {
     final current = targets!['corrections'][target?['selector']];
     final request = targets!['remediation'];
@@ -258,7 +282,7 @@ class _OfferingTriageState extends State<OfferingTriage> {
       children: [
         Text(offering(selected!), style: Theme.of(context).textTheme.titleMedium),
         if (selected!['outcome'] == 'TRIAGE') ...[
-          Text(selected!['reason'] == 'OVERRIDE_CONFLICT' ? s.offConflict : s.triageMeaning),
+          Text(issue(selected!)),
           Text(s.uxGuide),
         ],
         details([
@@ -396,9 +420,7 @@ class _OfferingTriageState extends State<OfferingTriage> {
                     s.reviewUnavailable,
                   if (row['reused'] == true) s.offReused,
                   if (row['reason'] != null)
-                    row['reason'] == 'OVERRIDE_CONFLICT'
-                        ? s.offConflict
-                        : s.triageMeaning,
+                    issue(row),
                 ].join(' · '),
               ),
               trailing: const ['TRIAGE', 'ACCEPTANCE'].contains(row['outcome'])
