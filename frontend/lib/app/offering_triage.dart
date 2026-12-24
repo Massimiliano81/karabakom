@@ -35,8 +35,8 @@ class OfferingTriage extends StatefulWidget {
 class _OfferingTriageState extends State<OfferingTriage> {
   AppLocalizations get s => AppLocalizations.of(context)!;
   final reason = TextEditingController();
-  final concept = TextEditingController();
-  final edition = TextEditingController();
+  final query = TextEditingController();
+  _Row? choice, matches;
   final pages = <int>[];
   _Row? page, selected, targets, target;
   int offset = 0;
@@ -53,22 +53,26 @@ class _OfferingTriageState extends State<OfferingTriage> {
   @override
   void dispose() {
     reason.dispose();
-    concept.dispose();
-    edition.dispose();
+    query.dispose();
     super.dispose();
   }
 
   void clearSelection() {
     selected = targets = target = null;
     reason.clear();
-    concept.clear();
-    edition.clear();
+    resetSearch();
+  }
+
+  void resetSearch() {
+    query.clear();
+    choice = matches = null;
   }
 
   Future<void> run(String action, {int? start, _Row? row}) async {
     if (busy || session != widget.auth.sessionGeneration) return;
     final listing = action == 'LIST';
     final loading = action == 'TARGETS';
+    final searching = action == 'SEARCH';
     final item = row ?? selected;
     final previous = page;
     final index = start ?? offset;
@@ -81,14 +85,15 @@ class _OfferingTriageState extends State<OfferingTriage> {
         'offering': item!['offeringId'],
         'revision': item['revisionId'],
         if (item['assessmentId'] != null) 'assessment': item['assessmentId'],
-        if (!loading) 'reason': reason.text.trim(),
+        if (searching) ...{'selector': selector, 'query': query.text.trim()},
+        if (!loading && !searching) 'reason': reason.text.trim(),
       },
       if (action == 'SET_OVERRIDE' || action == 'RETIRE_OVERRIDE') ...{
         'selector': selector,
         'version': targets!['versions'][selector] ?? 'NONE',
         if (action == 'SET_OVERRIDE') ...{
-          'concept': concept.text.trim(),
-          'edition': edition.text.trim(),
+          'concept': choice!['concept'],
+          'edition': choice!['edition'],
         },
       },
     };
@@ -130,6 +135,17 @@ class _OfferingTriageState extends State<OfferingTriage> {
         }
         page = data;
         offset = index;
+      } else if (searching) {
+        final items = data['items'] as List;
+        if (items.length > 20 || data['more'] is! bool ||
+            items.any((item) => item is! _Row ||
+                ['label', 'concept', 'edition'].any((k) =>
+                    item[k] is! String || (item[k] as String).isEmpty) ||
+                item['description'] is! String)) {
+          throw const FormatException();
+        }
+        choice = null;
+        matches = data;
       } else if (loading) {
         if (data['targets'] is! List ||
             data['versions'] is! Map ||
@@ -159,6 +175,80 @@ class _OfferingTriageState extends State<OfferingTriage> {
         child: Text(label),
       );
 
+  String category(_Row entry) => switch (entry['category']) {
+    'CAPABILITY' => s.uxCapability,
+    'PARAMETER' => s.uxParameter,
+    'INPUT' => 'Input',
+    'OUTPUT' => 'Output',
+    _ => s.uxField,
+  };
+
+  String name(_Row entry) {
+    final path = (entry['path'] as List).cast<String>();
+    for (final value in [
+      if (entry['category'] == 'CAPABILITY') entry['summary'],
+      entry['name'],
+      ...path.reversed.where((p) => p != 'schema' && p != 'operations'),
+    ].whereType<String>()) {
+      if (value.trim().isNotEmpty && !value.startsWith('op-')) return value;
+    }
+    return category(entry);
+  }
+
+  String offering(_Row row) {
+    final selector = row['selector'] as String;
+    if (!selector.startsWith('op-')) return selector;
+    final position = offset + (page!['items'] as List).indexOf(row) + 1;
+    return '${page!["providerId"] ?? s.uxItem} · ${s.uxItem} $position';
+  }
+
+  Widget details(String text) => ExpansionTile(
+    title: Text(s.detailTechnicalReferencesAndProvenance),
+    children: [SelectableText(text)],
+  );
+
+  Widget search() {
+    final valid = query.text.trim().length >= 2 && query.text.length <= 100;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextField(
+          controller: query,
+          enabled: !busy,
+          maxLength: 100,
+          onChanged: (_) => setState(() => choice = matches = null),
+          onSubmitted: (_) { if (valid) run('SEARCH'); },
+          decoration: InputDecoration(
+            labelText: s.uxFind,
+            helperText: valid ? null : s.uxTwo,
+            suffixIcon: IconButton(
+              tooltip: s.uxSearch,
+              onPressed: busy || !valid ? null : () => run('SEARCH'),
+              icon: const Icon(Icons.search),
+            ),
+          ),
+        ),
+        if (matches != null) ...[
+          if (matches!['more']) Text(s.uxMore),
+          if ((matches!['items'] as List).isEmpty) Text(s.uxEmpty),
+          for (final item in matches!['items'])
+            ListTile(
+              selected: item == choice,
+              leading: Icon(item == choice ? Icons.check_circle : Icons.circle_outlined),
+              title: Text(item['label']),
+              subtitle: Text(item['description']),
+              onTap: busy ? null : () => setState(() => choice = item),
+            ),
+        ],
+        if (choice != null) ...[
+          Text('${s.uxProposed} · ${choice!["label"]}'),
+          details('${choice!["concept"]}\n${choice!["edition"]}'),
+        ] else
+          Text(s.uxSelect),
+      ],
+    );
+  }
+
   Widget editor() {
     final current = targets!['corrections'][target?['selector']];
     final request = targets!['remediation'];
@@ -166,22 +256,24 @@ class _OfferingTriageState extends State<OfferingTriage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        Text(offering(selected!), style: Theme.of(context).textTheme.titleMedium),
+        if (selected!['outcome'] == 'TRIAGE') ...[
+          Text(selected!['reason'] == 'OVERRIDE_CONFLICT' ? s.offConflict : s.triageMeaning),
+          Text(s.uxGuide),
+        ],
+        details([
           selected!['selector'],
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        SelectableText('${s.reviewRevision} · ${selected!["revisionId"]}'),
-        if (selected!['reviewId'] != null)
-          SelectableText(
-            '${s.detailRegistrationId} · ${selected!["reviewId"]}',
-          ),
+          '${s.reviewRevision} · ${selected!["revisionId"]}',
+          if (selected!['reviewId'] != null) '${s.detailRegistrationId} · ${selected!["reviewId"]}',
+          if (selected!['reason'] != null) selected!['reason'],
+        ].join('\n')),
         if (request != null) Text('${request["state"]} · ${request["reason"]}'),
         TextField(
           controller: reason,
           enabled: !busy,
           maxLength: 512,
           onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(labelText: s.offReason),
+          decoration: InputDecoration(labelText: s.offReason, helperText: ready ? null : s.uxReason),
         ),
         Wrap(
           spacing: 8,
@@ -196,21 +288,23 @@ class _OfferingTriageState extends State<OfferingTriage> {
               targets!['corrections'][entry['selector']]?['retired'] == false)
             ListTile(
               selected: entry == target,
-              title: Text((entry['path'] as List).join(' › ')),
-              subtitle: Text(entry['category']),
+              title: Text(name(entry)),
+              subtitle: Text(category(entry)),
               onTap: busy
                   ? null
                   : () => setState(() {
+                      if (target != entry) resetSearch();
                       target = entry;
-                      concept.clear();
-                      edition.clear();
                     }),
             ),
         if (target != null) ...[
+          Text('${category(target!)} · ${name(target!)}',
+              style: Theme.of(context).textTheme.titleMedium),
+          details((target!['path'] as List).join(' › ')),
           Text(s.offIndependent),
           if (current != null)
             ExpansionTile(
-              title: Text(current['retired'] ? s.offRetired : s.offManual),
+              title: Text(current['retired'] ? s.offRetired : s.uxCurrent),
               children: [
                 SelectableText(
                   [
@@ -224,26 +318,15 @@ class _OfferingTriageState extends State<OfferingTriage> {
                 ),
               ],
             ),
-          for (final field in [
-            (concept, s.offConcept),
-            (edition, s.offEdition),
-          ])
-            TextField(
-              controller: field.$1,
-              enabled: !busy,
-              decoration: InputDecoration(labelText: field.$2),
-              onChanged: (_) => setState(() {}),
-            ),
+          search(),
+          if (!ready) Text(s.uxReason),
           Wrap(
             spacing: 8,
             children: [
               action(
                 s.offOverride,
                 'SET_OVERRIDE',
-                valid:
-                    ready &&
-                    concept.text.trim().isNotEmpty &&
-                    edition.text.trim().isNotEmpty,
+                valid: ready && choice != null,
               ),
               if (current != null && current['retired'] == false)
                 action(s.offRetire, 'RETIRE_OVERRIDE', valid: ready),
@@ -302,7 +385,7 @@ class _OfferingTriageState extends State<OfferingTriage> {
           ),
           for (final row in page!['items'])
             ListTile(
-              title: Text(row['selector']),
+              title: Text(offering(row)),
               subtitle: Text(
                 [
                   if (row['outcome'] == 'ACCEPTANCE')
@@ -315,7 +398,7 @@ class _OfferingTriageState extends State<OfferingTriage> {
                   if (row['reason'] != null)
                     row['reason'] == 'OVERRIDE_CONFLICT'
                         ? s.offConflict
-                        : row['reason'],
+                        : s.triageMeaning,
                 ].join(' · '),
               ),
               trailing: const ['TRIAGE', 'ACCEPTANCE'].contains(row['outcome'])

@@ -2575,4 +2575,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offApply => 'Apply reviewed change';
+
+  @override
+  String get uxFind => 'Search concepts by name or description';
+
+  @override
+  String get uxSearch => 'Search';
+
+  @override
+  String get uxMore => 'Showing 20 results. Refine your search.';
+
+  @override
+  String get uxEmpty => 'No compatible concepts available for this search.';
+
+  @override
+  String get uxReason => 'Enter a reason for the decision above to continue.';
+
+  @override
+  String get uxSelect => 'Select a result to propose a correction.';
+
+  @override
+  String get uxGuide => 'Check the affected field or capability. Correct its meaning or ask the provider owner to resubmit.';
+
+  @override
+  String get uxItem => 'Offering';
+
+  @override
+  String get uxCurrent => 'Current manual correction';
+
+  @override
+  String get uxProposed => 'Proposed meaning';
+
+  @override
+  String get uxCapability => 'Capability';
+
+  @override
+  String get uxParameter => 'Parameter';
+
+  @override
+  String get uxField => 'Field';
+
+  @override
+  String get uxTwo => 'Enter at least two characters.';
 }

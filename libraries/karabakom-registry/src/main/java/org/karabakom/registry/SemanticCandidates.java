@@ -147,7 +147,7 @@ final class SemanticCandidates {
         }).toList());
     }
 
-    private static String word(Term term, String... roles) {
+    static String word(Term term, String... roles) {
         return term.words().stream().filter(w -> List.of(roles).contains(w.role()))
                 .map(InstalledConceptIndex.Lexeme::value).findFirst().orElse("");
     }

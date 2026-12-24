@@ -2650,11 +2650,15 @@ public final class SemanticRegistry implements RegistrationService.Management, E
 
     static boolean accepts(RegistryJournal.Correction change, DeterministicMatching.Decision decision) {
         if (!change.context().equals(OfferingFingerprint.hash(decision.selector()))) return false;
+        return permitsConcept(decision,change.concept(),change.edition());
+    }
+
+    private static boolean permitsConcept(DeterministicMatching.Decision decision, String concept, String edition) {
         if (!SemanticCandidates.resolved(decision)) return SemanticCandidates.eligible(decision)
                 && decision.rejected().isEmpty() && decision.proposals().stream()
-                        .allMatch(p -> p.concept().equals(change.concept()) && p.edition().equals(change.edition()));
+                        .allMatch(p -> p.concept().equals(concept) && p.edition().equals(edition));
         var chosen = decision.proposals().getFirst();
-        return chosen.concept().equals(change.concept()) && chosen.edition().equals(change.edition());
+        return chosen.concept().equals(concept) && chosen.edition().equals(edition);
     }
 
     private static AssociationTarget manualTarget(MatchingInput input, RegistryJournal.Correction change) {
@@ -2755,12 +2759,59 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         }
         var pin = new RegistryJournal.TriagePin(receipt,generation,offset,request.get("offering"),
                 request.get("revision"),request.get("assessment"));
-        if ("TARGETS".equals(action) && generation != null) {
+        if (("TARGETS".equals(action) || "SEARCH".equals(action)) && generation != null) {
             if (journal.confirmation(receipt).isPresent()) throw new IllegalStateException("TERMINAL_REGISTRATION");
             var evidence = journal.selectors(pin);
             var active = journal.corrections(Set.of(pin.offering()));
             var inputs = new com.google.gson.Gson().fromJson(evidence.selectors(),MatchingInput[].class);
+            if ("SEARCH".equals(action)) {
+                var query = request.getOrDefault("query","").strip();
+                if (query.length() < 2 || query.length() > 100 || query.codePoints().anyMatch(Character::isISOControl))
+                    throw new IllegalArgumentException("MALFORMED_REQUEST");
+                var input = Arrays.stream(inputs).filter(i -> selectorId(i).equals(request.get("selector")))
+                        .findFirst().orElseThrow();
+                var head = store.current().id();
+                long end = System.nanoTime() + java.time.Duration.ofSeconds(30).toNanos();
+                var index = technicalAssessment.assistanceIndex(store,security.applicationUniqueness(),security,
+                        head,correlation,end,true);
+                var decision = DeterministicMatching.match(index,input,end,null);
+                var allowed = new HashMap<String,Boolean>();
+                var results = new TreeMap<String,Map<String,String>>();
+                var words = query.toLowerCase(Locale.ROOT).split("\\s+");
+                var terms = index.uniqueTerms().iterator();
+                while (terms.hasNext()) {
+                    if (System.nanoTime() >= end) throw new IllegalStateException("QUALIFICATION_STALE");
+                    var term = terms.next();
+                    if (!term.edition().startsWith("urn:karabakom:enterprise:vocabulary:v-")
+                            || !permitsConcept(decision,term.concept(),term.edition())) continue;
+                    var label = SemanticCandidates.word(term,"LABEL");
+                    var description = SemanticCandidates.word(term,"DEFINITION","DESCRIPTION");
+                    var searchable = (label+" "+description).toLowerCase(Locale.ROOT);
+                    if (label.isBlank() || !Arrays.stream(words).allMatch(searchable::contains)
+                            || !SemanticCandidates.compatible(input,term)
+                            || DeterministicMatching.explicitlyNegated(input,term)) continue;
+                    var grant = targetGrant(term.concept(),term.edition());
+                    if (!allowed.computeIfAbsent(grant, key -> {
+                        try {
+                            requireReviewer(caller.issuer(),caller.client(),caller.subject(),admitted,
+                                    scope,List.of(key),correlation,caller);
+                            return true;
+                        } catch (SecurityException denied) { return false; }
+                    })) continue;
+                    results.put(label+"\n"+term.concept(),Map.of("label",label,"description",
+                            description.substring(0,description.offsetByCodePoints(0,
+                                    Math.min(256,description.codePointCount(0,description.length())))),
+                            "concept",term.concept(),"edition",term.edition()));
+                    if (results.size() > 21) results.pollLastEntry();
+                }
+                var matches = results.values().stream().limit(20).toList();
+                for (var match : matches) scope.add(targetGrant(match.get("concept"),match.get("edition")));
+                authorize.run();
+                if (!head.equals(store.current().id())) throw new IllegalStateException("QUALIFICATION_STALE");
+                return Map.of("items",matches,"more",results.size()>20);
+            }
             var targets = Arrays.stream(inputs).map(i -> Map.of("selector",selectorId(i),
+                    "name",i.technical().name(),"summary",i.technical().summary(),
                     "category",i.category().name(),"path",i.path())).toList();
             var versions = new TreeMap<String,UUID>();
             var corrections = new TreeMap<String,RegistryJournal.Correction>();

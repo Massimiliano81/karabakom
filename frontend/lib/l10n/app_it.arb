@@ -311,5 +311,19 @@
   "openProvider": "Apri provider {name}",
   "publishedMeaning": "Significato confermato",
   "publishedConfirmed": "Un revisore ha confermato la revisione completa della registrazione.",
-  "validationQualification": "Qualificazione automatica"
+  "validationQualification": "Qualificazione automatica",
+  "uxFind": "Cerca concetti per nome o descrizione",
+  "uxSearch": "Cerca",
+  "uxMore": "Primi 20 risultati. Affina la ricerca.",
+  "uxEmpty": "Nessun concetto compatibile disponibile per questa ricerca.",
+  "uxReason": "Per continuare inserisci la motivazione in alto.",
+  "uxSelect": "Seleziona un risultato per proporre una correzione.",
+  "uxGuide": "Verifica il campo o la funzionalità. Correggi il significato o richiedi un nuovo invio al responsabile del provider.",
+  "uxItem": "Offerta",
+  "uxCurrent": "Correzione manuale attuale",
+  "uxProposed": "Significato proposto",
+  "uxCapability": "Funzionalità",
+  "uxParameter": "Parametro",
+  "uxField": "Campo",
+  "uxTwo": "Inserisci almeno due caratteri."
 }
