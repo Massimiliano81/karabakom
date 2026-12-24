@@ -904,5 +904,14 @@
   "grantNone": "No assigned operations",
   "grantRefresh": "Registry data changed or could not be verified. Reopen the selector to refresh.",
   "grantDuplicates": "Repeated entries are counted and saved once.",
-  "grantAdded": "New resources"
+  "grantAdded": "New resources",
+  "bootChecks": "MCP startup prerequisites",
+  "bootReady": "Runtime, discovery and TDB2 are configured. Initialize a new store offline before starting the server.",
+  "bootMissing": "Before activation, configure the missing services in the installation YAML and stage the candidate again.",
+  "bootStorage": "TDB2 persistence",
+  "bootDiscovery": "Discovery service",
+  "bootHost": "Discovery test blocked for",
+  "bootToken": "This restriction applies to the metadata test. Sign-in and token acceptance remain unverified.",
+  "bootFile": "Server filename only, for example public-keys.json. Do not enter a Windows path or URL.",
+  "bootPath": "Enter a filename such as public-keys.json without a folder or URL."
 }

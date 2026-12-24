@@ -4,9 +4,9 @@ $root = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString('N'))
 [IO.Directory]::CreateDirectory($root) | Out-Null
 $source = Join-Path $root 'input.json'
 $target = Join-Path $root 'public.json'
-$rsa = [Security.Cryptography.RSA]::Create()
+$rsa = [Security.Cryptography.RSACryptoServiceProvider]::new(2048)
 try {
-    $rsa.KeySize = 2048
+    $rsa.PersistKeyInCsp = $false
     $key = $rsa.ExportParameters($false)
     $entry = @{ kty='RSA'; alg='RS256'; use='sig'; kid='one'
         n=[Convert]::ToBase64String($key.Modulus)

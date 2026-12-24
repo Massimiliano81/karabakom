@@ -179,6 +179,7 @@ void main() {
               'bootstrap': true,
               'readOnly': false,
               'status': 'configurationInvalid',
+              'mcpBlockers': ['RUNTIME_DISABLED', 'TDB2_NOT_CONFIGURED'],
               'verificationKeys': {
                 'status': 'failed',
                 'message': 'Missing keys',
@@ -193,6 +194,8 @@ void main() {
         return http.Response('', 404);
       });
       await show(tester, service, width: 650);
+      await tester.enterText(find.byType(TextFormField).first, 'Manufacturing Identity');
+      expect(find.text('public-keys.json'), findsOneWidget);
       await tester.ensureVisible(find.text('Import public JWKS JSON'));
       await tester.tap(find.text('Import public JWKS JSON'));
       await tester.pumpAndSettle();
@@ -205,6 +208,9 @@ void main() {
         ),
         {'publicJwks': '{"keys":[]}', 'revision': 'a' * 64},
       );
+      expect(find.text('Manufacturing Identity'), findsOneWidget);
+      expect(find.text('public-keys.json'), findsOneWidget);
+      expect(find.textContaining('TDB2 persistence'), findsOneWidget);
       expect(find.textContaining('key-1'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       service.dispose();

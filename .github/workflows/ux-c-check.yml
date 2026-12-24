@@ -7,15 +7,22 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '27'
-      - run: mvn -B -ntp -pl libraries/karabakom-server -am test -Dtest=AdministrativeHttpTest,HumanAuthorizationIntegrationTest,ResourceServerTest -Dsurefire.failIfNoSpecifiedTests=false
+      - run: |
+          git clone -q --depth 1 --branch 3.44.8 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get
+      - run: flutter gen-l10n
+      - run: flutter analyze --no-pub
+      - run: flutter test --no-pub --reporter expanded test/identity_provider_screen_test.dart test/registry_resource_picker_test.dart test/ux_correction_test.dart
+        if: always()
+      - run: flutter build web --release --no-pub --base-href /studio/
   windows:
     runs-on: windows-latest
     steps:

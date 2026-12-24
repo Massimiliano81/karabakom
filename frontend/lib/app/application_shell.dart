@@ -71,7 +71,8 @@ class _ApplicationShellState extends State<ApplicationShell> {
         : s.noAvailableDestinations;
     final identity = admin
         ? s.localAdministrator
-        : widget.authenticationService.displayName ?? s.authenticatedUser;
+        : widget.authenticationService.displayName ??
+              widget.authenticationService.subject ?? s.authenticatedUser;
     final domains = canRegistry
         ? sectors.map((code) => domainLabel(s, code)).join(' · ')
         : '';

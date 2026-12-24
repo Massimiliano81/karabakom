@@ -2653,4 +2653,31 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get grantAdded => 'Nuove risorse';
+
+  @override
+  String get bootChecks => 'Prerequisiti di avvio MCP';
+
+  @override
+  String get bootReady => 'Runtime, discovery e TDB2 configurati. Inizializza offline un nuovo archivio prima di avviare il server.';
+
+  @override
+  String get bootMissing => 'Prima dell’attivazione configura i servizi mancanti nello YAML di installazione e prepara nuovamente la configurazione.';
+
+  @override
+  String get bootStorage => 'Persistenza TDB2';
+
+  @override
+  String get bootDiscovery => 'Servizio di discovery';
+
+  @override
+  String get bootHost => 'Test di discovery bloccato per';
+
+  @override
+  String get bootToken => 'La restrizione riguarda il test dei metadati. Accesso e accettazione dei token restano da verificare.';
+
+  @override
+  String get bootFile => 'Solo nome del file sul server, ad esempio public-keys.json. Non inserire percorsi Windows o URL.';
+
+  @override
+  String get bootPath => 'Inserisci un nome come public-keys.json senza cartella o URL.';
 }
