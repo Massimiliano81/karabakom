@@ -93,7 +93,10 @@ final class ProviderHttp {
         var route = path.substring(COLLECTION.length());
         String verb = exchange.getRequestMethod();
         Object result;
-        if ("POST".equals(verb) && route.equals("search-light")) {
+        if ("POST".equals(verb) && route.equals("quality")) {
+            var fields = body(exchange,Set.of("action","scope","generation","offset","query","filter","detail"),budget);
+            result = registry.quality(principal,fields,correlation,budget);
+        } else if ("POST".equals(verb) && route.equals("search-light")) {
             result = searchLight(exchange,body(exchange,Set.of("query","origin","domain","leaseStatus","visibility","pageSize","cursor"),budget),
                     caller,principal,correlation,budget);
         } else if ("POST".equals(verb) && route.equals("search")) {

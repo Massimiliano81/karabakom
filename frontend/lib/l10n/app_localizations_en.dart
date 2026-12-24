@@ -365,6 +365,173 @@ class AppLocalizationsEn extends AppLocalizations {
   String get semanticEditor => 'Semantic Editor';
 
   @override
+  String get qualityIntro =>
+      'Which capabilities are available and which need attention?';
+
+  @override
+  String get qualityPublished => 'Published';
+
+  @override
+  String get qualityOperational => 'Operational';
+
+  @override
+  String get qualityReused => 'Reused';
+
+  @override
+  String get qualityAttention => 'Needs attention';
+
+  @override
+  String get qualityOne => 'At least one service';
+
+  @override
+  String get qualityNow => 'Available now';
+
+  @override
+  String get qualityMultiple => 'Multiple services';
+
+  @override
+  String get qualityUnavailable => 'Missing or offline';
+
+  @override
+  String get qualityAll => 'All capabilities';
+
+  @override
+  String get qualityCaps => 'Capabilities';
+
+  @override
+  String get qualityGroups => 'Possible duplicates';
+
+  @override
+  String get qualityCompare => 'Compare';
+
+  @override
+  String get qualitySearch => 'Search by name or service';
+
+  @override
+  String get qualityReset => 'Clear filters';
+
+  @override
+  String get qualityExpected => 'Expected capability';
+
+  @override
+  String get qualityServices => 'Published services';
+
+  @override
+  String get qualityAvailable => 'Available';
+
+  @override
+  String get qualityState => 'Status';
+
+  @override
+  String get qualityOk => 'Operational';
+
+  @override
+  String get qualityPause => 'Offline';
+
+  @override
+  String get qualityWait => 'Awaiting confirmation';
+
+  @override
+  String get qualityFix => 'Needs correction';
+
+  @override
+  String get qualityMissing => 'Uncovered';
+
+  @override
+  String get qualityUnknown => 'Availability unknown';
+
+  @override
+  String get qualityEmpty => 'No results. Try changing the filters.';
+
+  @override
+  String get qualityNoScope =>
+      'No expected capabilities defined. Coverage is unavailable.';
+
+  @override
+  String get qualityHint =>
+      'Each expected capability counts once. Filters only change the list.';
+
+  @override
+  String get qualityPrivate =>
+      'Only private proposals you can access are shown. Each remains separate.';
+
+  @override
+  String get qualityProposals => 'Proposals';
+
+  @override
+  String get qualitySimilar =>
+      'Compare each proposal in the Registry. A shared candidate can have different meanings.';
+
+  @override
+  String get qualityCheck =>
+      'Check that the service is running and registered.';
+
+  @override
+  String get qualityConfirm => 'Check pending approvals in the Registry.';
+
+  @override
+  String get qualityCorrect =>
+      'Review the issue in the Registry and ask the provider to correct the source data.';
+
+  @override
+  String get qualityOwner =>
+      'Check with the owner whether a service offers this capability.';
+
+  @override
+  String get qualityActive => 'At least one service is available.';
+
+  @override
+  String get qualityOff => 'Offline';
+
+  @override
+  String get qualityOn => 'Available';
+
+  @override
+  String get qualityRefresh => 'Refresh';
+
+  @override
+  String get qualityStale =>
+      'The data changed. Refresh to see the current situation.';
+
+  @override
+  String get qualityFailure => 'Could not calculate coverage. Try again.';
+
+  @override
+  String get qualityScope => 'Collection';
+
+  @override
+  String get qualityEnable => 'Use as reference';
+
+  @override
+  String get qualityDisable => 'Remove reference';
+
+  @override
+  String get qualityEnableNote =>
+      'All active capabilities in this collection will be counted, including future additions. Services stay unchanged.';
+
+  @override
+  String get qualityDisableNote =>
+      'This collection will no longer appear in coverage reports. Its capabilities and services will stay unchanged.';
+
+  @override
+  String get qualityUnsure =>
+      'Refresh to check whether the reference was changed.';
+
+  @override
+  String get qualityNoData =>
+      'Some information is unavailable. Do not interpret a dash as zero.';
+
+  @override
+  String get qualityNotSelected =>
+      'This collection is not a reference for coverage.';
+
+  @override
+  String get qualityIssue => 'The association needs review.';
+
+  @override
+  String get qualityProposed => 'Proposed meaning';
+
+  @override
   String get semanticQuality => 'Semantic Quality';
 
   @override

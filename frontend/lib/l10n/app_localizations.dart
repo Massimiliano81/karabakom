@@ -776,6 +776,312 @@ abstract class AppLocalizations {
   /// **'Semantic Editor'**
   String get semanticEditor;
 
+  /// No description provided for @qualityIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Which capabilities are available and which need attention?'**
+  String get qualityIntro;
+
+  /// No description provided for @qualityPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get qualityPublished;
+
+  /// No description provided for @qualityOperational.
+  ///
+  /// In en, this message translates to:
+  /// **'Operational'**
+  String get qualityOperational;
+
+  /// No description provided for @qualityReused.
+  ///
+  /// In en, this message translates to:
+  /// **'Reused'**
+  String get qualityReused;
+
+  /// No description provided for @qualityAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get qualityAttention;
+
+  /// No description provided for @qualityOne.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one service'**
+  String get qualityOne;
+
+  /// No description provided for @qualityNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Available now'**
+  String get qualityNow;
+
+  /// No description provided for @qualityMultiple.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiple services'**
+  String get qualityMultiple;
+
+  /// No description provided for @qualityUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing or offline'**
+  String get qualityUnavailable;
+
+  /// No description provided for @qualityAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All capabilities'**
+  String get qualityAll;
+
+  /// No description provided for @qualityCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Capabilities'**
+  String get qualityCaps;
+
+  /// No description provided for @qualityGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Possible duplicates'**
+  String get qualityGroups;
+
+  /// No description provided for @qualityCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare'**
+  String get qualityCompare;
+
+  /// No description provided for @qualitySearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name or service'**
+  String get qualitySearch;
+
+  /// No description provided for @qualityReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get qualityReset;
+
+  /// No description provided for @qualityExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected capability'**
+  String get qualityExpected;
+
+  /// No description provided for @qualityServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Published services'**
+  String get qualityServices;
+
+  /// No description provided for @qualityAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get qualityAvailable;
+
+  /// No description provided for @qualityState.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get qualityState;
+
+  /// No description provided for @qualityOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Operational'**
+  String get qualityOk;
+
+  /// No description provided for @qualityPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get qualityPause;
+
+  /// No description provided for @qualityWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting confirmation'**
+  String get qualityWait;
+
+  /// No description provided for @qualityFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs correction'**
+  String get qualityFix;
+
+  /// No description provided for @qualityMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncovered'**
+  String get qualityMissing;
+
+  /// No description provided for @qualityUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Availability unknown'**
+  String get qualityUnknown;
+
+  /// No description provided for @qualityEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No results. Try changing the filters.'**
+  String get qualityEmpty;
+
+  /// No description provided for @qualityNoScope.
+  ///
+  /// In en, this message translates to:
+  /// **'No expected capabilities defined. Coverage is unavailable.'**
+  String get qualityNoScope;
+
+  /// No description provided for @qualityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each expected capability counts once. Filters only change the list.'**
+  String get qualityHint;
+
+  /// No description provided for @qualityPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Only private proposals you can access are shown. Each remains separate.'**
+  String get qualityPrivate;
+
+  /// No description provided for @qualityProposals.
+  ///
+  /// In en, this message translates to:
+  /// **'Proposals'**
+  String get qualityProposals;
+
+  /// No description provided for @qualitySimilar.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare each proposal in the Registry. A shared candidate can have different meanings.'**
+  String get qualitySimilar;
+
+  /// No description provided for @qualityCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check that the service is running and registered.'**
+  String get qualityCheck;
+
+  /// No description provided for @qualityConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Check pending approvals in the Registry.'**
+  String get qualityConfirm;
+
+  /// No description provided for @qualityCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the issue in the Registry and ask the provider to correct the source data.'**
+  String get qualityCorrect;
+
+  /// No description provided for @qualityOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Check with the owner whether a service offers this capability.'**
+  String get qualityOwner;
+
+  /// No description provided for @qualityActive.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one service is available.'**
+  String get qualityActive;
+
+  /// No description provided for @qualityOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get qualityOff;
+
+  /// No description provided for @qualityOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get qualityOn;
+
+  /// No description provided for @qualityRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get qualityRefresh;
+
+  /// No description provided for @qualityStale.
+  ///
+  /// In en, this message translates to:
+  /// **'The data changed. Refresh to see the current situation.'**
+  String get qualityStale;
+
+  /// No description provided for @qualityFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not calculate coverage. Try again.'**
+  String get qualityFailure;
+
+  /// No description provided for @qualityScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection'**
+  String get qualityScope;
+
+  /// No description provided for @qualityEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Use as reference'**
+  String get qualityEnable;
+
+  /// No description provided for @qualityDisable.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove reference'**
+  String get qualityDisable;
+
+  /// No description provided for @qualityEnableNote.
+  ///
+  /// In en, this message translates to:
+  /// **'All active capabilities in this collection will be counted, including future additions. Services stay unchanged.'**
+  String get qualityEnableNote;
+
+  /// No description provided for @qualityDisableNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This collection will no longer appear in coverage reports. Its capabilities and services will stay unchanged.'**
+  String get qualityDisableNote;
+
+  /// No description provided for @qualityUnsure.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh to check whether the reference was changed.'**
+  String get qualityUnsure;
+
+  /// No description provided for @qualityNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'Some information is unavailable. Do not interpret a dash as zero.'**
+  String get qualityNoData;
+
+  /// No description provided for @qualityNotSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'This collection is not a reference for coverage.'**
+  String get qualityNotSelected;
+
+  /// No description provided for @qualityIssue.
+  ///
+  /// In en, this message translates to:
+  /// **'The association needs review.'**
+  String get qualityIssue;
+
+  /// No description provided for @qualityProposed.
+  ///
+  /// In en, this message translates to:
+  /// **'Proposed meaning'**
+  String get qualityProposed;
+
   /// No description provided for @semanticQuality.
   ///
   /// In en, this message translates to:

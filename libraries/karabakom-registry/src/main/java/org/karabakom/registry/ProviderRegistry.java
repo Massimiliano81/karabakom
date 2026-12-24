@@ -50,6 +50,11 @@ public final class ProviderRegistry {
         providerIds = Collections.unmodifiableNavigableSet(new TreeSet<>(ids));
     }
 
+    /** Studio quality projection over the same publication and instance authority. */
+    public Object quality(Principal caller,Map<String,String> request,UUID correlation,ProviderReadBudget budget) {
+        return new SemanticQuality(store,registry,this,security,caller,correlation,budget).execute(request);
+    }
+
     /** Sector context is independent of the visible provider inventory. */
     public List<Sector> installedSectors() { return sectors; }
 

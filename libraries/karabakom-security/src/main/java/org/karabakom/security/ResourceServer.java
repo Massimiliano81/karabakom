@@ -139,6 +139,13 @@ public final class ResourceServer {
         return lookup == null ? Optional.empty() : lookup.apply(caller.subject);
     }
 
+    /** Check the live human assignment independently of broad administrator permissions. */
+    public boolean semanticSteward(Principal caller) {
+        return caller.human && caller.administratorSession == null && authenticatedContext(caller)
+                && humanGrant(caller).filter(grant -> !grant.disabled()
+                        && grant.roles().contains(ApplicationRole.SEMANTIC_STEWARD)).isPresent();
+    }
+
     /** Current locally assigned operations usable with this signed interactive token.
      * The target-specific jurisdiction remains mandatory at dispatch. */
     public Set<String> effectiveHumanPermissions(Principal caller) {

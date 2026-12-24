@@ -371,6 +371,174 @@ class AppLocalizationsIt extends AppLocalizations {
   String get semanticEditor => 'Editor semantico';
 
   @override
+  String get qualityIntro =>
+      'Quali capacità sono disponibili e quali richiedono attenzione?';
+
+  @override
+  String get qualityPublished => 'Pubblicate';
+
+  @override
+  String get qualityOperational => 'Operative';
+
+  @override
+  String get qualityReused => 'Riutilizzate';
+
+  @override
+  String get qualityAttention => 'Da verificare';
+
+  @override
+  String get qualityOne => 'Con almeno un servizio';
+
+  @override
+  String get qualityNow => 'Disponibili ora';
+
+  @override
+  String get qualityMultiple => 'Offerte da più servizi';
+
+  @override
+  String get qualityUnavailable => 'Mancanti o non operative';
+
+  @override
+  String get qualityAll => 'Tutte le capacità';
+
+  @override
+  String get qualityCaps => 'Capacità';
+
+  @override
+  String get qualityGroups => 'Possibili doppioni';
+
+  @override
+  String get qualityCompare => 'Confronta';
+
+  @override
+  String get qualitySearch => 'Cerca per nome o servizio';
+
+  @override
+  String get qualityReset => 'Azzera filtri';
+
+  @override
+  String get qualityExpected => 'Capacità attesa';
+
+  @override
+  String get qualityServices => 'Servizi pubblicati';
+
+  @override
+  String get qualityAvailable => 'Disponibili';
+
+  @override
+  String get qualityState => 'Stato';
+
+  @override
+  String get qualityOk => 'Operativa';
+
+  @override
+  String get qualityPause => 'Non operativa';
+
+  @override
+  String get qualityWait => 'In attesa di conferma';
+
+  @override
+  String get qualityFix => 'Da correggere';
+
+  @override
+  String get qualityMissing => 'Non coperta';
+
+  @override
+  String get qualityUnknown => 'Disponibilità da verificare';
+
+  @override
+  String get qualityEmpty => 'Nessun risultato. Prova a cambiare i filtri.';
+
+  @override
+  String get qualityNoScope =>
+      'Nessuna capacità attesa definita. La copertura non è calcolabile.';
+
+  @override
+  String get qualityHint =>
+      'Ogni capacità attesa conta una sola volta. I filtri cambiano solo l’elenco.';
+
+  @override
+  String get qualityPrivate =>
+      'Vedi solo le proposte private autorizzate. Ogni proposta resta separata.';
+
+  @override
+  String get qualityProposals => 'Proposte';
+
+  @override
+  String get qualitySimilar =>
+      'Confronta le singole proposte nel Registro. Lo stesso termine può avere significati diversi.';
+
+  @override
+  String get qualityCheck =>
+      'Verifica che il servizio sia in esecuzione e registrato.';
+
+  @override
+  String get qualityConfirm =>
+      'Consulta le richieste in attesa di conferma nel Registro.';
+
+  @override
+  String get qualityCorrect =>
+      'Consulta il problema nel Registro e chiedi al fornitore di correggere i dati alla fonte.';
+
+  @override
+  String get qualityOwner =>
+      'Verifica con il responsabile se esiste un servizio che offre questa capacità.';
+
+  @override
+  String get qualityActive => 'Almeno un servizio è disponibile.';
+
+  @override
+  String get qualityOff => 'Non disponibile';
+
+  @override
+  String get qualityOn => 'Disponibile';
+
+  @override
+  String get qualityRefresh => 'Aggiorna';
+
+  @override
+  String get qualityStale =>
+      'I dati sono cambiati. Aggiorna per vedere la situazione attuale.';
+
+  @override
+  String get qualityFailure => 'Impossibile calcolare la copertura. Riprova.';
+
+  @override
+  String get qualityScope => 'Raccolta';
+
+  @override
+  String get qualityEnable => 'Usa come riferimento';
+
+  @override
+  String get qualityDisable => 'Rimuovi riferimento';
+
+  @override
+  String get qualityEnableNote =>
+      'Verranno conteggiate tutte le capacità attive della raccolta, anche quelle aggiunte in futuro. I servizi resteranno invariati.';
+
+  @override
+  String get qualityDisableNote =>
+      'Questa raccolta non comparirà più nella copertura. Le capacità e i servizi resteranno invariati.';
+
+  @override
+  String get qualityUnsure =>
+      'Aggiorna per verificare se il riferimento è cambiato.';
+
+  @override
+  String get qualityNoData =>
+      'Alcune informazioni non sono disponibili. Il trattino non indica zero.';
+
+  @override
+  String get qualityNotSelected =>
+      'Questa raccolta non è usata come riferimento per la copertura.';
+
+  @override
+  String get qualityIssue => 'L’associazione richiede una verifica.';
+
+  @override
+  String get qualityProposed => 'Significato proposto';
+
+  @override
   String get semanticQuality => 'Qualità semantica';
 
   @override

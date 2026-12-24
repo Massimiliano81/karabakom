@@ -2700,6 +2700,62 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 .findFirst().orElse(null);
     }
 
+    // Reuse the two queue checks. A shared assessment candidate is a reason to
+    // compare private records, never authority to merge or publish either one.
+    SemanticQuality.Evidence qualityEvidence(ResourceServer.Principal actor,UUID head,UUID correlation,
+            ProviderReadBudget budget,Map<String,String> editions,boolean steward,List<Runnable> release) {
+        var result = new SemanticQuality.Evidence();
+        if (!actor.human() || actor.administrator()) return result;
+        return journal.readApprovals(budget,() -> {
+            for (String queue : List.of("PENDING_CONFIRMATION","TRIAGE_QUEUE")) {
+                var ids = journal.pendingPage(queue,null,65,id -> {
+                    budget.examine();
+                    try {
+                        if (queue.equals("PENDING_CONFIRMATION")) {
+                            var pending = pendingReview(actor,id,head,correlation,budget);
+                            var targets = pending.evidence().identity().targets().stream()
+                                    .filter(t -> t.category().equals("CAPABILITY") && t.edition()!=null
+                                            && t.edition().equals(editions.get(t.canonical()))).toList();
+                            if (targets.isEmpty()) return false;
+                            release.add(pending::release);
+                            targets.forEach(t -> result.waiting.add(t.canonical()));
+                            return true;
+                        }
+                        if (!steward) return false;
+                        var review = exceptionReview(actor,id,correlation,budget,true);
+                        var admitted = inbox.envelope(id).orElseThrow();
+                        boolean used = false;
+                        for (var raw : review.issues()) {
+                            budget.examine();
+                            var issue = new com.google.gson.Gson().fromJson(raw,TriageIssue.class);
+                            if (!"CAPABILITY".equals(issue.category())) continue;
+                            for (var candidate : issue.meanings()) {
+                                budget.examine();
+                                if (candidate.edition()==null || !candidate.edition().equals(editions.get(candidate.concept())))
+                                    continue;
+                                used = true;
+                                var pin = OfferingFingerprint.hash(id,review.summary().get("qualificationRevision"),
+                                        admitted.revision(),issue.contract(),issue.path());
+                                result.add(candidate.concept(),pin,new SemanticQuality.Proposal(
+                                        admitted.provider(),Objects.toString(issue.operation(),""),
+                                        Objects.toString(issue.description(),""),issue.code()));
+                            }
+                        }
+                        if (used) release.add(review.release());
+                        return used;
+                    } catch (NoSuchElementException missing) { return false; }
+                    catch (SecurityException denied) {
+                        if (!Set.of("RESOURCE_DENIED","INSUFFICIENT_PERMISSION").contains(
+                                Objects.toString(denied.getMessage(),""))) throw denied;
+                        return false;
+                    }
+                },budget);
+                if (ids.size()>64) throw new IllegalStateException("PROVIDER_READ_LIMIT");
+            }
+            return result;
+        });
+    }
+
     @Override public Object editCatalog(ResourceServer.Principal caller, Map<String,String> request, UUID correlation) {
         return new CatalogEditor(store,catalog,technicalAssessment,security,caller,correlation).execute(request,
                 fields -> SynonymImpact.execute(store,journal,catalog,security,caller,fields,correlation,

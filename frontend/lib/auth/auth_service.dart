@@ -808,6 +808,9 @@ class AuthenticationService extends ChangeNotifier {
   }
 
   /// Use the same session and logout cancellation as other private Registry reads.
+  Future<http.Response> qualityRequest(Map<String, String> fields) =>
+      _registryRead('POST', '/api/v1/registry/providers/quality', body: fields);
+
   Future<http.Response> catalogRequest(Map<String, String> fields) =>
       _registryRead('POST', '/api/v1/registry/catalog', body: fields);
 

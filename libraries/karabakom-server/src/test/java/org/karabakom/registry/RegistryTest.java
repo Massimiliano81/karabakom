@@ -324,7 +324,33 @@ public class RegistryTest {
 
     @Test void studioCatalogLifecycle() throws Exception { offeringSet(false,false,Scenario.EDITOR); }
 
-    private enum Scenario { DEFAULT, INTERLEAVE, RECOVERY, EDITOR }
+    @Test void studioQualityEvidence() {
+        var term = new SemanticQuality.Expected("target","v1","Track");
+        var facts = new SemanticQuality.Evidence();
+        var proposal = new SemanticQuality.Proposal("a","track","","issue");
+        assertEquals("missing",SemanticQuality.row(term,Map.of(),facts,true).state());
+        facts.add("target","first",proposal);
+        facts.add("target","first",proposal);
+        var single = SemanticQuality.row(term,Map.of(),facts,true);
+        assertEquals("fix",single.state());
+        assertTrue(single.proposals().isEmpty());
+        facts.add("target","second",new SemanticQuality.Proposal("b","track","","issue"));
+        facts.waiting.add("target");
+        assertEquals("wait",SemanticQuality.row(term,Map.of(),facts,true).state());
+        var services = Map.of("one",new SemanticQuality.Service("a",true),
+                "two",new SemanticQuality.Service("b",false));
+        var row = SemanticQuality.row(term,services,facts,true);
+        assertEquals("ok",row.state());
+        assertEquals(1,row.live());
+        assertTrue(row.matches("reuse") && row.matches("groups"));
+        var unknown = SemanticQuality.row(term,services,facts,false);
+        assertEquals("unknown",unknown.state());
+        assertFalse(unknown.matches("todo"));
+    }
+
+    @Test void studioQualityLifecycle() throws Exception { offeringSet(false,false,Scenario.QUALITY); }
+
+    private enum Scenario { DEFAULT, INTERLEAVE, RECOVERY, EDITOR, QUALITY }
 
     private void offeringSet(boolean publish, boolean automatic, Scenario scenario) throws Exception {
         boolean interleave = scenario == Scenario.INTERLEAVE;
@@ -404,6 +430,46 @@ public class RegistryTest {
                         "Governed work result context.","Distinct result record meaning.",Set.of(),Set.of(),Set.of())),
                         null,UUID.randomUUID()).graph();
             }
+        }
+
+        if (scenario == Scenario.QUALITY) {
+            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var enabled = new java.util.concurrent.atomic.AtomicBoolean(true);
+            security.installHumanLookup(subject -> Optional.of(new ResourceServer.HumanGrant(false,
+                    enabled.get()?Set.of(org.karabakom.security.ApplicationRole.SEMANTIC_STEWARD):Set.of(),
+                    Set.of("registry:read","registry:declaration"),Set.of(grant),Set.of(),Map.of(),false,null,null,Set.of())));
+            var id = UUID.randomUUID();
+            var actor = security.authenticate(issueHuman(key,"reviewer","reviewer-one","registry:read registry:declaration"),id);
+            var reader = security.authenticate(issueHuman(key,"reviewer","reviewer-one","registry:read"),id);
+            var owners = installation.registrationAssignments();
+            try (var db = Tdb2KnowledgeStore.openOwned(installation)) {
+                var api = new ProviderRegistry(db,SemanticRegistry.fromStorage(security,db,owners),security,owners,null);
+                var page = (Map<?,?>)api.quality(actor,Map.of(),id,new ProviderReadBudget());
+                assertEquals(true,page.get("steward"));
+                assertFalse(page.containsKey("total"));
+                var on = Map.of("action","enable","scope",page.get("scope").toString(),"generation",page.get("designation").toString());
+                assertThrows(SecurityException.class,() -> api.quality(reader,on,id,new ProviderReadBudget()));
+                assertEquals(Map.of("saved",true),api.quality(actor,on,id,new ProviderReadBudget()));
+                assertThrows(IllegalStateException.class,() -> api.quality(actor,on,id,new ProviderReadBudget()));
+            }
+            try (var db = Tdb2KnowledgeStore.openOwned(installation)) {
+                var api = new ProviderRegistry(db,SemanticRegistry.fromStorage(security,db,owners),security,owners,null);
+                var page = (Map<?,?>)api.quality(reader,Map.of(),id,new ProviderReadBudget());
+                assertEquals(1,page.get("total"));
+                assertEquals(0L,page.get("published"));
+                assertFalse(page.containsKey("ok"));
+                assertEquals(false,page.get("steward"));
+                assertThrows(SecurityException.class,() -> api.quality(reader,Map.of("filter","groups"),id,new ProviderReadBudget()));
+                assertThrows(IllegalStateException.class,() -> api.quality(reader,Map.of("generation","stale"),id,new ProviderReadBudget()));
+                var admin = (Map<?,?>)api.quality(actor,Map.of(),id,new ProviderReadBudget());
+                var off = Map.of("action","disable","scope",admin.get("scope").toString(),"generation",admin.get("designation").toString());
+                enabled.set(false);
+                assertThrows(SecurityException.class,() -> api.quality(actor,off,id,new ProviderReadBudget()));
+                enabled.set(true);
+                api.quality(actor,off,id,new ProviderReadBudget());
+                assertTrue(((List<?>)((Map<?,?>)api.quality(reader,Map.of(),id,new ProviderReadBudget())).get("scopes")).isEmpty());
+            }
+            return;
         }
 
         if (scenario == Scenario.EDITOR) {
@@ -918,6 +984,28 @@ public class RegistryTest {
                     assertEquals("PUBLISHED",publication.state());
                     assertTrue(publication.actor().contains(" application-publisher "),publication.actor());
                     assertTrue(journal.activePredecessor(id,publication.id()));
+                }
+                while (!store.backfillJournalEffects(256)) { /* mirror server startup */ }
+                var verifier = ResourceServer.open(directory.resolve("karabakom.yaml"));
+                verifier.installHumanLookup(subject -> Optional.of(new ResourceServer.HumanGrant(false,
+                        Set.of(org.karabakom.security.ApplicationRole.SEMANTIC_STEWARD),Set.of(),Set.of(),
+                        Set.of(),Map.of(),false,null,null,Set.of())));
+                var who = verifier.authenticate(issueHuman(key,"reviewer","reviewer-one",
+                        "registry:read registry:declaration registry:approve"),UUID.randomUUID());
+                var owners = installation.registrationAssignments();
+                var projections = SemanticRegistry.fromStorage(verifier,store,owners);
+                try (var runtime = new org.karabakom.runtime.RuntimeRegistry(store,verifier,owners,
+                        new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60),projections)) {
+                    var api = new ProviderRegistry(store,projections,verifier,owners,runtime);
+                    var scope = (Map<?,?>)api.quality(who,Map.of(),UUID.randomUUID(),new ProviderReadBudget());
+                    api.quality(who,Map.of("action","enable","scope",scope.get("scope").toString(),
+                            "generation",scope.get("designation").toString()),UUID.randomUUID(),new ProviderReadBudget());
+                    var report = (Map<?,?>)api.quality(who,Map.of(),UUID.randomUUID(),new ProviderReadBudget());
+                    assertEquals(1,report.get("total"));
+                    assertEquals(1L,report.get("published"),report.toString());
+                    assertEquals(1L,report.get("reuse"));
+                    assertEquals(0L,report.get("ok"));
+                    assertEquals(1L,report.get("todo"));
                 }
             }
         }
@@ -5512,6 +5600,16 @@ public class RegistryTest {
                     .header("Authorization","Bearer "+administratorSession).build(),HttpResponse.BodyHandlers.ofString());
             assertEquals(200,administratorList.statusCode(),administratorList.body());
             assertTrue(administratorList.body().contains(id.toString()));
+            var quality = HttpRequest.newBuilder(uri.resolve("providers/quality"))
+                    .header("Authorization","Bearer "+administratorSession).header("Content-Type","application/json");
+            var overview = client.send(quality.POST(HttpRequest.BodyPublishers.ofString("{}")).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(200,overview.statusCode(),overview.body());
+            var summary = com.google.gson.JsonParser.parseString(overview.body()).getAsJsonObject();
+            assertFalse(summary.get("steward").getAsBoolean());
+            assertTrue(summary.getAsJsonArray("scopes").isEmpty());
+            assertEquals(403,client.send(quality.POST(HttpRequest.BodyPublishers.ofString("{\"filter\":\"groups\"}"))
+                    .build(),HttpResponse.BodyHandlers.ofString()).statusCode());
             var editor = HttpRequest.newBuilder(uri.resolve("catalog"))
                     .header("Content-Type","application/json")
                     .POST(HttpRequest.BodyPublishers.ofString("{\"action\":\"list\"}"));
