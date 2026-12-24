@@ -66,6 +66,7 @@ public final class DiscoveryHttp extends RuntimeHttp implements RegistrationServ
     @Override public Object explore(String operation, Principal caller, byte[] body, UUID correlation) {
         var fields = explorationFields(operation, body);
         Object response = switch (operation) {
+            case "choices" -> discovery.choices(caller,correlation);
             case "concepts" -> discovery.concepts(caller, new org.karabakom.engine.explorer.OntologyLookup.Request(
                     enumeration(org.karabakom.engine.explorer.OntologyLookup.Mode.class, fields.get("mode")),
                     fields.get("value"), fields.get("module"),
@@ -94,7 +95,7 @@ public final class DiscoveryHttp extends RuntimeHttp implements RegistrationServ
     }
 
     private static Map<String,String> explorationFields(String operation, byte[] bytes) {
-        Set<String> required = operation.equals("concepts") ? Set.of("mode", "value") : Set.of("kind", "iri");
+        Set<String> required = operation.equals("choices") ? Set.of() : operation.equals("concepts") ? Set.of("mode", "value") : Set.of("kind", "iri");
         Set<String> optional = operation.equals("concepts") ? Set.of("module", "type", "language", "limit", "offset") : Set.of();
         var fields = new HashMap<String,String>();
         try (var reader = new JsonReader(new InputStreamReader(new ByteArrayInputStream(bytes), StandardCharsets.UTF_8.newDecoder()))) {

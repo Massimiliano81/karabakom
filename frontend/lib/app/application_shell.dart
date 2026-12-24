@@ -4,6 +4,7 @@ import 'studio_theme.dart';
 import 'semantic_editor.dart';
 import 'semantic_explorer.dart';
 import 'semantic_quality.dart';
+import 'discovery_lab.dart';
 import 'package:karabakom_studio/l10n/app_localizations.dart';
 
 import '../auth/auth_service.dart';
@@ -64,6 +65,9 @@ class _ApplicationShellState extends State<ApplicationShell> {
         ? !bootstrap && adminNavigation.contains('registry')
         : widget.authenticationService.accountState == 'ACTIVE' && registryRead;
     final canExplore = widget.authenticationService.canExploreConcepts;
+    final canDiscover = widget.authenticationService.canDiscover;
+    final lab = canDiscover &&
+        (selected == 'lab' || !canRegistry && selected == 'registry');
     final usersSelected = selected == 'users';
     final destination = selected == 'identity'
         ? s.identityProvider
@@ -71,6 +75,8 @@ class _ApplicationShellState extends State<ApplicationShell> {
         ? s.policies
         : selected == 'users'
         ? s.usersAndRoles
+        : lab
+        ? s.discoveryLab
         : canRegistry && selected == 'quality'
         ? s.semanticQuality
         : canExplore && selected == 'explorer'
@@ -226,10 +232,11 @@ class _ApplicationShellState extends State<ApplicationShell> {
                   onSelected: () => _select('quality'),
                 ),
             ]),
-            group(s.playground, Icons.science_outlined, [
-              item(s.discoveryLab, Icons.science_outlined),
-              item(s.sparqlConsole, Icons.terminal_outlined),
-            ]),
+            if (canDiscover)
+              group(s.playground, Icons.science_outlined, [
+                item(s.discoveryLab, Icons.science_outlined,
+                    selected: lab, onSelected: () => _select('lab')),
+              ]),
             item(s.systemHealth, Icons.monitor_heart_outlined),
             if (admin) ...[
               group(s.administration, Icons.admin_panel_settings_outlined, [
@@ -430,7 +437,12 @@ class _ApplicationShellState extends State<ApplicationShell> {
             Expanded(
               child: ColoredBox(
                 color: Colors.white,
-                child: canRegistry && selected == 'registry'
+                child: lab
+                    ? DiscoveryLab(
+                        key: ValueKey(widget.authenticationService.sessionGeneration),
+                        authentication: widget.authenticationService,
+                      )
+                    : canRegistry && selected == 'registry'
                     ? RegistryScreen(
                         onSectors: (values) => setState(() => sectors = values),
                         authenticationService: widget.authenticationService,

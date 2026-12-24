@@ -538,6 +538,106 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playground => 'Playground';
 
   @override
+  String get labLead => 'Find services that can provide the result you need.';
+
+  @override
+  String get labOutput => 'What do you need?';
+
+  @override
+  String get labInput => 'What do you already have?';
+
+  @override
+  String get labChoose => 'Choose a result';
+
+  @override
+  String get labNone => 'None';
+
+  @override
+  String get labSearch => 'Find services';
+
+  @override
+  String get labReset => 'Clear';
+
+  @override
+  String get labNote =>
+      'Select the type of information only. Search does not contact services.';
+
+  @override
+  String get labNoChoices =>
+      'No output is selectable from the services you can see. Refresh after new services are published.';
+
+  @override
+  String get labResults => 'Results';
+
+  @override
+  String get labHint => 'Choose a result and select “Find services”.';
+
+  @override
+  String get labEmpty =>
+      'No services available for this request. Try a different result.';
+
+  @override
+  String get labPartial => 'Only the first results are shown.';
+
+  @override
+  String get labGood => 'Compatible';
+
+  @override
+  String get labCheck => 'Needs review';
+
+  @override
+  String get labBad => 'Incompatible';
+
+  @override
+  String get labWhy => 'Why?';
+
+  @override
+  String get labMatch => 'The service meets the request.';
+
+  @override
+  String get labMismatch => 'The service does not meet all requirements.';
+
+  @override
+  String get labUnsure =>
+      'There is not enough information to confirm compatibility.';
+
+  @override
+  String get labNeedsInput => 'An input required by the service is missing.';
+
+  @override
+  String get labDiffInput =>
+      'The selected input does not match the requirement.';
+
+  @override
+  String get labDiffOutput =>
+      'The offered result differs from the requested one.';
+
+  @override
+  String get labFailure => 'Search is unavailable. Try again.';
+
+  @override
+  String get labBusy => 'Too many requests. Wait before refreshing.';
+
+  @override
+  String get labLarge => 'The request exceeds the server’s search limits.';
+
+  @override
+  String get labTimeout => 'Search took too long. Try again.';
+
+  @override
+  String get labRequested => 'Requested result';
+
+  @override
+  String get labGiven => 'Available input';
+
+  @override
+  String get labOther =>
+      'Try changing the available input or requested result.';
+
+  @override
+  String get labAsk => 'Ask the service owner to check the requirements.';
+
+  @override
   String get discoveryLab => 'Discovery Lab';
 
   @override

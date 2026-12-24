@@ -627,6 +627,27 @@ class AuthenticationService extends ChangeNotifier {
     return _sendAdministrator(method, path, body);
   }
 
+  bool get canDiscover =>
+      authenticated &&
+      (administrator
+          ? !administratorBootstrap &&
+                administratorNavigation.contains('discovery') &&
+                administratorPermissions.contains('discovery:read')
+          : accountState == 'ACTIVE' &&
+                effectivePermissions.contains('discovery:read'));
+
+  Future<http.Response> discoveryChoices() =>
+      _registryRead('POST', '/api/v1/discovery/choices', body: const {});
+
+  Future<http.Response> discover(
+    String composition, String output, String? input, int limit,
+  ) => _registryRead('POST', '/api/v1/discovery/search', body: {
+    'composition': composition,
+    'outputs': [{'meaning': output}],
+    if (input != null) 'inputs': [{'meaning': input}],
+    'maxResults': limit,
+  });
+
   bool get canExploreConcepts =>
       administrator &&
       !administratorBootstrap &&
@@ -849,7 +870,11 @@ class AuthenticationService extends ChangeNotifier {
     Completer<void>? pending,
     String? ifMatch,
   }) async {
-    if (_server == null || !canReadRegistry) {
+    bool allowed() => path == '/api/v1/discovery/search' ||
+            path == '/api/v1/discovery/choices'
+        ? canDiscover
+        : canReadRegistry;
+    if (_server == null || !allowed()) {
       throw const AuthenticationException(AuthFailure.forbidden);
     }
     final generation = _sessionGeneration;
@@ -890,7 +915,7 @@ class AuthenticationService extends ChangeNotifier {
       throw const AuthenticationException(AuthFailure.expired);
     }
     if (response.statusCode == 403) unawaited(_recheckRegistrySession());
-    if (!canReadRegistry) {
+    if (!allowed()) {
       throw const AuthenticationException(AuthFailure.forbidden);
     }
     return response;

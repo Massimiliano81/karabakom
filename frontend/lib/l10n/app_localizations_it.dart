@@ -545,6 +545,109 @@ class AppLocalizationsIt extends AppLocalizations {
   String get playground => 'Area di prova';
 
   @override
+  String get labLead =>
+      'Trova i servizi che possono fornirti il risultato che cerchi.';
+
+  @override
+  String get labOutput => 'Cosa vuoi ottenere?';
+
+  @override
+  String get labInput => 'Quale dato hai già?';
+
+  @override
+  String get labChoose => 'Seleziona un risultato';
+
+  @override
+  String get labNone => 'Nessuno';
+
+  @override
+  String get labSearch => 'Cerca servizi';
+
+  @override
+  String get labReset => 'Azzera';
+
+  @override
+  String get labNote =>
+      'Scegli solo il tipo di dato. La ricerca non contatta i servizi.';
+
+  @override
+  String get labNoChoices =>
+      'Nessun risultato selezionabile nei servizi visibili. Aggiorna dopo la pubblicazione di nuovi servizi.';
+
+  @override
+  String get labResults => 'Risultati';
+
+  @override
+  String get labHint =>
+      'Scegli il risultato desiderato e premi “Cerca servizi”.';
+
+  @override
+  String get labEmpty =>
+      'Nessun servizio disponibile per questa richiesta. Prova un altro risultato.';
+
+  @override
+  String get labPartial => 'Sono mostrati solo i primi risultati.';
+
+  @override
+  String get labGood => 'Compatibile';
+
+  @override
+  String get labCheck => 'Da verificare';
+
+  @override
+  String get labBad => 'Non compatibile';
+
+  @override
+  String get labWhy => 'Perché?';
+
+  @override
+  String get labMatch => 'Il servizio soddisfa la richiesta.';
+
+  @override
+  String get labMismatch => 'Il servizio non soddisfa tutti i requisiti.';
+
+  @override
+  String get labUnsure =>
+      'Le informazioni disponibili non bastano per confermare la compatibilità.';
+
+  @override
+  String get labNeedsInput => 'Manca un dato richiesto dal servizio.';
+
+  @override
+  String get labDiffInput =>
+      'Il dato scelto non corrisponde a quello richiesto.';
+
+  @override
+  String get labDiffOutput =>
+      'Il risultato offerto è diverso da quello richiesto.';
+
+  @override
+  String get labFailure => 'Ricerca non disponibile. Riprova.';
+
+  @override
+  String get labBusy => 'Troppe richieste. Attendi prima di aggiornare.';
+
+  @override
+  String get labLarge => 'La richiesta supera i limiti di ricerca del server.';
+
+  @override
+  String get labTimeout => 'La ricerca ha impiegato troppo tempo. Riprova.';
+
+  @override
+  String get labRequested => 'Risultato richiesto';
+
+  @override
+  String get labGiven => 'Dato disponibile';
+
+  @override
+  String get labOther =>
+      'Prova a cambiare il dato disponibile o il risultato richiesto.';
+
+  @override
+  String get labAsk =>
+      'Chiedi al responsabile del servizio di verificare i requisiti.';
+
+  @override
   String get discoveryLab => 'Laboratorio di ricerca';
 
   @override

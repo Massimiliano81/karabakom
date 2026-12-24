@@ -10,6 +10,12 @@ Grant the exact capability, asset revision, provider role, offering revision, co
 
 Enable `karabakom.runtime` and add `discovery: {version: 1, enabled: true}` under `karabakom`. Start `org.karabakom.discovery.DiscoveryHttp` with the installation directory, port and `https` on the Server JAR and its runtime classpath. Use the existing TLS keystore, password file and bind settings. Setup parses the discovery settings independently of ontology selection. Java callers constructing `DiscoveryService` supply the `EffectiveMappingReviews` capability explicitly; a caller without review support passes `null`.
 
+## Discovery Lab selectors
+
+Studio calls `POST /api/v1/discovery/choices` with an empty JSON object under the same Discovery permission as search. The response includes the installation composition, snapshot, a result limit of at most ten, and two maps of authorized meanings to display labels. Server-side publication and binding checks apply. Only callers with catalog access can see choices from unavailable services. Search in Studio always requests live services. A selectable meaning does not guarantee a match.
+
+The selectors use visible contract parameters with an exact information role or an unambiguous semantic reference. Each direction lists each meaning once. A parameter without a visible, supported meaning supplies no option. A one-criterion installation omits optional inputs. The existing time, candidate, admission and response limits apply, with at most 512 entries across both maps. Exceeding a limit fails the request. No arbitrary query is accepted.
+
 ## Request and evidence
 
 Send a JSON object to `POST /api/v1/discovery/search`. A deterministic consumer or agent supplies the installed composition digest and either an exact enterprise capability IRI or at least one required output. Output-driven search lets providers own different capability identities and share an explicit output designation. It may add grouped available input and required output descriptions, supported protocols and a result bound. Each supplied field identifies a semantic designation or type. Operational data belongs in a later provider interaction. The parser rejects unsupported keys, including arbitrary query text.

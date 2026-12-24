@@ -2289,6 +2289,21 @@ public class RegistryTest {
                     new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60))) {
                 var discovery = new org.karabakom.discovery.DiscoveryService(reopened,security,runtime,
                         installation.registrationAssignments(),installation.discoveryPolicy().orElseThrow(),registry);
+                var choices = discovery.choices(search,UUID.randomUUID());
+                assertEquals(composition,choices.composition());
+                assertThrows(SecurityException.class,() -> discovery.choices(listingReader,UUID.randomUUID()));
+                if (!minimal) {
+                    assertFalse(choices.inputs().isEmpty(),choices.toString());
+                    assertFalse(choices.outputs().isEmpty(),choices.toString());
+                    var lab = discovery.search(search,new org.karabakom.discovery.DiscoveryService.Request(
+                            choices.composition(),null,choices.maxResults(),
+                            List.of(new org.karabakom.discovery.ContractCompatibility.Field(
+                                    choices.inputs().keySet().iterator().next(),null,null,null,null,null)),
+                            List.of(new org.karabakom.discovery.ContractCompatibility.Field(
+                                    choices.outputs().keySet().iterator().next(),null,null,null,null,null)),
+                            Set.of(),true,null),UUID.randomUUID());
+                    assertTrue(lab.compatible().stream().anyMatch(row -> row.offering().equals(offering)),lab.toString());
+                }
                 var inputMeaning = new org.karabakom.discovery.ContractCompatibility.Field(
                         offering.replace(":offering",":slot:0:meaning"),null,null,null,null,null);
                 var outputField = new org.karabakom.discovery.ContractCompatibility.Field(
@@ -3911,6 +3926,9 @@ public class RegistryTest {
                         generatedOffering.replace(":offering", ":slot:0:meaning"),null,null,null,null,null);
                 var output = new org.karabakom.discovery.ContractCompatibility.Field(
                         generatedOffering.replace(":offering", ":slot:1:meaning"),null,null,null,null,null);
+                var options = discovery.choices(search,UUID.randomUUID());
+                assertFalse(options.outputs().isEmpty());
+                assertFalse(options.inputs().isEmpty());
                 var semantic = discovery.search(search,new org.karabakom.discovery.DiscoveryService.Request(
                         composition,definition.iri(),16,List.of(input),List.of(output),Set.of(),true,null),
                         UUID.randomUUID());

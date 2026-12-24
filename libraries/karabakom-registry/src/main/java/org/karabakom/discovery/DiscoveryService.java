@@ -151,31 +151,10 @@ public final class DiscoveryService {
         UUID snapshot;
         try (var head = membership.describe(Set.of(),1,deadline)) { snapshot = head.snapshot(); }
         var exact = consumer.resources();
-        long selectionStart = System.nanoTime();
-        var groups = reviews == null ? List.<org.karabakom.registry.EffectiveMappingReviews.PublicationGroup>of()
-                : reviews.candidatePublicationGroups(exact,
-                request.capabilityMapping()==null ? request.capability() : null,null,snapshot,deadline,caller.administrator());
-        if (Boolean.getBoolean("karabakom.discovery.probe")
-                || Boolean.getBoolean("karabakom.discovery.probe.summary"))
-            System.err.println("CP8_PROBE selectionMs="+(System.nanoTime()-selectionStart)/1e6+" groups="+groups.size());
-        var projections = new ArrayList<Set<String>>();
-        var resourceProjection = new HashMap<String,Integer>();
-        var registrations = new HashMap<String,UUID>();
-        var current = new HashSet<String>(exact);
-        for (var group : groups) {
-            if (group.resources().size()+exact.size()>256) throw new IllegalStateException("DISCOVERY_LIMIT");
-            var combined = new HashSet<String>(current);
-            combined.addAll(group.resources());
-            if (combined.size()>256) {
-                projections.add(Set.copyOf(current));
-                current = new HashSet<>(exact);
-            }
-            for (var offering : group.offerings())
-                resourceProjection.putIfAbsent(offering,projections.size());
-            group.registrations().forEach((offering,registration) -> registrations.putIfAbsent(offering,registration));
-            current.addAll(group.resources());
-        }
-        projections.add(Set.copyOf(current));
+        var plan = plan(caller,exact,request.capabilityMapping()==null ? request.capability() : null,snapshot,deadline);
+        var projections = plan.projections();
+        var registrations = plan.registrations();
+        var resourceProjection = plan.resourceProjection();
         var evaluated = Instant.now();
         var comparisons = new ConcurrentHashMap<List<String>,SemanticMatchResult>();
         var eligibility = new ConcurrentHashMap<String,Boolean>();
@@ -236,12 +215,104 @@ public final class DiscoveryService {
         try (var head = membership.describe(Set.of(),1,deadline)) {
             if (!snapshot.equals(head.snapshot())) throw new IllegalStateException("STALE_SNAPSHOT");
         }
+        if (!consumer.equals(security.discoveryGrant(caller,request.includeUnavailable(),correlation)))
+            throw new SecurityException("RESOURCE_DENIED");
+        remaining(deadline);
         membership.requireAvailable();
         return new Response(request.composition(),snapshot,evaluated.toString(),
                 page.stream().filter(c -> c.outcome()!=Compatibility.ESTABLISHED && c.outcome()!=Compatibility.INCOMPATIBLE).toList(),
                 truncated || size<matches.size(),
                 page.stream().filter(c -> c.outcome()==Compatibility.ESTABLISHED).toList(),
                 page.stream().filter(c -> c.outcome()==Compatibility.INCOMPATIBLE).toList());
+    }
+
+    private record Plan(List<Set<String>> projections,Map<String,Integer> resourceProjection,
+                        Map<String,UUID> registrations) {}
+
+    private Plan plan(ResourceServer.Principal caller,Set<String> exact,String capability,UUID snapshot,long deadline) {
+        long selectionStart = System.nanoTime();
+        var groups = reviews == null ? List.<org.karabakom.registry.EffectiveMappingReviews.PublicationGroup>of()
+                : reviews.candidatePublicationGroups(exact,
+                capability,null,snapshot,deadline,caller.administrator());
+        if (Boolean.getBoolean("karabakom.discovery.probe")
+                || Boolean.getBoolean("karabakom.discovery.probe.summary"))
+            System.err.println("CP8_PROBE selectionMs="+(System.nanoTime()-selectionStart)/1e6+" groups="+groups.size());
+        var projections = new ArrayList<Set<String>>();
+        var resourceProjection = new HashMap<String,Integer>();
+        var registrations = new HashMap<String,UUID>();
+        var current = new HashSet<String>(exact);
+        for (var group : groups) {
+            if (group.resources().size()+exact.size()>256) throw new IllegalStateException("DISCOVERY_LIMIT");
+            var combined = new HashSet<String>(current);
+            combined.addAll(group.resources());
+            if (combined.size()>256) {
+                projections.add(Set.copyOf(current));
+                current = new HashSet<>(exact);
+            }
+            for (var offering : group.offerings())
+                resourceProjection.putIfAbsent(offering,projections.size());
+            group.registrations().forEach((offering,registration) -> registrations.putIfAbsent(offering,registration));
+            current.addAll(group.resources());
+        }
+        projections.add(Set.copyOf(current));
+        return new Plan(projections,resourceProjection,registrations);
+    }
+
+    /** The selectors are a read of published contracts, never an invocation or a second matcher. */
+    public record Choices(String composition,UUID snapshot,int maxResults,
+                          Map<String,String> inputs,Map<String,String> outputs) {}
+
+    public Choices choices(ResourceServer.Principal caller,UUID correlation) {
+        var consumer = security.discoveryGrant(caller,false,correlation);
+        long deadline = System.nanoTime()+policy.deadlineMillis()*1_000_000L;
+        UUID snapshot;
+        String composition;
+        try (var head = membership.describe(Set.of(),1,deadline)) {
+            snapshot = head.snapshot();
+            composition = head.composition();
+        }
+        var plan = plan(caller,consumer.resources(),null,snapshot,deadline);
+        var inputs = new TreeMap<String,String>();
+        var outputs = new TreeMap<String,String>();
+        var eligibility = new HashMap<String,Boolean>();
+        int count = 0;
+        var query = QueryFactory.create(CANDIDATES.replace("# binding pattern",BINDING_PATTERN));
+        for (int i=0;i<plan.projections().size();i++) {
+            var grants = plan.projections().get(i);
+            try (var description = membership.describe(grants,8192,deadline);
+                 var execution = QueryExecution.model(description.model()).query(query)
+                         .timeout(remaining(deadline),TimeUnit.NANOSECONDS).build()) {
+                if (!snapshot.equals(description.snapshot())) throw new IllegalStateException("STALE_SNAPSHOT");
+                var rows = execution.execSelect();
+                var selected = new ArrayList<QuerySolution>();
+                var offerings = new HashSet<String>();
+                while (rows.hasNext()) {
+                    remaining(deadline);
+                    var row = rows.next();
+                    String offering = row.getResource("offering").getURI();
+                    if (i!=plan.resourceProjection().getOrDefault(offering,consumer.resources().contains(offering)?0:-1)
+                            || !authorizedCandidateRow(row,grants)) continue;
+                    if (++count>policy.candidates()) throw new IllegalStateException("DISCOVERY_LIMIT");
+                    selected.add(row);
+                    offerings.add(offering);
+                }
+                if (reviews!=null && !offerings.isEmpty())
+                    eligibility.putAll(reviews.publicationEligibilityBatch(offerings,plan.registrations(),snapshot,deadline));
+                for (var row : selected) {
+                    var item = visible(row,description,grants,consumer.allowUnavailable(),Set.of(),deadline,eligibility,null);
+                    if (item!=null) ContractCompatibility.choices(description.model().getResource(item.contract()),
+                            grants,inputs,outputs);
+                }
+            } catch (QueryCancelledException timeout) { throw new IllegalStateException("DISCOVERY_TIMEOUT"); }
+        }
+        try (var head = membership.describe(Set.of(),1,deadline)) {
+            if (!snapshot.equals(head.snapshot())) throw new IllegalStateException("STALE_SNAPSHOT");
+        }
+        if (!consumer.equals(security.discoveryGrant(caller,false,correlation))) throw new SecurityException("RESOURCE_DENIED");
+        remaining(deadline);
+        membership.requireAvailable();
+        return new Choices(composition,snapshot,Math.min(10,policy.results()),
+                policy.criteria()>1 ? inputs : Map.of(),outputs);
     }
 
     private Response searchProjected(ResourceServer.Principal caller, Request request, UUID correlation,

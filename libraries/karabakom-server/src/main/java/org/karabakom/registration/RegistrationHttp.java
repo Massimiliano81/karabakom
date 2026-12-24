@@ -294,12 +294,14 @@ public final class RegistrationHttp {
                 var providerBudget = providerRoute || approvals ? new org.karabakom.persistence.ProviderReadBudget() : null;
                 boolean operational = runtime != null && path.startsWith("/api/v1/runtime/");
                 String exploration = switch (path) {
+                    case "/api/v1/discovery/choices" -> "choices";
                     case "/api/v1/discovery/concepts" -> "concepts";
                     case "/api/v1/discovery/describe" -> "describe";
                     default -> null;
                 };
                 boolean discovery = runtime instanceof RegistrationService.DiscoveryRoutes
-                        && (path.equals("/api/v1/discovery/search") || administrator != null && exploration != null);
+                        && (path.equals("/api/v1/discovery/search") || "choices".equals(exploration)
+                                || administrator != null && exploration != null);
                 if (!allow(operational,discovery,method)) throw new IllegalArgumentException("RATE_LIMITED");
                 var auth = header(exchange, "Authorization");
                 String cookie = header(exchange, "Cookie");
@@ -352,12 +354,13 @@ public final class RegistrationHttp {
                         replyBytes(exchange,200,response,correlation,"REGISTRY_PROVIDERS",null);
                     } finally { admission.release(); }
                 } else if (discovery) {
-                    if (exploration != null && !principal.administrator()) throw new NoSuchElementException();
+                    if (exploration != null && !"choices".equals(exploration) && !principal.administrator()) throw new NoSuchElementException();
                     method(exchange,method,"POST");
                     if (!"application/json".equalsIgnoreCase(header(exchange,"Content-Type")) || header(exchange,"Content-Encoding") != null)
                         throw new IllegalArgumentException("UNSUPPORTED_MEDIA_TYPE");
                     var response = boundedSearch(exploration, principal, exchange.getRequestBody(), correlation);
                     reply(exchange,200,response,correlation,exploration == null ? "DISCOVERY_SEARCH"
+                            : exploration.equals("choices") ? "DISCOVERY_CHOICES"
                             : exploration.equals("concepts") ? "DISCOVERY_CONCEPTS" : "DISCOVERY_DESCRIBE",null);
                 } else if (operational) {
                     if (!runtimeAdmission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");

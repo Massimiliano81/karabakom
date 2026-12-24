@@ -89,6 +89,50 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /api/v1/discovery/choices:
+    post:
+      operationId: discoveryChoices
+      summary: List visible published input and output meanings for Discovery Lab
+      security:
+      - bearer: []
+      description: Requires discovery:read. Discovery resource grants and installation limits apply.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        '200':
+          description: Input and output labels keyed by exact meaning, sharing a snapshot
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [composition, snapshot, maxResults, inputs, outputs]
+                additionalProperties: false
+                properties:
+                  composition:
+                    type: string
+                    pattern: '^[a-f0-9]{64}$'
+                  snapshot:
+                    type: string
+                    format: uuid
+                  maxResults:
+                    type: integer
+                    minimum: 1
+                    maximum: 10
+                  inputs:
+                    $ref: '#/components/schemas/MeaningLabels'
+                  outputs:
+                    $ref: '#/components/schemas/MeaningLabels'
+        default:
+          description: Invalid request, denied access, stale snapshot, budget or availability failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 components:
   securitySchemes:
     bearer:
@@ -96,6 +140,13 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    MeaningLabels:
+      type: object
+      maxProperties: 512
+      propertyNames:
+        $ref: '#/components/schemas/SemanticReference'
+      additionalProperties:
+        type: string
     SemanticReference:
       type: string
       maxLength: 512

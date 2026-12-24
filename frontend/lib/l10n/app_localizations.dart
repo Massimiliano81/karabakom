@@ -1094,6 +1094,192 @@ abstract class AppLocalizations {
   /// **'Playground'**
   String get playground;
 
+  /// No description provided for @labLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Find services that can provide the result you need.'**
+  String get labLead;
+
+  /// No description provided for @labOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you need?'**
+  String get labOutput;
+
+  /// No description provided for @labInput.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you already have?'**
+  String get labInput;
+
+  /// No description provided for @labChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a result'**
+  String get labChoose;
+
+  /// No description provided for @labNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get labNone;
+
+  /// No description provided for @labSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Find services'**
+  String get labSearch;
+
+  /// No description provided for @labReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get labReset;
+
+  /// No description provided for @labNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the type of information only. Search does not contact services.'**
+  String get labNote;
+
+  /// No description provided for @labNoChoices.
+  ///
+  /// In en, this message translates to:
+  /// **'No output is selectable from the services you can see. Refresh after new services are published.'**
+  String get labNoChoices;
+
+  /// No description provided for @labResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Results'**
+  String get labResults;
+
+  /// No description provided for @labHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a result and select “Find services”.'**
+  String get labHint;
+
+  /// No description provided for @labEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No services available for this request. Try a different result.'**
+  String get labEmpty;
+
+  /// No description provided for @labPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the first results are shown.'**
+  String get labPartial;
+
+  /// No description provided for @labGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Compatible'**
+  String get labGood;
+
+  /// No description provided for @labCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs review'**
+  String get labCheck;
+
+  /// No description provided for @labBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Incompatible'**
+  String get labBad;
+
+  /// No description provided for @labWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Why?'**
+  String get labWhy;
+
+  /// No description provided for @labMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The service meets the request.'**
+  String get labMatch;
+
+  /// No description provided for @labMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The service does not meet all requirements.'**
+  String get labMismatch;
+
+  /// No description provided for @labUnsure.
+  ///
+  /// In en, this message translates to:
+  /// **'There is not enough information to confirm compatibility.'**
+  String get labUnsure;
+
+  /// No description provided for @labNeedsInput.
+  ///
+  /// In en, this message translates to:
+  /// **'An input required by the service is missing.'**
+  String get labNeedsInput;
+
+  /// No description provided for @labDiffInput.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected input does not match the requirement.'**
+  String get labDiffInput;
+
+  /// No description provided for @labDiffOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'The offered result differs from the requested one.'**
+  String get labDiffOutput;
+
+  /// No description provided for @labFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Search is unavailable. Try again.'**
+  String get labFailure;
+
+  /// No description provided for @labBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests. Wait before refreshing.'**
+  String get labBusy;
+
+  /// No description provided for @labLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The request exceeds the server’s search limits.'**
+  String get labLarge;
+
+  /// No description provided for @labTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Search took too long. Try again.'**
+  String get labTimeout;
+
+  /// No description provided for @labRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested result'**
+  String get labRequested;
+
+  /// No description provided for @labGiven.
+  ///
+  /// In en, this message translates to:
+  /// **'Available input'**
+  String get labGiven;
+
+  /// No description provided for @labOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Try changing the available input or requested result.'**
+  String get labOther;
+
+  /// No description provided for @labAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the service owner to check the requirements.'**
+  String get labAsk;
+
   /// No description provided for @discoveryLab.
   ///
   /// In en, this message translates to:

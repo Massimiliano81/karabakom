@@ -2,7 +2,7 @@
 
 ## R1.9 — Discovery Lab
 
-**24 December 2026 · Design ready for review.** Try the [interactive example](docs/analysis/r1-9-discovery-lab.html). The [screen and access proposal](docs/analysis/r1-9-discovery-lab.md) reuses authorized search and recommends deferring the SPARQL Console. Both decisions await maintainer approval.
+**24 December 2026 · Design, automatic selectors and permissions approved. Implementation awaiting acceptance.** [Discovery Lab](docs/analysis/r1-9-discovery-lab.md) builds the two selectors from authorized published service contracts. Search explains compatibility without invoking providers. The maintainer deferred the SPARQL Console beyond the first release.
 
 ## R1.8 — Semantic Quality
 
@@ -285,13 +285,13 @@ relevant inputs remain equivalent.
 | Studio authentication and role-sensitive Registry, Providers and Provider Detail | PI | Accepted Login, shell, Users & Roles and Registry/Providers workspace. R1.4 supersedes the D35 navigation. | R1.3.D visual acceptance and R1.3.E integrated qualification accepted and closed. Preserve D46 and D47. Remaining blocker for this row **no**. |
 | Studio Approvals, complete association confirmation and Exception Triage | IQ | Registry → Approvals accepted in R1.4. R1.5 places historical validation in Providers, Approvals and Triage. | R1.4 PASS. R1.5 PASS WITH DOCUMENTED LIMITATIONS. Mandatory R3 contention check remains. No further R1.5 implementation blocker. |
 | Studio validation findings and concept context for stewardship/confirmation | PI | R1.5 accepted contextual, revision-specific validation in Registry. | No standalone Validation destination. Read-only Semantic Explorer is accepted with limitations for R1.7 under [ADR 0024](docs/adr/0024-semantic-exploration.md). |
-| Separate Studio Discovery Lab | NI | Discovery search API exists; no Studio | Propose a simple authorized request/result workbench in R1 using the existing search operation; advanced visualization is not a gate. |
+| Separate Studio Discovery Lab | PI | R1.9 implements authorized search with automatic input and output choices. | See [checks and limits](docs/analysis/r1-9-discovery-lab.md#checks-and-limits). |
 | Studio Semantic Quality | NI | No quality backend or Studio | Minimal coverage/readiness view above; R1; **yes**. |
 | Studio operator status and provider lease display | PI | Runtime lease/status primitives exist; no Studio or supported readiness surface | Minimal System Health and lease view for the approved operating model; R1/R2; **yes**. Avoid an unnecessary dashboard. |
 | Studio Administration, Users and Roles, Policies and Audit Trail | PI | Configuration, JWT grants and audit records exist; no Studio | R1 needs role-aware controls, effective administration context and relevant decision history. File-based user/policy provisioning may remain the supported write path; write management requires a separate decision. |
 | Studio Administration → Ontologies (D34) | NI | File-based Setup and the existing engine support verified installed compositions, local dependency resolution, provenance and editions. | Dedicated Local Administrator workspace and governed ontology lifecycle, with a technical assessment and separate implementation approval before Semantic Editor; R1; **yes**. |
 | Studio internationalization, pagination and operational usability | PI | English localization and responsive Users & Roles layouts; Registry receipt listing has bounded pagination | Qualify accessible responsive tables at full container width and bounded provider paging. Keep the approved language menu and enable only supported locales; R1; **yes**. |
-| Studio SPARQL Console | PI | Engine has scoped SPARQL; no Studio route or approved operator query policy | Preserve the named area in R1 design review; first-release inclusion depends on a bounded read-only query and authorization decision, never direct update. |
+| Studio SPARQL Console | PI | Scoped engine support only. | Deferred by the maintainer beyond R1. No Studio route. |
 | Ordinary manual provider import, mapping, separate publication and second catalog/lifecycle | S | Legacy compatibility paths may remain; [ADR 0032](docs/adr/0032-consolidated-semantic-platform-architecture.md) and [registry](docs/semantic-registry.md) own current lifecycle | Do not restore or surface as ordinary Studio workflow; no. |
 | Persistent application files, console output and structured useful events | PI | Existing SLF4J calls in Engine/Security/Server/Registry, Server `slf4j-simple`; no file/structured deployment config | Configure persistent and console application logging, event coverage and safe fields; R2; **yes**. |
 | Size/time log rotation, compressed archives, retention and disk cap | NI | No rolling-capable configuration in Server or Compose | Use an established SLF4J backend if needed; no custom engine; R2; **yes**. |
@@ -479,7 +479,7 @@ twenty-area inventory is not a mandate for twenty screens.
 | R1.6 Enterprise Semantic Catalog and Semantic Editor | [First Studio increment accepted with limitations](docs/analysis/r1-6-semantic-editor.md). Governed catalog browsing and creation through `resolve`, plus supported revision/stewardship operations with namespace, exact-head and validation controls. Detailed graphical authoring requires its own approved design. |
 | R1.7 Semantic Explorer | [Accepted with limitations](docs/analysis/r1-7-semantic-explorer.md). Separate read-only menu entry; bounded relationship exploration with graphical layout changes local to the view. Share graph presentation with Editor where justified. |
 | R1.8 Semantic Quality | [Accepted with limitations](docs/analysis/r1-8-semantic-quality.md). Expected capability coverage, readiness, reuse, duplicate findings, operational coverage and bounded private proposal grouping using existing evidence. |
-| R1.9 Discovery Lab and SPARQL Console decision | [Design proposed for review](docs/analysis/r1-9-discovery-lab.md). Simple authorized discovery request/results. Console is conditional on an approved bounded read-only access contract and is not an implicit arbitrary query endpoint. |
+| R1.9 Discovery Lab and SPARQL Console decision | [Implemented, awaiting acceptance](docs/analysis/r1-9-discovery-lab.md). The console is deferred. |
 | R1.10 System Health, Administration, Users and Roles, Policies, Audit Trail | Coherent operator views for status, relevant decision history and effective configuration; editing of users/policies requires an explicit provisioning contract decision. No unnecessary dashboard. |
 | R1.11 Integrated Studio qualification | Complete accepted screens across web and selected desktop artifacts, authorization and negative cases, accessibility, localization, semantic isolation and packaged workflow. |
 
@@ -516,7 +516,7 @@ The approved first-release navigation follows this order.
   - Semantic Quality
 - Playground
   - Discovery Lab
-  - SPARQL Console
+  - SPARQL Console (deferred beyond R1)
 - System Health
 - Administration
   - Identity Provider

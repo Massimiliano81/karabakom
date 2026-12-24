@@ -493,6 +493,33 @@ public final class ContractCompatibility {
         return resource.getModel().listObjectsOfProperty(resource,resource.getModel().getProperty(property)).toList();
     }
 
+    /** Use the same priority and canonical reference resolution as field comparison. */
+    static void choices(Resource contract,Set<String> grants,Map<String,String> inputs,Map<String,String> outputs) {
+        var parameters = objects(contract,C+"hasParameter");
+        if (parameters.size()>64) throw new IllegalStateException("DISCOVERY_LIMIT");
+        for (var node : parameters) {
+            if (!node.isURIResource() || !grants.contains(node.asResource().getURI())) continue;
+            var slot = node.asResource();
+            if (!slot.hasProperty(RDF.type,contract.getModel().getResource(C+"ContractParameter"))) continue;
+            String direction = single(slot,C+"direction");
+            var target = (C+"INPUT").equals(direction) ? inputs : (C+"OUTPUT").equals(direction) ? outputs : null;
+            if (target==null) continue;
+            String meaning;
+            if (slot.hasProperty(contract.getModel().getProperty(C+"informationRole"))) {
+                meaning = single(slot,C+"informationRole");
+                if (meaning==null || !grants.contains(meaning)) continue;
+            } else meaning = equivalentMeaning(slot,grants,null);
+            if (meaning==null) continue;
+            try { identifiers(meaning); } catch (IllegalArgumentException unsupported) { continue; }
+            String label = single(slot,org.apache.jena.vocabulary.RDFS.label.getURI());
+            if (label==null || label.isBlank() || label.length()>160)
+                label = meaning.replaceFirst("^.*[:/#]","");
+            if (label.isBlank()) label = meaning;
+            target.merge(meaning,label,(a,b) -> a.compareTo(b)<=0 ? a : b);
+            if (inputs.size()+outputs.size()>512) throw new IllegalStateException("DISCOVERY_LIMIT");
+        }
+    }
+
     /** Resolve an exact citation or agreeing canonical meaning. Every citation must
      * be visible and typed; an unselected conflict remains unresolved. */
     private static String equivalentMeaning(Resource slot,Set<String> grants,String requested) {
