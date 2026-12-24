@@ -1,5 +1,11 @@
 # Accepted first-public-release roadmap
 
+## D34.6 — Managed ontology lifecycle
+
+**24 December 2026.** The maintainer approved D34.5 and authorized D34.6. The [lifecycle API and verification record](docs/administrative-ontologies-api.md#d346-lifecycle-and-dependencies) are ready for review. A Local Administrator can plan activation, deactivation, replacement or retirement of staged editions. Confirmed composition changes take effect on verified reopen. Native and the setup baseline are protected. The registration context follows the verified effective composition.
+
+**Scope limit.** The first implementation blocks changes on stores with unresolved usage, including prior registration activity or semantic history. Existing associations stay pinned. Selective migration of a populated registry remains unqualified. Back up before the first decision. D34.7 covers the Studio controls. Production AI stays disabled.
+
 ## D34.5 — Semantic integration and canonical identity
 
 **24 December 2026.** The maintainer approved D34.4 and authorized D34.5. The [English-3 semantic preview](docs/administrative-ontologies-api.md#d345-semantic-preview) evaluates one retained customer edition with installed standard graphs. It preserves exact IRIs and edition pins, admits reviewed English evidence and flags shared labels. Imported identity claims cannot merge concepts. The administrative scope grants no private enterprise access. No activation, publication, matching threshold change or AI enablement follows. D34.6 owns lifecycle and activation checks.
@@ -619,8 +625,8 @@ dependencies and historical publication traceability.
 | D34.2 | [Functional design](docs/analysis/d34-2-ontologies.md) and [Studio prototype](docs/analysis/d34-2-ontologies.html) approved. |
 | D34.3 | [Ontology management backend](docs/administrative-ontologies-api.md) submitted for review. |
 | D34.4 | [External ontology import, language declarations and administrator confirmation](docs/administrative-ontologies-api.md#d344-customer-imports) approved. |
-| D34.5 | [Semantic integration and canonical identity, governed English evidence admission](docs/administrative-ontologies-api.md#d345-semantic-preview) submitted for review. |
-| D34.6 | Lifecycle, dependencies and governance |
+| D34.5 | [Semantic integration and canonical identity, governed English evidence admission](docs/administrative-ontologies-api.md#d345-semantic-preview) approved. |
+| D34.6 | [Lifecycle, dependencies and governance](docs/administrative-ontologies-api.md#d346-lifecycle-and-dependencies) submitted for review with the documented usage limit. |
 | D34.7 | Studio implementation |
 | D34.8 | Retail and E-commerce |
 | D34.9 | Energy, IoT and Smart Buildings |

@@ -24,6 +24,11 @@ public final class CustomerVocabulary {
         }
     }
 
+    /** The store issues these edition IDs only after revalidating the administrator's receipt. */
+    public static VocabularyAccess.Scope installedScope(String edition) {
+        return edition.startsWith("urn:karabakom:customer:") ? new Scope(true) : candidates -> candidates;
+    }
+
     /** Evidence keys retain the exact source identity even across successor editions. */
     public record Evidence(String concept,List<String> types,Lexeme word,boolean reviewRequired) {}
 
@@ -36,9 +41,7 @@ public final class CustomerVocabulary {
     public CustomerVocabulary(VocabularyAccess active, Model customer, String pin, boolean confirmed,long end) {
         if (!pin.matches("[a-f0-9]{64}")) throw new IllegalArgumentException();
         check(end);
-        for (String predicate : List.of(OWL+"equivalentClass",OWL+"equivalentProperty",OWL+"sameAs",SKOS+"exactMatch"))
-            if (customer.getGraph().contains(Node.ANY,NodeFactory.createURI(predicate),Node.ANY))
-                throw new IllegalStateException("CANONICAL_REVIEW_REQUIRED");
+        checkClaims(customer);
         edition = "urn:karabakom:customer:"+pin;
         index = new InstalledConceptIndex(visitor -> {
             var current = active.visit(visitor);
@@ -55,14 +58,34 @@ public final class CustomerVocabulary {
             for (var word : term.words()) {
                 if (word.predicate().isEmpty() || word.role().equals("DERIVED_INITIALS")) continue;
                 // A shared spelling is a review signal only. Never assign another IRI from a label.
-                boolean shared = lexical(word) && (index.incomplete(word.phrase()) || index.lookup(word.phrase()).stream()
-                        .anyMatch(other -> !other.concept().equals(term.concept()) && other.words().stream()
-                                .anyMatch(w -> w.phrase().equals(word.phrase()) && lexical(w))));
+                boolean shared = shared(index,term.concept(),word);
                 rows.add(new Evidence(term.concept(),term.types(),word,shared));
             }
         }
         evidence = List.copyOf(rows);
         check(end);
+    }
+
+    /** Never treat assertions in the source as an independent canonical decision. */
+    public static void checkClaims(Model customer) {
+        for (String predicate : List.of(OWL+"equivalentClass",OWL+"equivalentProperty",OWL+"sameAs",SKOS+"exactMatch"))
+            if (customer.getGraph().contains(Node.ANY,NodeFactory.createURI(predicate),Node.ANY))
+                throw new IllegalStateException("CANONICAL_REVIEW_REQUIRED");
+    }
+
+    private static boolean shared(InstalledConceptIndex index,String concept,Lexeme word) {
+        return lexical(word) && (index.incomplete(word.phrase()) || index.lookup(word.phrase()).stream()
+                        .anyMatch(other -> !other.concept().equals(concept) && other.words().stream()
+                                .anyMatch(w -> w.phrase().equals(word.phrase()) && lexical(w))));
+    }
+
+    /** Unresolved homonyms in an intended composition require review before activation. */
+    public static void checkLabels(InstalledConceptIndex index,long end) {
+        index.uniqueTerms().filter(term -> term.edition().startsWith("urn:karabakom:customer:")).forEach(term -> {
+            check(end);
+            if (term.words().stream().anyMatch(word -> shared(index,term.concept(),word)))
+                throw new IllegalStateException("CANONICAL_REVIEW_REQUIRED");
+        });
     }
 
     static boolean lexical(Lexeme word) {

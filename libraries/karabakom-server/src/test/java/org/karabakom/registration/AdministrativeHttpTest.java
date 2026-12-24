@@ -208,6 +208,106 @@ public final class AdministrativeHttpTest {
         }
     }
 
+    @Test void lifecycleConfirmsExactDependencyClosureAndRechecksImpactOnReopen() throws Exception {
+        protectDirectory();
+        var config = directory.resolve("karabakom.yaml");
+        String initial = """
+                karabakom:
+                  setup: {version: 1}
+                  persistence: {version: 1, type: tdb2, directory: db}
+                  administration: {version: 1, bootstrap: true, verifier-file: admin-verifier.json, web-origin: 'https://admin.example'}
+                """;
+        Files.writeString(config,initial);
+        var installation = new Installation(directory);
+        installation.apply();
+        LocalAdministrator.initialize(directory);
+        String secret = LocalAdministrator.takeSecret(directory).strip();
+        Files.writeString(config,initial.replace("bootstrap: true","bootstrap: false"));
+        String lock = installation.apply();
+        var policy = installation.administrationPolicy().orElseThrow();
+        String path = "/api/v1/admin/ontologies";
+        UUID old, root, child, proposal = UUID.randomUUID();
+        try (var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation);
+             var handler = new AdministrativeHttp(new LocalAdministrator(directory,policy),policy,directory,store)) {
+            old = store.currentHead();
+            var inventory = store.ontologyInventory();
+            String document = """
+                    <https://factory.example/parts> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2002/07/owl#Ontology> .
+                    <https://factory.example/parts> <http://www.w3.org/2002/07/owl#versionIRI> <https://factory.example/parts/1> .
+                    <https://factory.example/parts#X> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2002/07/owl#Class> .
+                    <https://factory.example/parts#X> <http://www.w3.org/2000/01/rdf-schema#label> "Hydraulic coupling" .
+                    """;
+            byte[] bytes = document.getBytes(StandardCharsets.UTF_8);
+            var first = ExternalOntology.inspect(inventory,directory,bytes,"Parts","Internal","ENGLISH");
+            root = store.stageOntology(store.ontologyReceipts(),inventory.identity(),first,bytes,true,true,() -> {}).id();
+            var part = document.replace("parts","orders").replace("Hydraulic coupling","Factory repair order")
+                    + "<https://factory.example/orders> <http://www.w3.org/2002/07/owl#imports> <https://factory.example/parts/1> .";
+            var more = part.getBytes(StandardCharsets.UTF_8);
+            var second = ExternalOntology.inspect(inventory,directory,more,"Orders","Internal","ENGLISH",
+                    Set.of(first.edition().versionIri()));
+            child = store.stageOntology(store.ontologyReceipts(),inventory.identity(),second,more,true,true,() -> {}).id();
+            String token = JsonParser.parseString(call(handler,"POST","/api/v1/admin/login",secret,null).body())
+                    .getAsJsonObject().get("session").getAsString();
+            var cmd = new com.google.gson.JsonObject();
+            cmd.add("revision",JsonParser.parseString(call(handler,"GET",path,null,token).body()).getAsJsonObject().get("revision"));
+            cmd.addProperty("action","ACTIVATE");
+            cmd.addProperty("receipt",child.toString());
+            cmd.addProperty("reason","Factory vocabulary");
+            assertEquals(401,callJson(handler,"POST",path+"/plan",cmd.toString(),null).code);
+            var preview = callJson(handler,"POST",path+"/plan",cmd.toString(),token);
+            assertEquals(200,preview.code,preview.body());
+            var plan = JsonParser.parseString(preview.body()).getAsJsonObject();
+            assertEquals(root.toString(),plan.getAsJsonObject("plan").getAsJsonObject("selection")
+                    .getAsJsonArray("additional").get(0).getAsString());
+            cmd.add("accept",plan.get("accept"));
+            cmd.addProperty("confirmDependencies",false);
+            assertEquals(409,callJson(handler,"POST",path+"/apply",cmd.toString(),token).code);
+            cmd.addProperty("confirmDependencies",true);
+            var response = callJson(handler,"POST",path+"/apply",cmd.toString(),token);
+            assertEquals(200,response.code,response.body());
+            assertEquals(409,callJson(handler,"POST",path+"/apply",cmd.toString(),token).code);
+            assertEquals(old,store.currentHead());
+            assertTrue(store.ontologyState().active().isEmpty());
+            assertNotNull(store.ontologyState().pending());
+        }
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            assertEquals(Set.of(root,child),Set.copyOf(store.ontologyState().active()));
+            assertNotEquals(old,store.currentHead());
+            assertEquals(installation.verify(),store.snapshot(old).metadata().composition());
+            assertNotEquals(installation.verify(),store.current().metadata().composition());
+            assertEquals(store.current().metadata().composition(),JsonParser.parseString(store.registrationLock(lock))
+                    .getAsJsonObject().get("compositionIdentity").getAsString());
+            var active = new org.karabakom.engine.matching.InstalledConceptIndex(
+                    new org.karabakom.persistence.MatchingVocabularyAccess(store,iri -> false),
+                    System.nanoTime()+10_000_000_000L);
+            assertTrue(active.lookup("hydraulic coupling").stream().anyMatch(term ->
+                    term.concept().equals("https://factory.example/parts#X")
+                    && term.words().stream().anyMatch(w -> w.admission().equals("ADMIN_CONFIRMED_ENGLISH"))));
+            var preview = store.previewCustomer(directory,store.ontologyInventory(),child,
+                    new org.karabakom.persistence.MatchingVocabularyAccess(store,iri -> false),
+                    System.nanoTime()+10_000_000_000L);
+            assertEquals(1,preview.concepts());
+            var state = store.ontologyState();
+            var history = store.ontologyReceipts();
+            var action = org.karabakom.persistence.OntologyLifecycle.Action.DEACTIVATE;
+            assertEquals("DEPENDENCY_IN_USE",assertThrows(IllegalStateException.class,
+                    () -> store.planOntology(directory,state,history,"rev",action,root,"In use")).getMessage());
+            var plan = store.planOntology(directory,state,history,"rev",action,child,"Change");
+            assertThrows(SecurityException.class,() -> store.decideOntology(state,history,plan,false,
+                    () -> { throw new SecurityException(); }));
+            assertEquals(state,store.ontologyState());
+            store.decideOntology(state,history,plan,false,() -> {});
+            store.appendSemanticProposal(store.currentHead(),proposal,"urn:factory:","reviewer","pending",() -> {});
+        }
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            assertNull(store.ontologyState().pending());
+            assertEquals("REJECTED",store.ontologyEvents().getLast().outcome().name());
+            assertTrue(store.ontologyState().active().contains(child));
+            assertEquals("pending",store.semanticProposal(proposal).payload());
+            assertEquals(lock,installation.show());
+        }
+    }
+
     @Test void localOntologyStagingRequiresExplicitReviewAndPreservesTheRunningComposition() throws Exception {
         protectDirectory();
         String base = "/api/v1/admin/ontologies";

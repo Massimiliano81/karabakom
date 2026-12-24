@@ -96,6 +96,11 @@ public final class SemanticEngine implements AutoCloseable {
         }
     }
 
+    /** Construct a replacement snapshot from already reviewed, pinned offline documents. */
+    public SemanticEngine withCustomerOntologies(Map<OntologyDocumentIndex.Entry,Model> sources) {
+        return new SemanticEngine(graph.withCustomerOntologies(sources),catalogMappings);
+    }
+
     /** Creates an independently closeable read view with additional detached assertion or evidence graphs.
      * The caller stabilizes input models during the copy. Existing graph names cannot be reused. */
     public SemanticEngine withAssertions(Map<GraphDescriptor, Model> assertions) {

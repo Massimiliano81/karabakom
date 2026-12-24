@@ -11,6 +11,7 @@ import java.security.MessageDigest;
 import java.util.*;
 import java.util.concurrent.Semaphore;
 import org.karabakom.persistence.Tdb2KnowledgeStore;
+import org.karabakom.persistence.OntologyLifecycle;
 import org.karabakom.persistence.Tdb2KnowledgeStore.OntologyReceipt;
 import org.karabakom.setup.OntologyInventory;
 import org.karabakom.setup.ExternalOntology;
@@ -42,11 +43,12 @@ final class OntologyAdministration {
                 && r.preview().edition().equals(edition)).findFirst();
     }
 
-    private static String revision(OntologyInventory inventory,List<OntologyReceipt> history) {
+    private static String revision(OntologyInventory inventory,List<OntologyReceipt> history,OntologyLifecycle.State state) {
         try {
             var hash = MessageDigest.getInstance("SHA-256");
             hash.update(inventory.identity().getBytes(StandardCharsets.US_ASCII));
             for (var item : history) hash.update(item.id().toString().getBytes(StandardCharsets.US_ASCII));
+            if (state.last()!=null) hash.update(state.last().toString().getBytes(StandardCharsets.US_ASCII));
             return HexFormat.of().formatHex(hash.digest());
         } catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
     }
@@ -66,7 +68,7 @@ final class OntologyAdministration {
     }
 
     private static Object page(OntologyInventory inventory,List<OntologyReceipt> history,String revision,
-                               boolean audit,int offset) {
+                               boolean audit,int offset,OntologyLifecycle.State state) {
         var entries = entries(inventory,history);
         int count = audit ? history.size() : entries.size();
         if (offset<0 || offset%PAGE!=0 || offset>0 && offset>=count) throw new IllegalArgumentException();
@@ -80,11 +82,15 @@ final class OntologyAdministration {
             var edition = entries.get(i);
             var installed = installed(inventory,history,edition);
             rows.add(new Row(edition.distribution(),edition.entry(),edition.name(),edition.version(),
-                    edition.active() ? "ACTIVE" : installed.isPresent() ? "INSTALLED" : "AVAILABLE",
+                    edition.active() || installed.filter(r -> state.active().contains(r.id())).isPresent() ? "ACTIVE"
+                            : installed.filter(r -> state.retired().contains(r.id())).isPresent() ? "RETIRED"
+                            : installed.isPresent() ? "INSTALLED" : "AVAILABLE",
                     edition.protectedRoot(),installed.map(OntologyReceipt::id).orElse(null)));
         }
         var result = new LinkedHashMap<String,Object>();
-        result.put("composition",inventory.composition());
+        result.put("composition",state.composition());
+        result.put("baseComposition",inventory.composition());
+        if (state.pending()!=null) result.put("pendingRestart",state.pending().digest());
         result.put("revision",revision);
         result.put("items",rows);
         if (end<count) result.put("nextOffset",end);
@@ -110,7 +116,12 @@ final class OntologyAdministration {
         if (source.length>131072) throw new IllegalStateException("ONTOLOGY_RESPONSE_LIMIT");
         OntologyInventory.Preview preview;
         try {
-            preview = ExternalOntology.inspect(inventory,directory,source,name,license,language);
+            var retired = store.ontologyState().retired();
+            var versions = new HashSet<String>();
+            for (var item : history)
+                if (item.importDecision()!=null && !retired.contains(item.id()))
+                    versions.add(item.preview().edition().versionIri());
+            preview = ExternalOntology.inspect(inventory,directory,source,name,license,language,versions);
         } catch (IllegalArgumentException invalid) {
             throw new InvalidSource(invalid.getMessage());
         }
@@ -146,7 +157,7 @@ final class OntologyAdministration {
         long end = System.nanoTime()+2_000_000_000L;
         // A local administration session has no enterprise namespace grants.
         VocabularyAccess standard = visitor -> new VocabularyAccess.Identity(store.visitOntology(
-                (edition,graph) -> visitor.accept(edition,graph,null,candidates -> candidates)),null);
+                (edition,graph) -> visitor.accept(edition,graph,null,CustomerVocabulary.installedScope(edition))),null);
         var candidate = store.previewCustomer(directory,inventory,id,standard,end);
         var response = new LinkedHashMap<String,Object>();
         response.put("revision",revision);
@@ -179,6 +190,45 @@ final class OntologyAdministration {
         return response;
     }
 
+    private Object lifecycle(JsonObject input,String route,String revision,OntologyLifecycle.State state,
+                             List<OntologyReceipt> history,Runnable authorize) throws IOException {
+        if (route.equals("/events")) {
+            if (!input.keySet().equals(Set.of("revision","offset")) || !input.get("offset").isJsonPrimitive()
+                    || !input.getAsJsonPrimitive("offset").isNumber()) throw new IllegalArgumentException();
+            int offset = Math.toIntExact(input.get("offset").getAsLong());
+            var events = store.ontologyEvents();
+            if (offset<0 || offset>0 && offset>=events.size()) throw new IllegalArgumentException();
+            int limit = Math.min(events.size(),offset+4);
+            var result = new LinkedHashMap<String,Object>();
+            result.put("revision",revision);
+            result.put("items",events.subList(offset,limit));
+            if (limit<events.size()) result.put("nextOffset",limit);
+            return result;
+        }
+        if (route.equals("/cancel")) {
+            if (!input.keySet().equals(Set.of("revision","accept"))) throw new IllegalArgumentException();
+            if (state.pending()==null || !state.pending().digest().equals(text(input,"accept")))
+                throw new ConcurrentModificationException();
+            return store.decideOntology(state,history,state.pending(),true,authorize);
+        }
+        boolean apply = route.equals("/apply");
+        var fields = new HashSet<>(Set.of("revision","receipt","action","reason"));
+        if (apply) fields.addAll(Set.of("accept","confirmDependencies"));
+        if (!input.keySet().equals(fields)) throw new IllegalArgumentException();
+        var action = OntologyLifecycle.Action.valueOf(text(input,"action"));
+        var id = UUID.fromString(text(input,"receipt"));
+        var reason = text(input,"reason");
+        if (reason.chars().anyMatch(Character::isISOControl)) throw new IllegalArgumentException();
+        var plan = store.planOntology(directory,state,history,revision,action,id,reason);
+        if (JSON.toJson(plan).getBytes(StandardCharsets.UTF_8).length>12000)
+            throw new IllegalStateException("ONTOLOGY_RESPONSE_LIMIT");
+        if (!apply) return Map.of("plan",plan,"accept",plan.digest());
+        if (!plan.digest().equals(text(input,"accept"))) throw new ConcurrentModificationException();
+        if (!flag(input,"confirmDependencies") && (!plan.selection().additional().isEmpty()
+                || !plan.selection().required().isEmpty())) throw new IllegalStateException("CONFIRMATION_REQUIRED");
+        return store.decideOntology(state,history,plan,false,authorize);
+    }
+
     private static final class InvalidSource extends RuntimeException {
         InvalidSource(String code) { super(code); }
     }
@@ -190,39 +240,63 @@ final class OntologyAdministration {
             boolean first = method.equals("GET") && path.equals(BASE);
             String action = path.substring(BASE.length());
             if (!first && (!method.equals("POST") || !Set.of("/page","/history","/detail","/preview","/install","/import/preview",
-                    "/import/install","/semantics","/match").contains(action))) {
+                    "/import/install","/semantics","/match","/plan","/apply","/cancel","/events").contains(action))) {
                 reply(exchange,404,"Not found");
                 return;
             }
             boolean external = action.startsWith("/import/");
             boolean semantic = action.equals("/semantics") || action.equals("/match");
-            if ((external || semantic) && !(acquired = validation.tryAcquire())) {
+            boolean lifecycle = Set.of("/plan","/apply","/cancel","/events").contains(action);
+            if ((external || semantic || lifecycle) && !(acquired = validation.tryAcquire())) {
                 reply(exchange,429,"VALIDATION_BUSY");
                 return;
             }
             JsonObject input = first ? new JsonObject() : external ? AdministrativeCommand.parse(exchange,180224)
                     : AdministrativeCommand.parse(exchange);
             var history = store.ontologyReceipts();
-            var revision = revision(inventory,history);
+            var state = store.ontologyState();
+            var revision = revision(inventory,history,state);
             if (!first && !revision.equals(text(input,"revision"))) throw new ConcurrentModificationException();
             Object response;
-            if (semantic) {
+            if (lifecycle) {
+                authorize.run();
+                response = lifecycle(input,action,revision,state,history,authorize);
+            } else if (semantic) {
                 authorize.run();
                 response = semantics(input,revision,action.equals("/match"));
             } else if (external) {
                 authorize.run();
-                response = external(input,history,revision,action.equals("/import/install"),authorize);
+                response = external(input,history,revision,action.equals("/import/install"),() -> {
+                    if (!state.equals(store.ontologyState())) throw new ConcurrentModificationException();
+                    authorize.run();
+                });
             } else if (first || action.equals("/page") || action.equals("/history")) {
                 if (!first && (!input.keySet().equals(Set.of("revision","offset"))
                         || !input.get("offset").isJsonPrimitive() || !input.getAsJsonPrimitive("offset").isNumber()))
                     throw new IllegalArgumentException();
                 response = page(inventory,history,revision,action.equals("/history"),
-                        first ? 0 : Math.toIntExact(input.get("offset").getAsLong()));
+                        first ? 0 : Math.toIntExact(input.get("offset").getAsLong()),state);
             } else if (action.equals("/detail")) {
                 if (!input.keySet().equals(Set.of("revision","distribution","entry"))) throw new IllegalArgumentException();
                 String distribution = text(input,"distribution"), entry = text(input,"entry");
-                response = entries(inventory,history).stream().filter(e -> e.distribution().equals(distribution)
+                var edition = entries(inventory,history).stream().filter(e -> e.distribution().equals(distribution)
                         && e.aliases().contains(entry)).findFirst().orElseThrow();
+                var detail = JSON.toJsonTree(edition).getAsJsonObject();
+                var item = installed(inventory,history,edition);
+                if (item.isPresent()) {
+                    var receipt = item.get();
+                    boolean effective = state.active().contains(receipt.id());
+                    detail.addProperty("active",effective);
+                    detail.addProperty("loadedDocument",effective || edition.loadedDocument());
+                    detail.addProperty("retired",state.retired().contains(receipt.id()));
+                    detail.add("dependencies",JSON.toJsonTree(receipt.preview().dependencies()));
+                    var dependents = history.stream().filter(r -> state.active().contains(r.id()))
+                            .filter(r -> r.preview().dependencies().contains(edition.distribution())
+                                    || edition.versionIri()!=null && r.preview().dependencies().contains(edition.versionIri()))
+                            .map(OntologyReceipt::id).toList();
+                    detail.add("activeDependents",JSON.toJsonTree(dependents));
+                }
+                response = detail;
             } else {
                 boolean install = action.equals("/install");
                 if (!input.keySet().equals(install ? Set.of("revision","distribution","entry","accept")
@@ -255,7 +329,8 @@ final class OntologyAdministration {
                 reply(exchange,413,"ONTOLOGY_RESPONSE_LIMIT");
                 return;
             }
-            if (!action.endsWith("/install") && !history.equals(store.ontologyReceipts()))
+            if (!action.endsWith("/install") && !action.equals("/apply") && !action.equals("/cancel")
+                    && (!history.equals(store.ontologyReceipts()) || !state.equals(store.ontologyState())))
                 throw new ConcurrentModificationException();
             authorize.run();
             reply(exchange,200,body);
@@ -276,7 +351,8 @@ final class OntologyAdministration {
             String code = Objects.toString(conflict.getMessage(),"");
             if (code.equals("ONTOLOGY_RESPONSE_LIMIT")) reply(exchange,413,code);
             else if (code.equals("INDEX_LIMIT")) reply(exchange,413,code);
-            else if (Set.of("CANONICAL_IDENTITY_CONFLICT","CANONICAL_REVIEW_REQUIRED","LANGUAGE_SCOPE_REQUIRED",
+            else if (Set.of("INACTIVE_DEPENDENCY","PENDING_RESTART","INVALID_TRANSITION","IMPACT_UNRESOLVED","EDITION_CONFLICT",
+                    "RETIRED_EDITION","DEPENDENCY_IN_USE","NO_CUSTOMER_CONCEPTS","CANONICAL_IDENTITY_CONFLICT","CANONICAL_REVIEW_REQUIRED","LANGUAGE_SCOPE_REQUIRED",
                     "DUPLICATE_EDITION","NAMESPACE_CONFLICT","CONFIRMATION_REQUIRED",
                     "PROTECTED_OR_ACTIVE","EXPLICIT_SELECTION","ONTOLOGY_LIMIT","DEPENDENCY_CYCLE").contains(code))
                 reply(exchange,409,code);

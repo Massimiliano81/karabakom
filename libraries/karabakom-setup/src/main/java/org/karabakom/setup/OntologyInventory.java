@@ -107,7 +107,7 @@ public final class OntologyInventory {
         }
     }
 
-    private Intent verifiedIntent(Path directory) throws IOException {
+    Intent verifiedIntent(Path directory) throws IOException {
         var intent = Intent.read(directory.resolve("karabakom.yaml"));
         if (!new Installation(directory).show().equals(lock)
                 || !Composition.identity(Inventory.JSON.toJsonTree(intent)).equals(

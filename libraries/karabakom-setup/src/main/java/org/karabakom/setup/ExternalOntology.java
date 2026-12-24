@@ -38,7 +38,7 @@ public final class ExternalOntology {
         return Inventory.digest((revision+preview.digest()).getBytes(StandardCharsets.US_ASCII));
     }
 
-    private static Set<Triple> parse(byte[] bytes) {
+    static Set<Triple> parse(byte[] bytes) {
         var triples = new HashSet<Triple>();
         try {
             var source = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
@@ -75,11 +75,20 @@ public final class ExternalOntology {
     public static CustomerVocabulary candidate(OntologyInventory inventory, Path directory,
             OntologyInventory.Preview preview, byte[] bytes, boolean confirmed, VocabularyAccess active,
             long end) throws IOException {
+        return candidate(inventory,directory,preview,bytes,confirmed,active,end,inventory.composition(),Set.of());
+    }
+
+    /** Active managed dependencies are resolved by exact version in the owning store. */
+    public static CustomerVocabulary candidate(OntologyInventory inventory, Path directory,
+            OntologyInventory.Preview preview, byte[] bytes, boolean confirmed, VocabularyAccess active,
+            long end,String effective,Set<String> versions) throws IOException {
+        var available = inventory.loadedIdentities(directory);
+        available.addAll(versions);
+        if (!available.containsAll(preview.dependencies())) throw new IllegalStateException("INACTIVE_DEPENDENCY");
         var edition = preview.edition();
         var meta = edition.coordinates();
         if (!preview.matches(inventory.identity()) || !preview.composition().equals(inventory.composition())
-                || !sourceHash(bytes).equals(preview.candidate())
-                || !inventory.loadedIdentities(directory).containsAll(preview.dependencies()))
+                || !sourceHash(bytes).equals(preview.candidate()))
             throw new ConcurrentModificationException();
         boolean untagged = !"0".equals(meta.get("untagged"));
         if (confirmed != untagged || confirmed && !"ENGLISH".equals(meta.get("language")))
@@ -93,7 +102,7 @@ public final class ExternalOntology {
             }
             VocabularyAccess pinned = visitor -> {
                 var current = active.visit(visitor);
-                if (!inventory.composition().equals(current.composition())) throw new ConcurrentModificationException();
+                if (!effective.equals(current.composition())) throw new ConcurrentModificationException();
                 return current;
             };
             return new CustomerVocabulary(pinned,model,preview.digest(),confirmed,end);
@@ -103,6 +112,12 @@ public final class ExternalOntology {
     /** Preview is inactive. Candidate identifies source bytes, not a proposed engine composition. */
     public static OntologyInventory.Preview inspect(OntologyInventory inventory, Path directory, byte[] bytes,
             String name, String license, String language) throws IOException {
+        return inspect(inventory,directory,bytes,name,license,language,Set.of());
+    }
+
+    /** Other staged customer dependencies must use an exact immutable version IRI. */
+    public static OntologyInventory.Preview inspect(OntologyInventory inventory, Path directory, byte[] bytes,
+            String name, String license, String language, Set<String> stagedVersions) throws IOException {
         String hash = sourceHash(bytes);
         if (!name.matches("[A-Za-z0-9][A-Za-z0-9 ._-]{0,79}") || !license.matches("[A-Za-z0-9][A-Za-z0-9 ._+()-]{0,95}")
                 || !Set.of("TAGGED","ENGLISH").contains(language)) throw new IllegalArgumentException("INVALID_DECLARATION");
@@ -134,7 +149,7 @@ public final class ExternalOntology {
             if (property.equals(OWL+"versionIRI") || property.equals(OWL+"imports")) {
                 if (!subject.equals(root) || !value.isURI()) throw new IllegalArgumentException("INVALID_EDITION");
                 if (property.equals(OWL+"versionIRI")) versions.add(value.getURI());
-                else if (!loaded.contains(value.getURI())) throw new IllegalArgumentException("MISSING_IMPORT");
+                else if (!loaded.contains(value.getURI()) && !stagedVersions.contains(value.getURI())) throw new IllegalArgumentException("MISSING_IMPORT");
                 else imports.add(value.getURI());
             } else if (LABELS.contains(property)) {
                 if (!value.isLiteral() || value.getLiteralLexicalForm().isBlank())

@@ -20,6 +20,9 @@ import org.karabakom.engine.validation.ValidationResult;
  * Callers own each independently closeable read view. All methods except close
  * require an open handle. Concurrent callers must supply the snapshot they inspected. */
 public interface EnterpriseKnowledgeStore extends AutoCloseable {
+    /** Registration metadata for the verified runtime. Static installations use the accepted file. */
+    default String registrationLock(String accepted) { return accepted; }
+
     /** Current committed head identity without materializing its immutable graph membership. */
     default UUID currentHead() { return current().id(); }
     /** Current committed head within a caller's absolute deadline. */

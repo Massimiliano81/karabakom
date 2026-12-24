@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Predicate;
 import org.karabakom.engine.matching.VocabularyAccess;
+import org.karabakom.engine.matching.CustomerVocabulary;
 
 /** Supplies one store-owned vocabulary read with caller-supplied enterprise authorization. */
 public final class MatchingVocabularyAccess implements VocabularyAccess {
@@ -21,7 +22,7 @@ public final class MatchingVocabularyAccess implements VocabularyAccess {
     @Override public Identity visit(Visitor visitor) {
         var identity = store.visitMatchingVocabulary((edition, graph, snapshot) -> {
             if (!edition.startsWith(ENTERPRISE)) {
-                visitor.accept(edition, graph, snapshot, candidates -> candidates);
+                visitor.accept(edition, graph, snapshot, CustomerVocabulary.installedScope(edition));
                 return;
             }
             visitor.accept(edition, graph, snapshot, candidates -> {

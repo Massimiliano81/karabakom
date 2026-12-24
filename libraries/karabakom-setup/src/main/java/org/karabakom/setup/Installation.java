@@ -21,6 +21,9 @@ public final class Installation {
         lock = directory.resolve("karabakom.lock.json");
     }
 
+    /** Local configuration directory used for verified lifecycle rebuilds. */
+    public Path directory() { return yaml.toAbsolutePath().getParent(); }
+
     /** Returns advertised local metadata without opening an ontology. */
     public String list() throws IOException {
         return Inventory.JSON.toJson(Inventory.advertised());

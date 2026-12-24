@@ -100,14 +100,14 @@ public final class RegistrationService implements AutoCloseable {
     private RegistrationService(Installation installation, ResourceServer security, EnterpriseKnowledgeStore store,
             RegistrationInbox inbox, RegistryJournal journal, Map<String,String> owners, boolean ownsStore) throws IOException {
         this(security, store, inbox, journal, Map.copyOf(owners), new SubmissionPolicy(),
-                registrationContext(installation), ownsStore, installation.technicalSourceOwners(),
+                registrationContext(installation,store), ownsStore, installation.technicalSourceOwners(),
                 installation.technicalSourceResources(), installation.technicalSourcePins(), acquisitionGrants(installation));
         if (!store.current().metadata().composition().equals(context.get("composition").getAsString()))
             throw new IllegalStateException("COMPOSITION_MISMATCH");
     }
 
-    private static JsonObject registrationContext(Installation installation) throws IOException {
-        var lock = JsonParser.parseString(installation.show()).getAsJsonObject();
+    private static JsonObject registrationContext(Installation installation,EnterpriseKnowledgeStore store) throws IOException {
+        var lock = JsonParser.parseString(store.registrationLock(installation.show())).getAsJsonObject();
         var context = new JsonObject();
         context.addProperty("contractVersion", "1");
         context.addProperty("composition", lock.get("compositionIdentity").getAsString());

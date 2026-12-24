@@ -28,6 +28,7 @@ import org.karabakom.engine.validation.*;
 import org.karabakom.setup.Installation;
 import org.karabakom.setup.OntologyInventory;
 import org.karabakom.setup.ExternalOntology;
+import org.karabakom.setup.ManagedComposition;
 import org.karabakom.engine.matching.CustomerVocabulary;
 import org.karabakom.engine.matching.VocabularyAccess;
 
@@ -76,10 +77,12 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     private static final String ROOT = INTERNAL + "store";
     private static final String MARKER = "Karabakom TDB2 store 1\n";
     private final Dataset dataset;
-    private final Installation.ConfiguredStorage configuration;
+    private final Installation.ConfiguredStorage baseline;
+    private Installation.ConfiguredStorage configuration;
+    private Map<UUID,String> historicalCompositions = Map.of();
     private final FileChannel owner;
     private final PersistenceExecution execution;
-    private final AcquisitionRecords acquisition;
+    private AcquisitionRecords acquisition;
     // A persisted completion marker is insufficient after a portable restore. Each opened
     // store verifies the derived subjects against immutable effect graphs before reads use them.
     private volatile boolean effectSubjectsVerified;
@@ -147,6 +150,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     private Tdb2KnowledgeStore(Dataset dataset, Installation.ConfiguredStorage configuration, FileChannel owner,
             PersistenceExecution execution) {
         this.dataset = dataset;
+        this.baseline = configuration;
         this.configuration = configuration;
         this.owner = owner;
         this.execution = execution;
@@ -290,6 +294,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
 
     private static Tdb2KnowledgeStore connectOwned(Installation installation, boolean create, OpenObserver observer) throws IOException {
         var config = installation.configuredStorage();
+        Tdb2KnowledgeStore opened = null;
         FileChannel channel = null;
         Dataset database = null;
         PersistenceExecution execution = null;
@@ -326,13 +331,18 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             var openingExecution = execution;
             database = openingExecution.callUninterruptibly(() -> TDB2Factory.connectDataset(data.toString()));
             var store = new Tdb2KnowledgeStore(database, config, channel, execution);
+            opened = store;
             if (create) openingExecution.callUninterruptibly(() -> store.executeTransaction(true, () -> {
                 if (observer != null) observer.duringInitialization();
                 store.initialize();
                 return null;
             }));
             if (create) store.effectSubjectsVerified = true;
-            openingExecution.callUninterruptibly(() -> store.executeTransaction(false, () -> {
+            if (!create && openingExecution.callUninterruptibly(() -> store.executeTransaction(false,
+                    () -> store.dataset.containsNamedModel(OntologyLifecycle.GRAPH)))) {
+                store.restoreOntologies(installation);
+                if (store.configuration!=config) config.ontology().close();
+            } else openingExecution.callUninterruptibly(() -> store.executeTransaction(false, () -> {
                 store.checkInventory(store.history());
                 return null;
             }));
@@ -355,6 +365,10 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 if (released) {
                     try { if (channel != null) channel.close(); }
                     catch (IOException cleanup) { failure.addSuppressed(cleanup); }
+                    if (opened!=null && opened.configuration!=config) {
+                        try { opened.configuration.ontology().close(); }
+                        catch (RuntimeException | Error cleanup) { failure.addSuppressed(cleanup); }
+                    }
                     try { config.ontology().close(); }
                     catch (RuntimeException | Error cleanup) { failure.addSuppressed(cleanup); }
                 }
@@ -516,9 +530,161 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         if (sources.size()!=count) throw new IllegalStateException("ONTOLOGY_SOURCE");
     }
 
+    private OntologyLifecycle.Journal lifecycleJournal() {
+        return OntologyLifecycle.read(dataset.getNamedModel(OntologyLifecycle.GRAPH),baseline.ontology().identity());
+    }
+
+    /** Effective and pending state are deliberately separate. */
+    public OntologyLifecycle.State ontologyState() {
+        return transaction(false,() -> lifecycleJournal().state());
+    }
+
+    public List<OntologyLifecycle.Event> ontologyEvents() {
+        return transaction(false,() -> lifecycleJournal().events());
+    }
+
+    private boolean clearImpact() {
+        if (root().hasProperty(field("previousComposition"))) return false;
+        for (String graph : List.of(WORKSPACE,STEWARD,SEMANTIC_PROPOSALS))
+            if (dataset.containsNamedModel(graph)) return false;
+        var rows = inbox().listStatements();
+        try {
+            while (rows.hasNext()) {
+                var row = rows.next();
+                if (!row.getSubject().isURIResource() || !Set.of(EFFECT_BACKFILL,EFFECT_WITNESS_BACKFILL,
+                        EFFECT_ORDER_BACKFILL,EFFECT_HISTORY_ORDER_BACKFILL,EFFECT_SECTION_ORDER_BACKFILL,
+                        EFFECT_NAME_BACKFILL).contains(row.getSubject().getURI())) return false;
+            }
+        } finally { rows.close(); }
+        var lineage = history();
+        return lineage.size()==historicalCompositions.size()+1
+                && lineage.stream().allMatch(item -> item.active().isEmpty() && item.references().isEmpty());
+    }
+
+    private Installation.ConfiguredStorage rebuild(Path directory,List<UUID> ids) throws IOException {
+        var inventory = ontologyInventory();
+        var choices = transaction(false,() -> {
+            var receipts = ontologyReceipts();
+            var sources = dataset.getNamedModel(ONTOLOGY_SOURCES);
+            var result = new ArrayList<ManagedComposition.Selection>();
+            for (var id : ids) {
+                var item = receipts.stream().filter(r -> r.id().equals(id)).findFirst().orElseThrow();
+                byte[] source = null;
+                if (item.importDecision()!=null) {
+                    var subject = sources.getResource(ONTOLOGY_SOURCES+":"+id);
+                    source = Base64.getDecoder().decode(subject.getRequiredProperty(sources.createProperty(ONTOLOGY_SOURCES)).getString());
+                }
+                result.add(new ManagedComposition.Selection(item.preview(),source));
+            }
+            return List.copyOf(result);
+        });
+        return ManagedComposition.open(directory,baseline,inventory,choices);
+    }
+
+    /** Validate the exact dependency closure outside the writer. */
+    public OntologyLifecycle.Plan planOntology(Path directory,OntologyLifecycle.State state,List<OntologyReceipt> receipts,
+            String revision,OntologyLifecycle.Action action,UUID receipt,String reason) throws IOException {
+        var selected = OntologyLifecycle.select(state,receipts,action,receipt);
+        var inspected = transaction(false,() -> {
+            if (!state.equals(lifecycleJournal().state()) || !receipts.equals(ontologyReceipts()))
+                throw new ConcurrentModificationException();
+            if (!clearImpact()) throw new IllegalStateException("IMPACT_UNRESOLVED");
+            return head();
+        });
+        String target = state.composition();
+        if (action!=OntologyLifecycle.Action.RETIRE) {
+            var next = rebuild(directory,selected.active());
+            try (var candidate = next.ontology()) { target = candidate.identity(); }
+            if (target.equals(state.composition())) throw new IllegalStateException("INVALID_TRANSITION");
+        }
+        return new OntologyLifecycle.Plan(revision,inspected,state.composition(),target,action,receipt,selected,reason);
+    }
+
+    /** Conditional acceptance. Changes to live membership wait for the exclusive startup owner. */
+    public OntologyLifecycle.Event decideOntology(OntologyLifecycle.State expected,List<OntologyReceipt> receipts,
+            OntologyLifecycle.Plan plan,boolean cancel,Runnable authorize) {
+        return transaction(true,() -> {
+            var state = lifecycleJournal().state();
+            if (!expected.equals(state) || !ontologyReceipts().equals(receipts)) throw new ConcurrentModificationException();
+            OntologyLifecycle.Outcome outcome;
+            if (cancel) {
+                if (state.pending()==null || !state.pending().equals(plan)) throw new ConcurrentModificationException();
+                outcome = OntologyLifecycle.Outcome.CANCELLED;
+            } else {
+                if (!plan.head().equals(head()) || !plan.before().equals(metadata().composition())
+                        || !OntologyLifecycle.select(state,receipts,plan.action(),plan.receipt()).equals(plan.selection()))
+                    throw new ConcurrentModificationException();
+                if (!clearImpact()) throw new IllegalStateException("IMPACT_UNRESOLVED");
+                outcome = plan.action()==OntologyLifecycle.Action.RETIRE ? OntologyLifecycle.Outcome.APPLIED
+                        : OntologyLifecycle.Outcome.PENDING_RESTART;
+            }
+            authorize.run();
+            return OntologyLifecycle.append(dataset.getNamedModel(OntologyLifecycle.GRAPH),state,outcome,plan);
+        });
+    }
+
+    // Only the exclusive opening owner can replace these handles, before publication to any caller.
+    private void configure(Installation.ConfiguredStorage next) {
+        configuration = next;
+        acquisition = new AcquisitionRecords(this,dataset,next);
+    }
+
+    private void restoreOntologies(Installation installation) throws IOException {
+        var journal = transaction(false,this::lifecycleJournal);
+        var state = journal.state();
+        historicalCompositions = journal.historical();
+        if (!state.active().isEmpty()) configure(rebuild(installation.directory(),state.active()));
+        if (!configuration.ontology().identity().equals(state.composition()))
+            throw new IllegalStateException("INVALID_LIFECYCLE");
+        transaction(false,() -> { checkInventory(history()); return null; });
+        var plan = state.pending();
+        if (plan==null) return;
+        Installation.ConfiguredStorage next = null;
+        try {
+            if (transaction(false,() -> plan.head().equals(head()) && clearImpact())) {
+                next = rebuild(installation.directory(),plan.selection().active());
+                if (!next.ontology().identity().equals(plan.after())) {
+                    next.ontology().close();
+                    next = null;
+                }
+            }
+        } catch (IOException | IllegalArgumentException | ConcurrentModificationException invalid) {
+            if (next!=null) next.ontology().close();
+            next = null;
+        }
+        if (next==null) {
+            transaction(true,() -> OntologyLifecycle.append(dataset.getNamedModel(OntologyLifecycle.GRAPH),state,
+                    OntologyLifecycle.Outcome.REJECTED,plan));
+            return;
+        }
+        var previous = configuration;
+        configure(next);
+        try {
+            transaction(true,() -> {
+                var graph = dataset.getNamedModel(OntologyLifecycle.GRAPH);
+                if (!plan.head().equals(head()) || !plan.before().equals(value(root(),"composition")))
+                    throw new ConcurrentModificationException();
+                OntologyLifecycle.append(graph,state,OntologyLifecycle.Outcome.APPLIED,plan);
+                historicalCompositions = lifecycleJournal().historical();
+                root().removeAll(field("composition")).addProperty(field("composition"),plan.after());
+                publish(plan.head(),Set.of(),Set.of());
+                checkInventory(history());
+                return null;
+            });
+        } finally {
+            if (previous!=baseline) previous.ontology().close();
+        }
+    }
+
+    @Override public String registrationLock(String accepted) {
+        requireAvailable();
+        if (!baseline.ontology().lockJson().equals(accepted)) throw new IllegalStateException("COMPOSITION_MISMATCH");
+        return configuration.ontology().lockJson();
+    }
+
     /** Read selectable descriptors against this owner's loaded composition. */
     public OntologyInventory ontologyInventory() throws IOException {
-        return new OntologyInventory(configuration.ontology());
+        return new OntologyInventory(baseline.ontology());
     }
 
     // Append-only within one exclusive store owner. Rebuild only from a committed read
@@ -557,14 +723,26 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         var receipt = ontologyReceipts().stream().filter(r -> r.id().equals(id) && r.importDecision()!=null)
                 .findFirst().orElseThrow();
         byte[] source = transaction(false, () -> {
-            if (!metadata().composition().equals(receipt.preview().composition())
+            if (!baseline.ontology().identity().equals(receipt.preview().composition())
                     || !inventory.identity().equals(receipt.inventory())) throw new ConcurrentModificationException();
             var graph = dataset.getNamedModel(ONTOLOGY_SOURCES);
             var subject = graph.createResource(ONTOLOGY_SOURCES+":"+id);
             return Base64.getDecoder().decode(subject.getRequiredProperty(graph.createProperty(ONTOLOGY_SOURCES)).getString());
         });
+        var versions = new HashSet<String>();
+        var replaced = new HashSet<String>();
+        for (var entry : ontologyDocuments().entries().values()) {
+            if (!entry.graph().graphIri().startsWith("urn:karabakom:customer:")) continue;
+            versions.addAll(entry.document().versionIris());
+            if (entry.document().ontologyIris().contains(receipt.preview().edition().ontologyIri()))
+                replaced.add(entry.graph().graphIri());
+        }
+        VocabularyAccess selected = visitor -> active.visit((edition,graph,snapshot,scope) -> {
+            if (!replaced.contains(edition)) visitor.accept(edition,graph,snapshot,scope);
+        });
         return ExternalOntology.candidate(inventory,directory,receipt.preview(),source,
-                "RIGHTS_AND_UNTAGGED_ENGLISH_CONFIRMED".equals(receipt.importDecision()),active,end);
+                "RIGHTS_AND_UNTAGGED_ENGLISH_CONFIRMED".equals(receipt.importDecision()),selected,end,
+                configuration.ontology().identity(),versions);
     }
 
     /** Compare and append the validated inactive edition and its audit evidence atomically. */
@@ -583,7 +761,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 || !ExternalOntology.sourceHash(bytes).equals(preview.candidate()))) throw new IllegalArgumentException();
         return transaction(true, () -> {
             var before = stagedOntologies();
-            if (!before.equals(expected) || !metadata().composition().equals(preview.composition()))
+            if (lifecycleJournal().state().pending()!=null) throw new IllegalStateException("PENDING_RESTART");
+            if (!before.equals(expected) || !baseline.ontology().identity().equals(preview.composition()))
                 throw new ConcurrentModificationException();
             if (before.size() >= 256) throw new IllegalStateException("ONTOLOGY_LIMIT");
             if (before.stream().anyMatch(r -> r.preview().digest().equals(preview.digest())
@@ -786,6 +965,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         var r = index().getResource(INTERNAL + id);
         if (!r.hasProperty(field("created"))) throw new IllegalArgumentException("Unknown snapshot " + id);
         var context = metadata();
+        if (historicalCompositions.containsKey(id))
+            context = new Metadata(context.store(),historicalCompositions.get(id),context.format());
         if (root().hasProperty(field("previousComposition"))) {
             if (r.hasProperty(field("composition"))) {
                 if (!context.composition().equals(value(r,"composition"))) throw new IllegalStateException("Invalid snapshot composition");
@@ -1321,6 +1502,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         }
         var stored = new HashSet<String>();
         dataset.listNames().forEachRemaining(stored::add);
+        if (stored.contains(OntologyLifecycle.GRAPH)) graphs.add(OntologyLifecycle.GRAPH);
         if (stored.contains(ONTOLOGY_STAGING)) {
             receiptIndex = stagedOntologies();
             verifySources(receiptIndex);
@@ -1375,6 +1557,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     @Override public SemanticEngine view(UUID id, boolean includeReferences) {
         return transaction(false, () -> {
             var selected = load(id);
+            if (!selected.metadata().composition().equals(metadata().composition()) && historicalCompositions.containsKey(id))
+                throw new IllegalStateException("HISTORICAL_COMPOSITION_OFFLINE");
             return compose(includeReferences ? union(selected.active(), selected.references()) : selected.active());
         });
     }

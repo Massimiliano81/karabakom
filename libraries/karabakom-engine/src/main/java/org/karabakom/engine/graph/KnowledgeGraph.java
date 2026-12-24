@@ -154,6 +154,24 @@ public final class KnowledgeGraph implements AutoCloseable {
     /** Copies this immutable dataset and adds explicitly named graphs in a separate memory transaction.
      * The resulting graph shares only immutable document provenance with the source. */
     public KnowledgeGraph withAssertions(java.util.Map<GraphDescriptor, org.apache.jena.rdf.model.Model> assertions) {
+        return detached(assertions,List.of());
+    }
+
+    /** Build an isolated verified customer composition. Each named graph has one pinned document. */
+    public KnowledgeGraph withCustomerOntologies(java.util.Map<OntologyDocumentIndex.Entry,org.apache.jena.rdf.model.Model> sources) {
+        var models = new java.util.LinkedHashMap<GraphDescriptor,org.apache.jena.rdf.model.Model>();
+        for (var item : sources.entrySet()) {
+            var entry = item.getKey();
+            if (entry.graph().role()!=GraphRole.ONTOLOGY || entry.sha256().isEmpty()
+                    || !entry.graph().graphIri().matches("urn:karabakom:customer:[a-f0-9]{64}")
+                    || models.put(entry.graph(),item.getValue())!=null)
+                throw new IllegalArgumentException("Invalid customer graph");
+        }
+        return detached(models,List.copyOf(sources.keySet()));
+    }
+
+    private KnowledgeGraph detached(java.util.Map<GraphDescriptor,org.apache.jena.rdf.model.Model> assertions,
+                                    List<OntologyDocumentIndex.Entry> additions) {
         return inRead(() -> {
             long start = System.nanoTime();
             var copy = org.apache.jena.query.DatasetFactory.createTxnMem();
@@ -162,7 +180,7 @@ public final class KnowledgeGraph implements AutoCloseable {
                 org.apache.jena.system.Txn.executeWrite(copy, () -> {
                     dataset.asDatasetGraph().find().forEachRemaining(copy.asDatasetGraph()::add);
                     assertions.forEach((g, model) -> {
-                        if (g.role() == GraphRole.ONTOLOGY || counts.containsKey(g.graphIri()))
+                        if ((g.role() == GraphRole.ONTOLOGY && additions.isEmpty()) || counts.containsKey(g.graphIri()))
                             throw new IllegalArgumentException("Reserved graph " + g.graphIri());
                         for (var subject : model.listSubjects().toList()) {
                             if (subject.isURIResource() && dataset.asDatasetGraph().contains(org.apache.jena.graph.Node.ANY,
@@ -170,14 +188,22 @@ public final class KnowledgeGraph implements AutoCloseable {
                                 throw new IllegalArgumentException("Assertion redefines packaged subject " + subject);
                         }
                         copy.getNamedModel(g.graphIri()).add(model);
-                        counts.put(g.graphIri(), new KnowledgeGraphStatistics.FamilyStatistics(g, 0, model.size()));
+                        counts.put(g.graphIri(), new KnowledgeGraphStatistics.FamilyStatistics(g, additions.isEmpty() ? 0 : 1, model.size()));
                     });
                 });
+                var documentsAfter = documents;
+                long added = 0;
+                if (!additions.isEmpty()) {
+                    var all = new java.util.ArrayList<>(documents.entries().values());
+                    all.addAll(additions);
+                    documentsAfter = new OntologyDocumentIndex(all);
+                    added = additions.stream().mapToLong(e -> e.document().tripleCount()).sum();
+                }
                 var info = new KnowledgeGraphStatistics(java.util.UUID.randomUUID(), java.time.Instant.now(),
-                        statistics.rootIri(), statistics.documentCount(), counts,
+                        statistics.rootIri(), statistics.documentCount()+additions.size(), counts,
                         counts.values().stream().mapToLong(KnowledgeGraphStatistics.FamilyStatistics::tripleCount).sum(),
-                        statistics.unionTripleCount(), 0, java.time.Duration.ZERO, java.time.Duration.ofNanos(System.nanoTime() - start));
-                return new KnowledgeGraph(copy, info, documents);
+                        statistics.unionTripleCount()+added, 0, java.time.Duration.ZERO, java.time.Duration.ofNanos(System.nanoTime() - start));
+                return new KnowledgeGraph(copy, info, documentsAfter);
             } catch (RuntimeException | Error failure) {
                 copy.close();
                 throw failure;

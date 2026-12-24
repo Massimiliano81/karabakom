@@ -23,12 +23,6 @@ import static org.junit.jupiter.api.Assertions.*;
 class AcquisitionStorageTest {
     @TempDir Path directory;
 
-    private static java.net.InetAddress fixtureAddress() {
-        try { return java.net.NetworkInterface.networkInterfaces().flatMap(java.net.NetworkInterface::inetAddresses)
-                .filter(a -> a instanceof java.net.Inet4Address && a.isSiteLocalAddress())
-                .findFirst().orElseThrow(() -> new IllegalStateException("Private local fixture address required")); }
-        catch (java.net.SocketException e) { throw new IllegalStateException("Local fixture unavailable", e); }
-    }
     private static String sha256(byte[] bytes) throws Exception {
         return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes));
     }
@@ -269,8 +263,9 @@ class AcquisitionStorageTest {
                     List.of(new AuthorizedAcquisition.Assignment("native", source)));
             storage.createSource(authority.owner(owner, ResourceServer.Operation.IMPORT_WRITE, source.id()),
                     source.id(), new com.google.gson.Gson().toJson(source));
+            // supplied() reads only the provided bytes. The grant needs a peer, never a live interface.
             var grant = new AcquisitionGrant(source, java.net.URI.create("https://fixture.test/doc"),
-                    Set.of(fixtureAddress()), null, null);
+                    Set.of(java.net.InetAddress.ofLiteral("10.0.0.1")), null, null);
             try (var acquisition = new SecureAcquisition(authority, List.of(grant),
                     SecureAcquisition.Limits.defaults(), event -> {})) {
                 acquisition.supplied(owner, source.id(), attempt, original);
