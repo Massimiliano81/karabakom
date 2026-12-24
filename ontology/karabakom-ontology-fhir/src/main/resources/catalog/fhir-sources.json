@@ -1,0 +1,56 @@
+{
+  "sources": [
+    {
+      "id": "fhir-r5",
+      "name": "Karabakom HL7 R5 projection FHIR",
+      "organization": "Karabakom",
+      "version": "5.0.0",
+      "location": "external/fhir/fhir.ttl",
+      "catalogPath": "catalog/fhir.xml",
+      "graphIri": "urn:karabakom:graph:ontology:fhir-r5",
+      "artifacts": [
+        {
+          "ontologyIri": "https://karabakom.org/projection/fhir-r5/fhir/",
+          "versionIris": [
+            "https://karabakom.org/projection/fhir-r5/fhir/1/"
+          ],
+          "url": "https://hl7.org/fhir/R5/fhir.ttl",
+          "originalFormat": "turtle",
+          "dependencies": [
+            "https://karabakom.org/projection/fhir-r5/w5/1/"
+          ],
+          "license": "CC0-1.0",
+          "name": "fhir.ttl",
+          "location": "external/fhir/fhir.ttl",
+          "sha256": "8df0a437d5f6b30d2729611b6fc3bcd8991962be65efcf10a7240aa79fcefdef",
+          "originalSha256": "0ced303dc994ef7a05613aca91d911ab463477ad779851a0e65195d39de5497d"
+        }
+      ]
+    },
+    {
+      "id": "fhir-w5",
+      "name": "Karabakom HL7 R5 projection W5",
+      "organization": "Karabakom",
+      "version": "5.0.0",
+      "location": "external/fhir/w5.ttl",
+      "catalogPath": "catalog/fhir.xml",
+      "graphIri": "urn:karabakom:graph:ontology:fhir-w5",
+      "artifacts": [
+        {
+          "ontologyIri": "https://karabakom.org/projection/fhir-r5/w5/",
+          "versionIris": [
+            "https://karabakom.org/projection/fhir-r5/w5/1/"
+          ],
+          "url": "https://hl7.org/fhir/R5/w5.ttl",
+          "originalFormat": "turtle",
+          "dependencies": [],
+          "license": "CC0-1.0",
+          "name": "w5.ttl",
+          "location": "external/fhir/w5.ttl",
+          "sha256": "fb4008477cce03263515c706cc8f9245ccdee57d6bd85ec315654e2df1f0b94c",
+          "originalSha256": "9ab0113e95faa56abad52d5a0c4e4c454dca852ef46707c80dd4a05ce5413d15"
+        }
+      ]
+    }
+  ]
+}

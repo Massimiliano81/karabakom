@@ -5648,6 +5648,12 @@ abstract class AppLocalizations {
   /// **'Retail and E-commerce'**
   String get domainRetail;
 
+  /// No description provided for @domainHealthcare.
+  ///
+  /// In en, this message translates to:
+  /// **'Healthcare'**
+  String get domainHealthcare;
+
   /// No description provided for @domainEnergy.
   ///
   /// In en, this message translates to:

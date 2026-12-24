@@ -1,0 +1,6 @@
+<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog" prefer="public">
+  <uri name="https://karabakom.org/projection/fhir-r5/fhir/" uri="../external/fhir/fhir.ttl"/>
+  <uri name="https://karabakom.org/projection/fhir-r5/fhir/1/" uri="../external/fhir/fhir.ttl"/>
+  <uri name="https://karabakom.org/projection/fhir-r5/w5/" uri="../external/fhir/w5.ttl"/>
+  <uri name="https://karabakom.org/projection/fhir-r5/w5/1/" uri="../external/fhir/w5.ttl"/>
+</catalog>

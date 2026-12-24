@@ -136,3 +136,56 @@ The Java 27 build passed 22 selected tests. Flutter analysis, 14 selected tests 
 A disposable HTTPS installation exercised seven server starts. Registry returned no sectors initially, then ENERGY for either or both extensions, then IOT and SMART_BUILDINGS alongside ENERGY. Deactivation of the last energy extension left the other two sectors active. Invalid plan digests, replayed writes and missing dependency confirmation were rejected. The original setup lock stayed unchanged.
 
 Scope covers the asserted graphs and candidate selection. Full OWL consistency, sector-specific SHACL, end-to-end provider publication and consumption, native desktop, visual acceptance, independent review and public release clearance remain outside this result.
+
+## Healthcare
+
+The [Healthcare recipe](../config/healthcare.yaml) selects Native and the optional `karabakom-ontology-fhir` JAR, release 5.0.0, with the core profile. A Native installation can also preview and install the local FHIR distribution through the existing ontology lifecycle. Activation and deactivation take effect on restart. The registry reports HEALTHCARE only while the root is selected. Studio displays Healthcare or Sanità.
+
+### Schema boundary
+
+Karabakom projection 1 preserves the original HL7 term IRIs, named OWL classes and properties, labels, and direct named subclass, subproperty, domain and range links between retained terms. The two new ontology identities prevent substitution for the original schema. The FHIR projection imports the versioned W5 projection in the same JAR. W5 has preliminary status and its original version identifier is a literal. The [generator](../tools/healthcare/project_fhir.py) checks this explicitly before emitting a separate version IRI.
+
+| Source | Named graph | Triples |
+|---|---|---:|
+| [HL7 FHIR R5](https://hl7.org/fhir/R5/fhir.ttl) | urn:karabakom:graph:ontology:fhir-r5 | 10,137 |
+| [HL7 W5](https://hl7.org/fhir/R5/w5.ttl) | urn:karabakom:graph:ontology:fhir-w5 | 139 |
+
+Keep [HL7 terms](https://hl7.org/fhir/R5/license.html), [derivative notice](../ontology/karabakom-ontology-fhir/src/main/resources/external/fhir/NOTICE.txt) and [source digests](../ontology/karabakom-ontology-fhir/src/main/resources/catalog/fhir-sources.json) together. With RDFLib 7.6.0 and both original files in a separate input directory, reproduce the projection from the repository root using a fresh output directory.
+
+```sh
+python3 tools/healthcare/project_fhir.py "$HL7_R5" "$OUTPUT"
+cmp "$OUTPUT/fhir.ttl" ontology/karabakom-ontology-fhir/src/main/resources/external/fhir/fhir.ttl
+cmp "$OUTPUT/w5.ttl" ontology/karabakom-ontology-fhir/src/main/resources/external/fhir/w5.ttl
+```
+
+Anonymous restrictions, instance data and external code systems are excluded. Untagged labels still require corroborating identifiers. No matcher, publication rule or AI setting changes. This scope provides schema discovery only. It cannot validate FHIR resources, establish clinical equivalence or support clinical decisions.
+
+### Restricted terminology
+
+**Real SNOMED CT use remains on hold.** Obtain licensed access and complete [vendor licensing review](https://docs.snomed.org/snomed-ct-practical-guides/vendor-introduction-to-snomed-ct/7-licensing) for the applicable deployment and territory before processing any release. The [standalone checker](../tools/healthcare/check_snomed.py) has no server, Studio, catalog, discovery or network integration. No terminology content ships. Keep all customer material outside the checkout, build, image and logs.
+
+In a trusted read-only directory supply the unmodified International RF2 Concept Snapshot named `sct2_Concept_Snapshot_INT_YYYYMMDD.txt` and a UTF-8 `review.json`. The following template is deliberately incomplete. A responsible operator must verify the release digest against approved evidence and record both approval references. These are local attestations. The program cannot verify legal rights, location, signatures or revocation.
+
+```json
+{
+  "decision": "PENDING",
+  "vendorApproval": "",
+  "customerApproval": "",
+  "territory": "",
+  "release": "YYYYMMDD",
+  "validThrough": "YYYYMMDD",
+  "sha256": ""
+}
+```
+
+The reviewed decision must be `APPROVED_FOR_LOCAL_LOOKUP` with two nonempty reference IDs, a two-letter uppercase territory, inclusive UTC dates and lowercase SHA-256. Use Python 3.10 or later. Pipe a single minimal JSON object with exactly three string fields into `python3 tools/healthcare/check_snomed.py --directory "$REVIEWED_DIR"`. Supply `system` equal to `http://snomed.info/sct`, `version` equal to `http://snomed.info/sct/900000000000207008/version/YYYYMMDD` for that release, and `code` as a 6–18 digit concept identifier. Never submit records, patient data or credentials.
+
+The checker scans the whole file per query and checks the digest before answering. It accepts a strict CRLF five-column snapshot up to 128 MiB and JSON inputs up to 4 KiB each. It reports ACTIVE (0), INACTIVE (1), ABSENT (2) or REJECTED (3). Only ACTIVE confirms an active row for this identifier in this snapshot. Duplicate queried rows, invalid fields, mismatched versions, missing approval and expired reviews fail closed. There is no full RF2 validation, SCTID check-digit verification, lookup by description, extension support, subsumption, mapping or clinical interpretation.
+
+### D34.10 verification
+
+The [Java tests](../libraries/karabakom-registry/src/test/java/org/karabakom/integration/HealthcarePackTest.java) cover preview isolation, release mismatch, distinct Patient and patient identities, Observation inheritance across graphs, untagged label evidence, MedicationRequest matching and an unrelated negative query. Java 27 packaging passed 24 selected tests. The packaged recipe yielded 10 documents, 10 graphs and 11,139 quads in both classpath orders, with composition identity `dffdf150c48ccb8e9a4a745180d77cc963a0e4ad76eb3a3237b7c5c553ee4885`. Generation reproduced both files byte for byte and rejected a different input digest.
+
+Three disposable HTTPS starts exercised preview, install, activation, deactivation and retirement. The sector appeared and disappeared after the respective restarts. Anonymous access, wrong acceptance digests and replayed actions were rejected. The setup lock remained unchanged. The notice check covered 26 project JARs, 245 ontology sources and 59 pinned runtime dependencies. Flutter analysis, 15 selected tests and the release Web build passed with existing translation and font warnings.
+
+Run `python3 -m unittest discover -s tools/healthcare` for six synthetic RF2 tests. No licensed release or vendor approval was available. Real terminology qualification, independent review, visual and desktop acceptance, end-to-end provider qualification and release clearance remain open.

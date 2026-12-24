@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "fhir",
+  "artifact": "karabakom-ontology-fhir",
+  "artifactVersion": "0.1.0-SNAPSHOT",
+  "catalog": "catalog/fhir.xml",
+  "sources": "catalog/fhir-sources.json",
+  "coordinates": {
+    "release": "5.0.0"
+  },
+  "entries": {
+    "default": {
+      "ontologyIri": "https://karabakom.org/projection/fhir-r5/fhir/",
+      "versionIri": "https://karabakom.org/projection/fhir-r5/fhir/1/"
+    }
+  },
+  "license": "CC0-1.0",
+  "displayName": "Karabakom projection of HL7 FHIR R5",
+  "support": [
+    "external/fhir/NOTICE.txt"
+  ],
+  "checksums": "external/fhir/SHA256SUMS"
+}

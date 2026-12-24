@@ -122,6 +122,12 @@
         </dependency>
         <dependency>
             <groupId>org.karabakom</groupId>
+            <artifactId>karabakom-ontology-fhir</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.karabakom</groupId>
             <artifactId>karabakom-ontology-saref4grid</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>

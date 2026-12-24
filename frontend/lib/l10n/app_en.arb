@@ -1021,6 +1021,7 @@
   "ontLocked": "This edition is protected or already active.",
   "ontExplicitApproval": "The operation needs an explicit selection or confirmation.",
   "domainRetail": "Retail and E-commerce",
+  "domainHealthcare": "Healthcare",
   "domainEnergy": "Energy",
   "domainIoT": "Internet of Things",
   "domainSmartBuildings": "Smart Buildings"

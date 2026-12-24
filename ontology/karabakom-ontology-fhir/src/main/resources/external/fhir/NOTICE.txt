@@ -1,0 +1,13 @@
+Karabakom schema projection 1 derived from HL7 FHIR R5 (5.0.0)
+Source materials by HL7 International, CC0-1.0
+https://hl7.org/fhir/R5/license.html
+https://creativecommons.org/publicdomain/zero/1.0/
+HL7 and FHIR are trademarks of Health Level Seven International.
+This derivative is not endorsed by HL7. It retains named declarations,
+labels and selected named edges, with new ontology and version identifiers.
+It excludes restrictions, terminology content and instances. It cannot
+validate clinical resources. No rights in external code systems are granted.
+
+Publisher SHA-256 and source URL
+0ced303dc994ef7a05613aca91d911ab463477ad779851a0e65195d39de5497d  https://hl7.org/fhir/R5/fhir.ttl
+9ab0113e95faa56abad52d5a0c4e4c454dca852ef46707c80dd4a05ce5413d15  https://hl7.org/fhir/R5/w5.ttl

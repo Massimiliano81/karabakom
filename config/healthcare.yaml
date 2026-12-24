@@ -1,0 +1,8 @@
+# org.karabakom.healthcare 1.0.0
+karabakom:
+  setup:
+    version: 1
+    ontologies:
+      native: {vocabulary-version: "0.1.0-SNAPSHOT"}
+      fhir: {release: "5.0.0"}
+    profiles: [core]

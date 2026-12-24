@@ -32,5 +32,6 @@
         <module>karabakom-ontology-goodrelations</module>
         <module>karabakom-ontology-saref4ener</module>
         <module>karabakom-ontology-saref4grid</module>
+        <module>karabakom-ontology-fhir</module>
     </modules>
 </project>

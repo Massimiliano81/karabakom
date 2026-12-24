@@ -304,6 +304,7 @@ class NativeScenario {
 
     # Current-edition sector recipes. Check the shared Core exactly once in the combined graph.
     for mode, families, counts in [
+            ("healthcare", ("fhir",), (10, 10, 11139)),
             ("energy", ("saref4ener", "saref4grid", "saref"), (11, 11, 5209)),
             ("iot", ("ssn",), (10, 9, 1676)),
             ("smart-buildings", ("saref",), (10, 10, 4390)),

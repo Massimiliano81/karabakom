@@ -111,3 +111,7 @@ ontology/karabakom-ontology-saref4ener/src/main/resources/META-INF/karabakom/* t
 ontology/karabakom-ontology-saref4grid/src/main/resources/external/saref4grid/** -text
 ontology/karabakom-ontology-saref4grid/src/main/resources/catalog/* text eol=lf
 ontology/karabakom-ontology-saref4grid/src/main/resources/META-INF/karabakom/* text eol=lf
+
+ontology/karabakom-ontology-fhir/src/main/resources/external/fhir/** -text
+ontology/karabakom-ontology-fhir/src/main/resources/catalog/* text eol=lf
+ontology/karabakom-ontology-fhir/src/main/resources/META-INF/karabakom/* text eol=lf

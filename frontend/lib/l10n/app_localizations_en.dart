@@ -3037,6 +3037,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get domainRetail => 'Retail and E-commerce';
 
   @override
+  String get domainHealthcare => 'Healthcare';
+
+  @override
   String get domainEnergy => 'Energy';
 
   @override

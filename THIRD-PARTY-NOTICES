@@ -82,6 +82,18 @@ https://saref.etsi.org/saref4grid/v2.1.1/
 Unmodified Turtle. Preserve the BSD-3-Clause conditions and disclaimers
 in external/saref4ener/LICENSE and external/saref4grid/LICENSE.
 
+Karabakom schema projection 1 derived from HL7 FHIR R5 (5.0.0)
+Source materials by HL7 International, CC0-1.0
+https://hl7.org/fhir/R5/license.html
+https://creativecommons.org/publicdomain/zero/1.0/
+HL7 and FHIR are trademarks of Health Level Seven International.
+This derivative is not endorsed by HL7. It retains named declarations,
+labels and selected named edges, with new ontology and version identifiers.
+It excludes restrictions, terminology content and instances. It cannot
+validate clinical resources. No rights in external code systems are granted.
+
+See external/fhir/NOTICE.txt for both original digests and URLs.
+
 SOSA and SSN, 19 October 2017, https://www.w3.org/TR/2017/REC-vocab-ssn-20171019/
 Copyright 2017 W3C/OGC. Copyright © 2017 Open Geospatial Consortium, Inc.
 All Rights Reserved. https://www.ogc.org/about-ogc/policies/copyright-notice-and-disclaimers/

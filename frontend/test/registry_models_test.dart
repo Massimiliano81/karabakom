@@ -9,6 +9,11 @@ import 'package:karabakom_studio/l10n/app_localizations_en.dart';
 import 'package:karabakom_studio/l10n/app_localizations_it.dart';
 
 void main() {
+  test('healthcare follows the interface language', () {
+    expect(domainLabel(AppLocalizationsEn(), 'HEALTHCARE'), 'Healthcare');
+    expect(domainLabel(AppLocalizationsIt(), 'HEALTHCARE'), 'Sanità');
+  });
+
   test('energy, IoT and building labels follow the interface language', () {
     const sectors = ['ENERGY', 'IOT', 'SMART_BUILDINGS'];
     expect(sectors.map((id) => domainLabel(AppLocalizationsEn(), id)), [

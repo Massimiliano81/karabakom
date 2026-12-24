@@ -1,8 +1,12 @@
 # Accepted first-public-release roadmap
 
+## D34.10 — Healthcare
+
+**24 December 2026.** The [FHIR R5 schema projection and isolated RF2 checker](docs/multi-domain-packs.md#healthcare) are submitted for review. The optional package keeps Native as the default. Production AI stays disabled. SNOMED CT remains customer-supplied and blocked for real use pending licensed access, vendor review and qualification. D34.11 awaits authorization.
+
 ## D34.9 — Energy, IoT and Smart Buildings
 
-**24 December 2026.** The maintainer approved D34.8 with its documented limitations. The [D34.9 sector packages and verification record](docs/multi-domain-packs.md#energy-iot-and-smart-buildings) are submitted for review. The two optional energy modules reuse SAREF Core. IoT and Smart Buildings reuse existing distributions. Native remains the default. Production AI stays disabled. D34.10 awaits authorization and the existing licensing gates remain in force.
+**24 December 2026.** The maintainer approved [D34.9](docs/multi-domain-packs.md#energy-iot-and-smart-buildings) with the recorded attribution, composition and qualification limitations. The two optional energy modules reuse SAREF Core. IoT and Smart Buildings reuse existing distributions.
 
 ## D34.8 — Retail and E-commerce
 
@@ -641,8 +645,8 @@ dependencies and historical publication traceability.
 | D34.6 | [Lifecycle, dependencies and governance](docs/administrative-ontologies-api.md#d346-lifecycle-and-dependencies) approved with the documented usage limit. |
 | D34.7 | [Studio implementation and evidence](docs/administrative-ontologies-api.md#d347-studio-administration) approved with documented limitations. |
 | D34.8 | [Retail and E-commerce](docs/multi-domain-packs.md#retail-and-e-commerce) approved with documented limitations. |
-| D34.9 | [Energy, IoT and Smart Buildings](docs/multi-domain-packs.md#energy-iot-and-smart-buildings) submitted for review. |
-| D34.10 | Healthcare, FHIR and licensed SNOMED CT support |
+| D34.9 | [Energy, IoT and Smart Buildings](docs/multi-domain-packs.md#energy-iot-and-smart-buildings) approved with documented limitations. |
+| D34.10 | [Healthcare](docs/multi-domain-packs.md#healthcare) submitted for review. FHIR R5 projection tested. SNOMED CT limited to synthetic offline checks. |
 | D34.11 | Integrated qualification |
 | D34.12 | Final maintainer acceptance |
 
