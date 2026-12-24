@@ -1,0 +1,18 @@
+name: Resource scope verification
+on:
+  push:
+    branches: [check-ux-b-8b87b47]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+      - run: mvn -B -ntp -pl libraries/karabakom-server -am test -Dtest=AdministrativeHttpTest,HumanAuthorizationIntegrationTest,CatalogRegistryTest -Dsurefire.failIfNoSpecifiedTests=false
