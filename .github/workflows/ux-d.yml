@@ -1,0 +1,28 @@
+name: Studio integrated demo
+on:
+  push:
+    branches: [check-ux-d-c135049]
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          git clone -q --depth 1 --branch 3.44.8 https://github.com/flutter/flutter.git "$env:RUNNER_TEMP/flutter"
+          "$env:RUNNER_TEMP/flutter/bin" >> $env:GITHUB_PATH
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter test --no-pub --reporter expanded test/studio_app_test.dart test/identity_provider_screen_test.dart test/registry_resource_picker_test.dart test/ux_correction_test.dart
+      - run: flutter build windows --release --no-pub
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Karabakom-Studio-Windows-c135049
+          path: frontend/build/windows/x64/runner/Release/
+          if-no-files-found: error
+          retention-days: 7
