@@ -1,8 +1,12 @@
 # Accepted first-public-release roadmap
 
+## D34.4 — External ontology import and language review
+
+**24 December 2026.** The maintainer requested the step following D34.3. The [customer import API](docs/administrative-ontologies-api.md#d344-customer-imports) is ready for review. The initial N-Triples profile stages original bytes and the administrator decision together. It preserves language tags and requires English scope and confirmation for untagged labels. Take a consistent backup before the first customer import. Older servers cannot reopen the new source graph. 141 focused tests passed. Packaged HTTPS, restart and rejection of altered source bytes passed. D34.5 semantic integration remains pending. AI stays disabled.
+
 ## D34.3 — Local ontology administration backend
 
-**24 December 2026.** The maintainer approved D34.2 and authorized D34.3. The [backend and verification record](docs/administrative-ontologies-api.md) are ready for review. A Local Administrator can inspect packaged roots, validate a proposed edition offline and record an inactive installation. 140 focused tests passed. A packaged HTTPS restart preserved the BFO receipt and the active Native composition. Back up before the first installation because older servers cannot open the new receipt graph. External imports and language support follow in D34.4. Activation remains deferred to D34.6. Production AI stays disabled.
+**24 December 2026.** The maintainer approved D34.2 and authorized D34.3. The [backend and verification record](docs/administrative-ontologies-api.md) are ready for review. A Local Administrator can inspect packaged roots, validate a proposed edition offline and record an inactive installation. 140 focused tests passed. A packaged HTTPS restart preserved the BFO receipt and the active Native composition. Back up before the first installation because older servers cannot open the new receipt graph. D34.4 builds on this backend. Activation remains deferred to D34.6. Production AI stays disabled.
 
 ## D34.2 — Administration / Ontologies
 
@@ -538,7 +542,7 @@ Configuration A (protected Native alone) is the installation default. Configurat
 is the optional shared enterprise foundation, with explicitly selected Commons
 modules and their required imports. C remains experimental.
 
-The governed English-only source-language policy is approved for future D34.4
+The governed English-only source-language policy is approved for D34.4
 and D34.5 implementation. Preserve original evidence and provenance. Accept
 explicit English tags and applicable variants. Admit untagged lexical content
 only within an authoritative or governed English scope. Require explicit administrator
@@ -610,7 +614,7 @@ dependencies and historical publication traceability.
 | D34.1.K.10 | [AR.10.9.E](docs/analysis/ar-10-9-ai-qualification.md#ar109e--first-release-decision) records the first-release NO-GO for production AI. The [24 December review](docs/analysis/ar-10-9-ai-qualification.md#d341k10-release-review) records the remaining K.7–K.9 evidence and review requirements. Limited K acceptance permits D34.2. Production AI remains LOCKED. |
 | D34.2 | [Functional design](docs/analysis/d34-2-ontologies.md) and [Studio prototype](docs/analysis/d34-2-ontologies.html) approved. |
 | D34.3 | [Ontology management backend](docs/administrative-ontologies-api.md) submitted for review. |
-| D34.4 | External ontology import, source-language declarations and administrator confirmation |
+| D34.4 | [External ontology import, language declarations and administrator confirmation](docs/administrative-ontologies-api.md#d344-customer-imports) submitted for review. |
 | D34.5 | Semantic integration and canonical identity, governed English evidence admission |
 | D34.6 | Lifecycle, dependencies and governance |
 | D34.7 | Studio implementation |

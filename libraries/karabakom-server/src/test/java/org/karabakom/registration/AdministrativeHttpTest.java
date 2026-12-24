@@ -49,6 +49,122 @@ public final class AdministrativeHttpTest {
     }
 
     @TempDir Path directory;
+    private static String encoded(String source) {
+        return java.util.Base64.getEncoder().encodeToString(source.getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Test void externalImportBindsSourceLanguageRightsAndInventoryAcrossRestart() throws Exception {
+        protectDirectory();
+        String base = "/api/v1/admin/ontologies";
+        String review = base+"/import/preview", install = base+"/import/install";
+        String source = """
+                <https://factory.example/maintenance> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2002/07/owl#Ontology> .
+                <https://factory.example/maintenance> <http://www.w3.org/2002/07/owl#versionIRI> <https://factory.example/maintenance/1.0> .
+                <https://factory.example/maintenance#Pump> <http://www.w3.org/2000/01/rdf-schema#label> "Pump"@en-GB .
+                <https://factory.example/maintenance#Pump> <http://www.w3.org/2004/02/skos/core#altLabel> "Water pump" .
+                <https://factory.example/maintenance#Pump> <http://www.w3.org/2000/01/rdf-schema#label> "Pompa"@it .
+                """;
+        var config = directory.resolve("karabakom.yaml");
+        String initial = """
+                karabakom:
+                  setup: {version: 1}
+                  persistence: {version: 1, type: tdb2, directory: db}
+                  administration: {version: 1, bootstrap: true, verifier-file: admin-verifier.json, web-origin: 'https://admin.example'}
+                """;
+        Files.writeString(config,initial);
+        var installation = new Installation(directory);
+        installation.apply();
+        LocalAdministrator.initialize(directory);
+        String secret = LocalAdministrator.takeSecret(directory).strip();
+        Files.writeString(config,initial.replace("bootstrap: true","bootstrap: false"));
+        String lock = installation.apply();
+        var policy = installation.administrationPolicy().orElseThrow();
+        var command = new com.google.gson.JsonObject();
+        try (var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation);
+             var handler = new AdministrativeHttp(new LocalAdministrator(directory,policy),policy,directory,store)) {
+            var head = store.current().id();
+            assertEquals(401,callJson(handler,"POST",review,"{}",null).code);
+            String token = JsonParser.parseString(call(handler,"POST","/api/v1/admin/login",secret,null).body())
+                    .getAsJsonObject().get("session").getAsString();
+            var page = JsonParser.parseString(call(handler,"GET",base,null,token).body()).getAsJsonObject();
+            command.add("revision",page.get("revision"));
+            command.addProperty("name","Maintenance");
+            command.addProperty("license","Internal");
+            command.addProperty("language","TAGGED");
+            String missing = "<https://factory.example/maintenance> <http://www.w3.org/2002/07/owl#imports> <https://absent.example/module> .";
+            for (var invalid : java.util.List.of("not RDF", source+missing,source.replace("factory.example","karabakom.org"),
+                    source.replace("maintenance#Pump","other#Pump"),source.replace("@en-GB","@it").replace("pump\" .","pump\"@it ."))) {
+                command.addProperty("source",encoded(invalid));
+                var rejected = callJson(handler,"POST",review,command.toString(),token);
+                assertEquals(422,rejected.code,rejected.body());
+                if (invalid.endsWith(missing)) assertTrue(rejected.body().contains("MISSING_IMPORT"));
+            }
+            command.addProperty("source",encoded("a".repeat(131073)));
+            assertEquals(413,callJson(handler,"POST",review,command.toString(),token).code);
+            command.addProperty("source",encoded(source));
+            var pending = callJson(handler,"POST",review,command.toString(),token);
+            assertEquals(200,pending.code,pending.body());
+            var attempted = command.deepCopy();
+            attempted.add("accept",JsonParser.parseString(pending.body()).getAsJsonObject().get("accept"));
+            attempted.addProperty("confirmEnglish",true);
+            attempted.addProperty("confirmRights",true);
+            assertEquals(409,callJson(handler,"POST",install,attempted.toString(),token).code);
+            command.addProperty("language","ENGLISH");
+            var reviewed = callJson(handler,"POST",review,command.toString(),token);
+            assertEquals(200,reviewed.code,reviewed.body());
+            var result = JsonParser.parseString(reviewed.body()).getAsJsonObject();
+            assertTrue(result.get("requiresEnglishConfirmation").getAsBoolean());
+            var evidence = result.getAsJsonObject("preview").getAsJsonObject("edition").getAsJsonObject("coordinates");
+            for (var key : java.util.List.of("english","untagged","other")) assertEquals(1,evidence.get(key).getAsInt());
+            var write = command.deepCopy();
+            write.add("accept",result.get("accept"));
+            write.addProperty("confirmEnglish",false);
+            write.addProperty("confirmRights",true);
+            assertEquals(409,callJson(handler,"POST",install,write.toString(),token).code);
+            write.addProperty("confirmEnglish",true);
+            write.addProperty("confirmRights",false);
+            assertEquals(409,callJson(handler,"POST",install,write.toString(),token).code);
+            write.addProperty("confirmRights",true);
+            write.addProperty("source",encoded(source.replace("Water","Coolant")));
+            assertEquals(409,callJson(handler,"POST",install,write.toString(),token).code);
+            assertTrue(store.ontologyReceipts().isEmpty());
+            write.add("source",command.get("source"));
+            var saved = callJson(handler,"POST",install,write.toString(),token);
+            assertEquals(200,saved.code,saved.body());
+            assertTrue(saved.body().contains("RIGHTS_AND_UNTAGGED_ENGLISH_CONFIRMED"));
+            assertFalse(saved.body().contains("Pompa"));
+            assertEquals(409,callJson(handler,"POST",install,write.toString(),token).code);
+            assertEquals(head,store.current().id());
+            assertEquals(lock,installation.show());
+        }
+        try (var store = Tdb2KnowledgeStore.openOwned(installation);
+             var handler = new AdministrativeHttp(new LocalAdministrator(directory,policy),policy,directory,store)) {
+            String token = JsonParser.parseString(call(handler,"POST","/api/v1/admin/login",secret,null).body())
+                    .getAsJsonObject().get("session").getAsString();
+            var page = call(handler,"GET",base,null,token);
+            assertTrue(page.body().contains("Maintenance") && page.body().contains("INSTALLED"),page.body());
+            command.add("revision",JsonParser.parseString(page.body()).getAsJsonObject().get("revision"));
+            assertEquals(409,callJson(handler,"POST",review,command.toString(),token).code);
+            var receipt = store.ontologyReceipts().getFirst();
+            assertEquals(ExternalOntology.sourceHash(source.getBytes(StandardCharsets.UTF_8)),receipt.preview().candidate());
+            String tagged = source.replace("maintenance/1.0","maintenance/2.0").replace("pump\" .","pump\"@en .");
+            command.addProperty("source",encoded(tagged));
+            command.addProperty("language","TAGGED");
+            var explicit = callJson(handler,"POST",review,command.toString(),token);
+            assertEquals(200,explicit.code,explicit.body());
+            var decision = JsonParser.parseString(explicit.body()).getAsJsonObject();
+            assertFalse(decision.get("requiresEnglishConfirmation").getAsBoolean());
+            command.add("accept",decision.get("accept"));
+            command.addProperty("confirmEnglish",false);
+            command.addProperty("confirmRights",true);
+            var successor = callJson(handler,"POST",install,command.toString(),token);
+            assertEquals(200,successor.code,successor.body());
+            assertTrue(successor.body().contains("RIGHTS_CONFIRMED"));
+            assertEquals(2,store.ontologyReceipts().size());
+            assertEquals(installation.verify(),store.current().metadata().composition());
+        }
+    }
+
     @Test void localOntologyStagingRequiresExplicitReviewAndPreservesTheRunningComposition() throws Exception {
         protectDirectory();
         String base = "/api/v1/admin/ontologies";

@@ -27,6 +27,7 @@ import org.karabakom.engine.query.QueryScope;
 import org.karabakom.engine.validation.*;
 import org.karabakom.setup.Installation;
 import org.karabakom.setup.OntologyInventory;
+import org.karabakom.setup.ExternalOntology;
 
 /** Embedded single-process store. Immutable named packets and snapshot membership live
  * in the same TDB2 transaction as the current pointer. Validation runs inside the
@@ -63,6 +64,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     private static final String HUMAN_USER_VALUE = INTERNAL + "human-user-value";
     private static final String HUMAN_MIGRATION = HUMAN_USERS + ":migration-v1";
     private static final String HUMAN_AUDIT = INTERNAL + "human-authorization-audit";
+    private static final String ONTOLOGY_SOURCES = INTERNAL + "ontology-sources";
     private static final String ONTOLOGY_STAGING = INTERNAL + "ontology-staging";
     private static final String AI = INTERNAL + "ai-providers";
     private static final String AI_AUDIT = INTERNAL + "ai-audit";
@@ -475,8 +477,9 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
 
     /** Local edition staging is private installation state, never part of a semantic snapshot. */
     public record OntologyReceipt(UUID id, String time, String actor, String inventory,
-            OntologyInventory.Preview preview) {
+            OntologyInventory.Preview preview, String importDecision) {
         public OntologyReceipt {
+            if (!Objects.equals(importDecision, decision(preview))) throw new IllegalArgumentException("Invalid decision");
             Objects.requireNonNull(id);
             Instant.parse(time);
             if (!"LOCAL_ADMINISTRATOR".equals(actor) || !inventory.matches("[a-f0-9]{64}")
@@ -484,6 +487,31 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                     || "native".equals(preview.edition().distribution()) || !preview.matches(inventory))
                 throw new IllegalArgumentException("Invalid ontology receipt");
         }
+    }
+
+    private static String decision(OntologyInventory.Preview preview) {
+        var edition = preview.edition();
+        if (!edition.distribution().equals("external-"+preview.candidate())) return null;
+        var evidence = edition.coordinates();
+        if (!preview.candidate().equals(evidence.get("sha256"))) throw new IllegalArgumentException();
+        if ("0".equals(evidence.get("untagged"))) return "RIGHTS_CONFIRMED";
+        if (!"ENGLISH".equals(evidence.get("language"))) throw new IllegalArgumentException();
+        return "RIGHTS_AND_UNTAGGED_ENGLISH_CONFIRMED";
+    }
+
+    private void verifySources(List<OntologyReceipt> receipts) {
+        var sources = dataset.getNamedModel(ONTOLOGY_SOURCES);
+        var property = sources.createProperty(ONTOLOGY_SOURCES);
+        long count = 0;
+        for (var receipt : receipts) {
+            if (receipt.importDecision()==null) continue;
+            var subject = sources.createResource(ONTOLOGY_SOURCES+":"+receipt.id());
+            var bytes = Base64.getDecoder().decode(subject.getRequiredProperty(property).getString());
+            if (!ExternalOntology.sourceHash(bytes).equals(receipt.preview().candidate()))
+                throw new IllegalStateException("ONTOLOGY_SOURCE");
+            count++;
+        }
+        if (sources.size()!=count) throw new IllegalStateException("ONTOLOGY_SOURCE");
     }
 
     /** Read selectable descriptors against this owner's loaded composition. */
@@ -524,17 +552,36 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     /** Compare and append the validated inactive edition and its audit evidence atomically. */
     public OntologyReceipt stageOntology(List<OntologyReceipt> expected, String inventory,
             OntologyInventory.Preview preview, Runnable authorize) {
+        return stageOntology(expected,inventory,preview,null,false,false,authorize);
+    }
+
+    /** Commit original source and decision in one private transaction. */
+    public OntologyReceipt stageOntology(List<OntologyReceipt> expected, String inventory,
+            OntologyInventory.Preview preview, byte[] source, boolean rights, boolean english, Runnable authorize) {
+        String decision = decision(preview);
+        if ((source==null) != (decision==null)) throw new IllegalArgumentException();
+        byte[] bytes = source==null ? null : source.clone();
+        if (bytes!=null && (!rights || english!="RIGHTS_AND_UNTAGGED_ENGLISH_CONFIRMED".equals(decision)
+                || !ExternalOntology.sourceHash(bytes).equals(preview.candidate()))) throw new IllegalArgumentException();
         return transaction(true, () -> {
             var before = stagedOntologies();
             if (!before.equals(expected) || !metadata().composition().equals(preview.composition()))
                 throw new ConcurrentModificationException();
             if (before.size() >= 256) throw new IllegalStateException("ONTOLOGY_LIMIT");
-            if (before.stream().anyMatch(r -> r.preview().digest().equals(preview.digest())))
+            if (before.stream().anyMatch(r -> r.preview().digest().equals(preview.digest())
+                    || decision!=null && r.importDecision()!=null
+                    && (r.preview().candidate().equals(preview.candidate())
+                    || r.preview().edition().versionIri().equals(preview.edition().versionIri()))))
                 throw new ConcurrentModificationException();
             var receipt = new OntologyReceipt(UUID.randomUUID(),Instant.now().toString(),
-                    "LOCAL_ADMINISTRATOR",inventory,preview);
+                    "LOCAL_ADMINISTRATOR",inventory,preview,decision);
             var graph = dataset.getNamedModel(ONTOLOGY_STAGING);
             authorize.run();
+            if (bytes!=null) {
+                var sources = dataset.getNamedModel(ONTOLOGY_SOURCES);
+                sources.add(sources.createResource(ONTOLOGY_SOURCES+":"+receipt.id()),
+                        sources.createProperty(ONTOLOGY_SOURCES),Base64.getEncoder().encodeToString(bytes));
+            }
             graph.add(graph.createResource(ONTOLOGY_STAGING + ":" + receipt.id()),
                     graph.createProperty(ONTOLOGY_STAGING),JSON.toJson(receipt));
             return receipt;
@@ -1258,6 +1305,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         dataset.listNames().forEachRemaining(stored::add);
         if (stored.contains(ONTOLOGY_STAGING)) {
             receiptIndex = stagedOntologies();
+            verifySources(receiptIndex);
+            if (stored.contains(ONTOLOGY_SOURCES)) graphs.add(ONTOLOGY_SOURCES);
             graphs.add(ONTOLOGY_STAGING);
         }
         if (stored.contains(WORKSPACE)) graphs.add(WORKSPACE);

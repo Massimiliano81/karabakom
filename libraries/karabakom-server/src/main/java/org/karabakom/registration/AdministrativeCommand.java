@@ -18,14 +18,18 @@ final class AdministrativeCommand {
     private AdministrativeCommand() {}
 
     static JsonObject parse(HttpExchange exchange) throws IOException {
+        return parse(exchange,8192);
+    }
+
+    static JsonObject parse(HttpExchange exchange, int limit) throws IOException {
         var types = exchange.getRequestHeaders().get("Content-Type");
         if (types == null || types.size() != 1
                 || !types.getFirst().toLowerCase(Locale.ROOT).matches("application/json(?:;[ \\t]*charset=utf-8)?")
                 || exchange.getRequestHeaders().containsKey("Content-Encoding")) throw new IllegalArgumentException();
-        byte[] bytes = exchange.getRequestBody().readNBytes(8193);
+        byte[] bytes = exchange.getRequestBody().readNBytes(limit+1);
         try (var reader = new JsonReader(new StringReader(
                 StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString()))) {
-            if (bytes.length > 8192) throw new IllegalArgumentException();
+            if (bytes.length > limit) throw new IllegalArgumentException();
             reader.setStrictness(Strictness.STRICT);
             reader.beginObject();
             var body = new JsonObject();

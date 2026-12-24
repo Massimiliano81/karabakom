@@ -13,6 +13,7 @@ import java.util.concurrent.Semaphore;
 import org.karabakom.persistence.Tdb2KnowledgeStore;
 import org.karabakom.persistence.Tdb2KnowledgeStore.OntologyReceipt;
 import org.karabakom.setup.OntologyInventory;
+import org.karabakom.setup.ExternalOntology;
 import static org.karabakom.registration.AdministrativeHttp.reply;
 
 /** Local Administrator only. Never write the active composition or install network resources. */
@@ -36,7 +37,7 @@ final class OntologyAdministration {
 
     private static Optional<OntologyReceipt> installed(OntologyInventory inventory, List<OntologyReceipt> history,
                                                         OntologyInventory.Edition edition) {
-        return history.stream().filter(r -> inventory.identity().equals(r.inventory())
+        return history.stream().filter(r -> (r.importDecision()!=null || inventory.identity().equals(r.inventory()))
                 && r.preview().edition().equals(edition)).findFirst();
     }
 
@@ -56,9 +57,16 @@ final class OntologyAdministration {
         return value.getAsString();
     }
 
+    private static List<OntologyInventory.Edition> entries(OntologyInventory inventory,List<OntologyReceipt> history) {
+        var entries = new ArrayList<>(inventory.entries());
+        for (var receipt : history)
+            if (receipt.importDecision()!=null) entries.add(receipt.preview().edition());
+        return entries;
+    }
+
     private static Object page(OntologyInventory inventory,List<OntologyReceipt> history,String revision,
                                boolean audit,int offset) {
-        var entries = inventory.entries();
+        var entries = entries(inventory,history);
         int count = audit ? history.size() : entries.size();
         if (offset<0 || offset%PAGE!=0 || offset>0 && offset>=count) throw new IllegalArgumentException();
         int end = Math.min(count,offset+PAGE);
@@ -82,22 +90,81 @@ final class OntologyAdministration {
         return result;
     }
 
+    private static boolean flag(JsonObject input,String name) {
+        var value = input.get(name);
+        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) throw new IllegalArgumentException();
+        return value.getAsBoolean();
+    }
+
+    private record Review(OntologyInventory.Preview preview, String accept, boolean requiresEnglishConfirmation) {}
+
+    private Object external(JsonObject input,List<OntologyReceipt> history,String revision,boolean install,
+                            Runnable authorize) throws IOException {
+        var fields = new HashSet<>(Set.of("revision","source","name","license","language"));
+        if (install) fields.addAll(Set.of("accept","confirmRights","confirmEnglish"));
+        if (!input.keySet().equals(fields) || !input.get("source").isJsonPrimitive()
+                || !input.getAsJsonPrimitive("source").isString()) throw new IllegalArgumentException();
+        byte[] source = Base64.getDecoder().decode(input.get("source").getAsString());
+        String name = text(input,"name"), license = text(input,"license"), language = text(input,"language");
+        if (source.length>131072) throw new IllegalStateException("ONTOLOGY_RESPONSE_LIMIT");
+        OntologyInventory.Preview preview;
+        try {
+            preview = ExternalOntology.inspect(inventory,directory,source,name,license,language);
+        } catch (IllegalArgumentException invalid) {
+            throw new InvalidSource(invalid.getMessage());
+        }
+        var edition = preview.edition();
+        for (var receipt : history) {
+            if (receipt.importDecision()==null) continue;
+            var prior = receipt.preview().edition();
+            if (prior.versionIri().equals(edition.versionIri()) || prior.distribution().equals(edition.distribution()))
+                throw new IllegalStateException("DUPLICATE_EDITION");
+            if (!prior.ontologyIri().equals(edition.ontologyIri()) &&
+                    (prior.ontologyIri().startsWith(edition.ontologyIri()+"/")
+                    || edition.ontologyIri().startsWith(prior.ontologyIri()+"/")))
+                throw new IllegalStateException("NAMESPACE_CONFLICT");
+        }
+        if (JSON.toJson(preview).getBytes(StandardCharsets.UTF_8).length>3500)
+            throw new IllegalStateException("ONTOLOGY_RESPONSE_LIMIT");
+        boolean untagged = !"0".equals(edition.coordinates().get("untagged"));
+        String accept = ExternalOntology.acceptance(revision,preview);
+        if (!install) return new Review(preview,accept,untagged);
+        if (!accept.equals(text(input,"accept"))) throw new ConcurrentModificationException();
+        boolean rights = flag(input,"confirmRights"), english = flag(input,"confirmEnglish");
+        if (!rights || english!=untagged || untagged && !language.equals("ENGLISH"))
+            throw new IllegalStateException("CONFIRMATION_REQUIRED");
+        return store.stageOntology(history,inventory.identity(),preview,source,rights,english,authorize);
+    }
+
+    private static final class InvalidSource extends RuntimeException {
+        InvalidSource(String code) { super(code); }
+    }
+
     void handle(HttpExchange exchange,String path,Runnable authorize) throws IOException {
         boolean acquired = false;
         try {
             String method = exchange.getRequestMethod();
             boolean first = method.equals("GET") && path.equals(BASE);
             String action = path.substring(BASE.length());
-            if (!first && (!method.equals("POST") || !Set.of("/page","/history","/detail","/preview","/install").contains(action))) {
+            if (!first && (!method.equals("POST") || !Set.of("/page","/history","/detail","/preview","/install","/import/preview","/import/install").contains(action))) {
                 reply(exchange,404,"Not found");
                 return;
             }
-            JsonObject input = first ? new JsonObject() : AdministrativeCommand.parse(exchange);
+            boolean external = action.startsWith("/import/");
+            if (external && !(acquired = validation.tryAcquire())) {
+                reply(exchange,429,"VALIDATION_BUSY");
+                return;
+            }
+            JsonObject input = first ? new JsonObject() : external ? AdministrativeCommand.parse(exchange,180224)
+                    : AdministrativeCommand.parse(exchange);
             var history = store.ontologyReceipts();
             var revision = revision(inventory,history);
             if (!first && !revision.equals(text(input,"revision"))) throw new ConcurrentModificationException();
             Object response;
-            if (first || action.equals("/page") || action.equals("/history")) {
+            if (external) {
+                authorize.run();
+                response = external(input,history,revision,action.equals("/import/install"),authorize);
+            } else if (first || action.equals("/page") || action.equals("/history")) {
                 if (!first && (!input.keySet().equals(Set.of("revision","offset"))
                         || !input.get("offset").isJsonPrimitive() || !input.getAsJsonPrimitive("offset").isNumber()))
                     throw new IllegalArgumentException();
@@ -106,7 +173,7 @@ final class OntologyAdministration {
             } else if (action.equals("/detail")) {
                 if (!input.keySet().equals(Set.of("revision","distribution","entry"))) throw new IllegalArgumentException();
                 String distribution = text(input,"distribution"), entry = text(input,"entry");
-                response = inventory.entries().stream().filter(e -> e.distribution().equals(distribution)
+                response = entries(inventory,history).stream().filter(e -> e.distribution().equals(distribution)
                         && e.aliases().contains(entry)).findFirst().orElseThrow();
             } else {
                 boolean install = action.equals("/install");
@@ -140,10 +207,15 @@ final class OntologyAdministration {
                 reply(exchange,413,"ONTOLOGY_RESPONSE_LIMIT");
                 return;
             }
-            if (!action.equals("/install") && !history.equals(store.ontologyReceipts()))
+            if (!action.endsWith("/install") && !history.equals(store.ontologyReceipts()))
                 throw new ConcurrentModificationException();
             authorize.run();
             reply(exchange,200,body);
+        } catch (InvalidSource invalid) {
+            var code = Objects.toString(invalid.getMessage(),"");
+            reply(exchange,422,Set.of("INVALID_NTRIPLES","INVALID_EDITION","INVALID_NAMESPACE","MISSING_IMPORT",
+                    "NAMESPACE_CONFLICT","INVALID_LABEL","INVALID_DECLARATION","NO_ENGLISH_EVIDENCE").contains(code)
+                    ? code : "INVALID_SOURCE");
         } catch (SecurityException denied) {
             reply(exchange,403,"Forbidden");
         } catch (ConcurrentModificationException stale) {
@@ -154,7 +226,9 @@ final class OntologyAdministration {
             reply(exchange,400,"Invalid ontology request");
         } catch (IllegalStateException conflict) {
             String code = Objects.toString(conflict.getMessage(),"");
-            if (Set.of("PROTECTED_OR_ACTIVE","EXPLICIT_SELECTION","ONTOLOGY_LIMIT","DEPENDENCY_CYCLE").contains(code))
+            if (code.equals("ONTOLOGY_RESPONSE_LIMIT")) reply(exchange,413,code);
+            else if (Set.of("DUPLICATE_EDITION","NAMESPACE_CONFLICT","CONFIRMATION_REQUIRED",
+                    "PROTECTED_OR_ACTIVE","EXPLICIT_SELECTION","ONTOLOGY_LIMIT","DEPENDENCY_CYCLE").contains(code))
                 reply(exchange,409,code);
             else reply(exchange,503,"Ontology operation unavailable");
         } catch (IOException | RuntimeException unavailable) {

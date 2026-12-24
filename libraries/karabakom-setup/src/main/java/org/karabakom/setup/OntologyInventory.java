@@ -24,7 +24,7 @@ public final class OntologyInventory {
         }
     }
 
-    private static String pin(String inventory,String current,String candidate,Edition edition,
+    static String pin(String inventory,String current,String candidate,Edition edition,
                               List<String> dependencies,int documents) {
         return Composition.identity(Inventory.JSON.toJsonTree(
                 List.of(inventory,current,candidate,edition,dependencies,documents)));
@@ -81,11 +81,7 @@ public final class OntologyInventory {
         var edition = entries.stream().filter(e -> e.distribution().equals(distribution) && e.aliases().contains(entry))
                 .findFirst().orElseThrow(NoSuchElementException::new);
         if (edition.protectedRoot() || edition.active()) throw new IllegalStateException("PROTECTED_OR_ACTIVE");
-        var intent = Intent.read(directory.resolve("karabakom.yaml"));
-        if (!new Installation(directory).show().equals(lock)
-                || !Composition.identity(Inventory.JSON.toJsonTree(intent)).equals(
-                JsonParser.parseString(lock).getAsJsonObject().get("configurationDigest").getAsString()))
-            throw new ConcurrentModificationException();
+        var intent = verifiedIntent(directory);
         var choices = new TreeMap<>(intent.ontologies());
         if (choices.putIfAbsent(distribution,new Intent.Selection(true,edition.entry(),Map.of())) != null)
             throw new IllegalStateException("EXPLICIT_SELECTION");
@@ -109,5 +105,26 @@ public final class OntologyInventory {
             return new Preview(composition,loaded.identity(),edition,required,documents,
                     pin(identity,composition,loaded.identity(),edition,required,documents));
         }
+    }
+
+    private Intent verifiedIntent(Path directory) throws IOException {
+        var intent = Intent.read(directory.resolve("karabakom.yaml"));
+        if (!new Installation(directory).show().equals(lock)
+                || !Composition.identity(Inventory.JSON.toJsonTree(intent)).equals(
+                JsonParser.parseString(lock).getAsJsonObject().get("configurationDigest").getAsString()))
+            throw new ConcurrentModificationException();
+        return intent;
+    }
+
+    Set<String> loadedIdentities(Path directory) throws IOException {
+        verifiedIntent(directory);
+        var ids = new HashSet<String>();
+        var documents = JsonParser.parseString(lock).getAsJsonObject().getAsJsonObject("documents");
+        for (var item : documents.entrySet()) {
+            var document = item.getValue().getAsJsonObject();
+            for (var key : List.of("ontologyIris","versionIris"))
+                document.getAsJsonArray(key).forEach(id -> ids.add(id.getAsString()));
+        }
+        return ids;
     }
 }
