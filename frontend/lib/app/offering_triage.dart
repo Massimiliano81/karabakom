@@ -227,6 +227,9 @@ class _OfferingTriageState extends State<OfferingTriage> {
     children: [SelectableText(text)],
   );
 
+  String readableConcept(String iri) => iri.split(RegExp(r'[:/#]')).last
+      .replaceAllMapped(RegExp(r'([a-z])([A-Z])'), (m) => '${m[1]} ${m[2]}');
+
   Widget search() {
     final valid = query.text.trim().length >= 2 && query.text.length <= 100;
     return Column(
@@ -280,7 +283,11 @@ class _OfferingTriageState extends State<OfferingTriage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(offering(selected!), style: Theme.of(context).textTheme.titleMedium),
+        Text([
+          offering(selected!),
+          for (final entry in targets!['targets'])
+            if (entry['category'] == 'CAPABILITY') name(entry),
+        ].join(' · '), style: Theme.of(context).textTheme.titleMedium),
         if (selected!['outcome'] == 'TRIAGE') ...[
           Text(issue(selected!)),
           Text(s.uxGuide),
@@ -326,9 +333,11 @@ class _OfferingTriageState extends State<OfferingTriage> {
               style: Theme.of(context).textTheme.titleMedium),
           details((target!['path'] as List).join(' › ')),
           Text(s.offIndependent),
+          if (current != null && current['retired'] == false)
+            Text('${s.uxCurrent} · ${readableConcept(current["concept"])}'),
           if (current != null)
             ExpansionTile(
-              title: Text(current['retired'] ? s.offRetired : s.uxCurrent),
+              title: Text(current['retired'] ? s.offRetired : s.detailTechnicalReferencesAndProvenance),
               children: [
                 SelectableText(
                   [

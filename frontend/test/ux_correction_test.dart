@@ -61,6 +61,11 @@ void main() {
     await tap(find.text('Get work order'));
     final save = find.widgetWithText(OutlinedButton, 'Save correction');
     expect(tester.widget<OutlinedButton>(save).onPressed, isNull);
+    await tester.enterText(find.byType(TextField).last, 'order');
+    await tester.pumpAndSettle();
+    expect(find.text('Get work order'), findsNothing);
+    await tap(find.byIcon(Icons.search));
+    await tap(find.text('Get work order'));
     await tester.enterText(find.byType(TextField).first, 'Retrieve by ID');
     await tester.pumpAndSettle();
     await tap(save);

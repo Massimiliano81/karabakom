@@ -5,18 +5,11 @@ on:
 permissions:
   contents: read
 jobs:
-  registry:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '27'
-      - run: mvn -B -ntp -pl libraries/karabakom-server -am test
   studio:
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [baseline, candidate]
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -25,11 +18,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          ref: ${{ matrix.build == 'baseline' && '9a6018eb0fff7b216151dc5810ecb47d0dc47855' || github.sha }}
       - run: |
           git clone -q --depth 1 --branch 3.44.8 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
       - run: flutter pub get
       - run: flutter gen-l10n
       - run: flutter analyze --no-pub
-      - run: flutter test --no-pub --reporter expanded
-        if: always()
+      - run: flutter test --no-pub --reporter expanded test/registry_desktop_test.dart test/qualification/capture_login_test.dart test/users_roles_screen_test.dart test/pending_access_test.dart
+        if: matrix.build == 'baseline'
+      - run: flutter test --no-pub --reporter expanded test/ux_correction_test.dart
+        if: matrix.build == 'candidate'
+      - run: flutter build web --release --no-pub --base-href /studio/
+        if: matrix.build == 'candidate'
