@@ -25,7 +25,7 @@ import org.slf4j.LoggerFactory;
 final class AdministrativeUsersHttp {
     private static final UUID ADMIN_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final Set<String> UPDATE_FIELDS = Set.of("version", "roles", "disabled",
-            "registryResources", "discoveryResources", "reviewRevisions", "mappingReviewRevisions",
+            "discoveryResources", "reviewRevisions", "mappingReviewRevisions",
             "revokeDirectPermissions");
     private final Tdb2KnowledgeStore store;
 
@@ -115,8 +115,7 @@ final class AdministrativeUsersHttp {
                 if (!old.directPermissions().containsAll(revoked)) throw new IllegalArgumentException();
                 var direct = new HashSet<>(old.directPermissions()); direct.removeAll(revoked);
                 var previous = old.managed();
-                Set<String> registry = body.has("registryResources")
-                        ? values(body.getAsJsonArray("registryResources"), 10000, 512) : previous.registryResources();
+                Set<String> registry = previous.registryResources();
                 Set<String> discovery = body.has("discoveryResources")
                         ? values(body.getAsJsonArray("discoveryResources"), 10000, 512) : previous.discoveryResources();
                 Set<String> mapping = body.has("mappingReviewRevisions")

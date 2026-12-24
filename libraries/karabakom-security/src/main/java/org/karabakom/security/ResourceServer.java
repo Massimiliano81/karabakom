@@ -71,11 +71,11 @@ public final class ResourceServer {
         private boolean rolePermission(String permission) {
             return roles.stream().anyMatch(role -> role.permissions().contains(permission));
         }
-        private Set<String> registry(String permission) {
-            var resources = new HashSet<String>();
-            if (directPermissions.contains(permission)) resources.addAll(registryResources);
-            if (rolePermission(permission)) resources.addAll(managedRegistry);
-            return Set.copyOf(resources);
+        private RegistryGrant registry(String permission) {
+            if (disabled || !permission.startsWith("registry:")) return null;
+            if (rolePermission(permission)) return new RegistryGrant(permissions(), Set.of(), true);
+            return directPermissions.contains(permission)
+                    ? new RegistryGrant(permissions(), registryResources, false) : null;
         }
         private Map<String,ProviderPolicy.Jurisdiction> reviews(String permission) {
             var revisions = new HashMap<String,ProviderPolicy.Jurisdiction>();
@@ -152,7 +152,8 @@ public final class ResourceServer {
         var grant = managed.get();
         var permissions = new HashSet<String>(grant.permissions());
         permissions.retainAll(caller.scopes);
-        permissions.removeIf(permission -> permission.startsWith("registry:") && grant.registry(permission).isEmpty()
+        permissions.removeIf(permission -> permission.startsWith("registry:") && !grant.rolePermission(permission)
+                        && grant.registryResources().isEmpty()
                 || ProviderPolicy.CONSUMER_PERMISSIONS.contains(permission) && grant.consumer(permission).resources().isEmpty()
                 || permission.startsWith("mapping:review:") && grant.reviews(permission).isEmpty());
         return Set.copyOf(permissions);
@@ -493,9 +494,19 @@ public final class ResourceServer {
                 && ApplicationRole.ALL.permissions().contains(permission);
     }
 
-    private ProviderPolicy.Operator operator(Principal caller, String permission) {
+    private record RegistryGrant(Set<String> permissions, Set<String> resources, boolean entireRegistry) {
+        static RegistryGrant exact(ProviderPolicy.Operator operator) {
+            return operator == null ? null : new RegistryGrant(operator.permissions(), operator.resources(), false);
+        }
+
+        boolean covers(Set<String> required, Map<String,String> generated) {
+            return entireRegistry || scopedResources(resources, required, generated);
+        }
+    }
+
+    private RegistryGrant operator(Principal caller, String permission) {
         if (caller.administratorSession != null) return administratorPermission(caller, permission)
-                ? new ProviderPolicy.Operator(ApplicationRole.ALL.permissions(), administratorResources) : null;
+                ? new RegistryGrant(ApplicationRole.ALL.permissions(), administratorResources, true) : null;
         if (caller.human) {
             if (!policy.humanClient(caller.client) || !caller.scopes.contains("openid")
                     || !caller.scopes.containsAll(policy.requiredScopes())) return null;
@@ -503,17 +514,17 @@ public final class ResourceServer {
             if (humanLookup != null || requireHumanLookup) {
                 if (managed.isEmpty()) return null;
                 var grant = managed.get();
-                return grant.disabled() ? null : new ProviderPolicy.Operator(grant.permissions(), grant.registry(permission));
+                return grant.registry(permission);
             }
-            return policy.humanOperators().get(caller.subject);
+            return RegistryGrant.exact(policy.humanOperators().get(caller.subject));
         }
-        return policy.humanClient(caller.client) ? null : policy.operators().get(caller.client);
+        return policy.humanClient(caller.client) ? null : RegistryGrant.exact(policy.operators().get(caller.client));
     }
 
-    private ProviderPolicy.Operator retainedOperator(String issuer, String client, String subject, String permission) {
+    private RegistryGrant retainedOperator(String issuer, String client, String subject, String permission) {
         if (administratorIdentity(issuer, client, subject)) return administratorSessions != null
                 && ApplicationRole.ALL.permissions().contains(permission)
-                ? new ProviderPolicy.Operator(ApplicationRole.ALL.permissions(), administratorResources) : null;
+                ? new RegistryGrant(ApplicationRole.ALL.permissions(), administratorResources, true) : null;
         if (!policy.issuer().equals(issuer)) return null;
         if (policy.humanClient(client)) {
             if (client.equals(subject)) return null;
@@ -522,11 +533,11 @@ public final class ResourceServer {
             if (lookup != null || requireHumanLookup) {
                 if (managed.isEmpty()) return null;
                 var grant = managed.get();
-                return grant.disabled() ? null : new ProviderPolicy.Operator(grant.permissions(), grant.registry(permission));
+                return grant.registry(permission);
             }
-            return policy.humanOperators().get(subject);
+            return RegistryGrant.exact(policy.humanOperators().get(subject));
         }
-        return policy.operators().get(client);
+        return RegistryGrant.exact(policy.operators().get(client));
     }
 
     private ProviderPolicy.Reviewer reviewer(Principal caller, String permission) {
@@ -627,13 +638,13 @@ public final class ResourceServer {
     }
 
     /** Return the live exact Registry read jurisdiction for trusted query planning.
-     * An empty optional is the initialized administrator's unrestricted scope. */
+     * An empty optional means unrestricted Registry reads, never administrative identity. */
     public Optional<Set<String>> registryReadResources(Principal caller,UUID correlation) {
         govern(caller,Operation.READ,Set.of(),correlation);
         if (administratorPermission(caller,Operation.READ.permission)) return Optional.empty();
         var grant = operator(caller,Operation.READ.permission);
         if (grant == null) throw new SecurityException("RESOURCE_DENIED");
-        return Optional.of(grant.resources());
+        return grant.entireRegistry() ? Optional.empty() : Optional.of(grant.resources());
     }
 
     /** A single request's initial Registry jurisdiction. Every tentative decision
@@ -649,21 +660,22 @@ public final class ResourceServer {
 
     public final class RegistryReadAuthority {
         private final Principal caller;
-        private final ProviderPolicy.Operator grant;
+        private final RegistryGrant grant;
         private final boolean administrator;
-        private RegistryReadAuthority(Principal caller,ProviderPolicy.Operator grant,boolean administrator) {
+        private RegistryReadAuthority(Principal caller,RegistryGrant grant,boolean administrator) {
             this.caller=caller;
             this.grant=grant;
             this.administrator=administrator;
         }
+        public boolean administrator() { return administrator; }
         public Optional<Set<String>> resources() {
-            return administrator ? Optional.empty() : Optional.of(grant.resources());
+            return grant.entireRegistry() ? Optional.empty() : Optional.of(grant.resources());
         }
         public void govern(Set<String> resources,Map<String,String> generatedSources,UUID correlation) {
             boolean allowed = authenticatedContext(caller) && (administrator
                     || caller.scopes.contains(Operation.READ.permission)
                     && grant.permissions().contains(Operation.READ.permission)
-                    && scopedResources(grant.resources(),resources,generatedSources));
+                    && grant.covers(resources,generatedSources));
             emit(correlation,allowed ? "AUTHORIZED" : "RESOURCE_DENIED",allowed ? caller : null,
                     null,Operation.READ,allowed && resources.size()==1 ? resources.iterator().next() : null);
             if (!allowed) throw new SecurityException("RESOURCE_DENIED");
@@ -681,12 +693,12 @@ public final class ResourceServer {
         boolean administrator = valid && caller.administratorSession != null
                 && ApplicationRole.ALL.permissions().contains(operation.permission);
         var grant = !valid ? null : caller.administratorSession != null
-                ? administrator ? new ProviderPolicy.Operator(ApplicationRole.ALL.permissions(), administratorResources) : null
+                ? administrator ? new RegistryGrant(ApplicationRole.ALL.permissions(), administratorResources, true) : null
                 : operator(caller, operation.permission);
         boolean allowed = grant != null && operation.permission.startsWith("registry:")
                 && (administrator
                     || caller.scopes.contains(operation.permission) && grant.permissions().contains(operation.permission)
-                    && scopedResources(grant.resources(), resources, generatedSources));
+                    && grant.covers(resources, generatedSources));
         emit(correlation, allowed ? "AUTHORIZED" : "RESOURCE_DENIED", valid ? caller : null, null, operation,
                 allowed && resources.size() == 1 ? resources.iterator().next() : null);
         if (!allowed) throw new SecurityException("RESOURCE_DENIED");
@@ -724,7 +736,7 @@ public final class ResourceServer {
             boolean allowed = authenticatedContext(caller) && grant != null
                     && (administrator || caller.scopes.contains(operation.permission)
                     && grant.permissions().contains(operation.permission)
-                    && scopedResources(grant.resources(), resources.resources(), resources.generatedSources()));
+                    && grant.covers(resources.resources(), resources.generatedSources()));
             emit(correlation, allowed ? "AUTHORIZED" : "RESOURCE_DENIED", allowed ? caller : null,
                     null, operation, allowed && resources.resources().size() == 1
                             ? resources.resources().iterator().next() : null);
@@ -750,7 +762,7 @@ public final class ResourceServer {
         return (policy.issuer().equals(issuer) || administratorIdentity(issuer,client,subject))
                 && operator!=null && !policy.providers().containsKey(client)
                 && operator.permissions().contains(Operation.AUTHORITY_ISSUE.permission)
-                && (administratorIdentity(issuer,client,subject) || operator.resources().containsAll(resources));
+                && (administratorIdentity(issuer,client,subject) || operator.covers(resources,Map.of()));
     }
 
     /** Require a live reviewer and exact local and signed permission before resolving private state. */
@@ -973,7 +985,7 @@ public final class ResourceServer {
         var provider = policy.providers().get(client);
         boolean administrator = administratorIdentity(issuer,client,subject);
         if (!(issuer.equals(policy.issuer()) || administrator) || operator == null || !operator.permissions().contains(operation.permission)
-                || !administrator && !scopedResources(operator.resources(), resources, generatedSources)
+                || !administrator && !operator.covers(resources, generatedSources)
                 || (!policy.humanClient(client) && ownerClients.contains(client)) || ownerSubjects.contains(subject)
                 || provider != null && owner.equals(provider.provider())) throw new SecurityException("RESOURCE_DENIED");
     }

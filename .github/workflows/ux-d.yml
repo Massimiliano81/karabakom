@@ -1,0 +1,20 @@
+name: Registry and Studio consolidation
+on:
+  push:
+    branches: [check-ux17-d555bb3]
+permissions:
+  contents: read
+jobs:
+  registry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+      - run: mvn -B -ntp -pl libraries/karabakom-server -am test -Dtest=ResourceServerTest,HumanAuthorizationIntegrationTest,AdministrativeHttpTest,RegistryTest -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/registry.log" 2>&1 || { grep -E '^\[ERROR\]|Tests run:' "$RUNNER_TEMP/registry.log" | tail -50; exit 1; }
+      - run: grep 'Tests run:' "$RUNNER_TEMP/registry.log"

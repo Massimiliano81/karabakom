@@ -4783,6 +4783,8 @@ public class RegistryTest {
 
     private void providersRejectRevocationDuringRead(Tdb2KnowledgeStore store,Installation installation,RSAKey key)
             throws Exception {
+        // Direct store opens skip server startup. Verify the provider index before unrestricted reads.
+        assertTrue(store.backfillJournalEffects(256));
         var paused = new java.util.concurrent.CountDownLatch(1);
         var release = new java.util.concurrent.CountDownLatch(1);
         UUID controlled = UUID.randomUUID();
@@ -4812,7 +4814,9 @@ public class RegistryTest {
                 user.registeredAt(),user.lastLoginAt(),Instant.now(),"fixture",1,managed);
         store.updateHuman(allowed,0);
         var providers = new ProviderRegistry(store,SemanticRegistry.fromStorage(security,store,owners),security,owners,null);
-        assertEquals(Set.of("four"),providers.read(caller,null,Optional.empty(),false,false,
+        // The pre-upgrade selection covers only four. Role access now covers the entire Registry.
+        assertFalse(scope.isEmpty());
+        assertEquals(Set.of("one","two","three","four"),providers.read(caller,null,Optional.empty(),false,false,
                 UUID.randomUUID(),new org.karabakom.persistence.ProviderReadBudget()).providers().keySet());
         try (var executor = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
             var result = executor.submit(() -> providers.read(caller,"four",Optional.empty(),false,false,

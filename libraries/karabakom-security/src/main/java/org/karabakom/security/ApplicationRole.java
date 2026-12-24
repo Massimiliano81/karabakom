@@ -4,7 +4,7 @@ package org.karabakom.security;
 import java.util.Set;
 
 /** Fixed application role identifiers and their existing operation permissions.
- * Resource and revision jurisdiction remain separate mandatory checks. */
+ * Registry operations span the Registry. Discovery and mapping reviews retain separate scopes. */
 public enum ApplicationRole {
     ALL(Set.of("registry:read", "registry:validate", "registry:approve", "registry:publish",
             "registry:reject", "registry:withdraw", "registry:declaration", "registry:authority:read",
