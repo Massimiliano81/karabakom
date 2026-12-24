@@ -24,6 +24,7 @@ Live population still requires provider identities, source assignments, catalog 
 8. Explain mapping review versus registry approval without widening grants.
 9. Explain missing usable permissions without exposing protected resources.
 10. Support Windows PowerShell 5.1 JWKS file publication.
+11. UX-11 — Let administrators select providers, capabilities and domains graphically in Resource access. Preview exact resource grants before saving, keep URNs available on demand and preserve least privilege.
 
 Next live target: 12 synthetic providers across Native, OpenAPI, MCP and A2A. Keep the single-provider 97/3 case separate. No live AI or automatic approvals by default.
 
