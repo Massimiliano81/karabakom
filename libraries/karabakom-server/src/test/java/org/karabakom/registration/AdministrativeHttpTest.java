@@ -525,6 +525,13 @@ public final class AdministrativeHttpTest {
             assertTrue(Files.exists(directory.resolve("karabakom.pending-jwks.json")));
             assertFalse(Files.exists(directory.resolve("public-keys.json")));
         }
+        var blocked = assertThrows(IllegalArgumentException.class,
+                () -> IdentityProviderActivation.main(new String[]{directory.toString(),"--mcp"}));
+        for (String code : java.util.List.of("RUNTIME_DISABLED","DISCOVERY_DISABLED","TDB2_NOT_CONFIGURED"))
+            assertTrue(blocked.getMessage().contains(code));
+        assertTrue(Files.exists(directory.resolve("karabakom.pending-jwks.json")));
+        assertFalse(Files.exists(directory.resolve("public-keys.json")));
+        assertTrue(Files.readString(directory.resolve("karabakom.yaml")).contains("bootstrap: true"));
         IdentityProviderActivation.main(new String[]{directory.toString()});
         assertTrue(Files.exists(directory.resolve("public-keys.json")));
         assertFalse(Files.exists(directory.resolve("karabakom.pending.yaml")));

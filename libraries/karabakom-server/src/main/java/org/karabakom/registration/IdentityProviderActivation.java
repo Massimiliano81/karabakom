@@ -13,13 +13,19 @@ public final class IdentityProviderActivation {
 
     /** Validate trusted local keys, activate YAML and setup lock, then require explicit store initialization if new. */
     public static void main(String[] args) throws Exception {
-        if (args.length != 1) throw new IllegalArgumentException("Usage: IdentityProviderActivation DIR");
+        boolean mcp = args.length == 2 && "--mcp".equals(args[1]);
+        if (args.length != 1 && !mcp) throw new IllegalArgumentException("Usage: IdentityProviderActivation DIR [--mcp]");
         Path directory = Path.of(args[0]).toAbsolutePath().normalize();
         var configuration = new IdentityProviderConfiguration(directory);
         try (var guard = configuration.claimRuntime()) {
             var state = configuration.read();
             if (state.pending() == null || state.conflict() || state.cleanupRequired())
                 throw new IllegalArgumentException("No current pending configuration");
+            if (mcp) {
+                var blockers = configuration.mcpBlockers(true);
+                if (!blockers.isEmpty()) throw new IllegalArgumentException(
+                        "MCP activation blocked: " + String.join(", ",blockers));
+            }
             Path pending = directory.resolve("karabakom.pending.yaml");
             ProviderPolicy proposed = ProviderPolicy.require(pending);
             Path target = proposed.jwks();

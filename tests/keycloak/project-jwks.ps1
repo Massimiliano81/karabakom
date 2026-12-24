@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory = $true)][string] $OutputPath
 )
 
+$ErrorActionPreference = 'Stop'
 $source = Get-Content -LiteralPath $InputPath -Raw | ConvertFrom-Json
 if ($null -eq $source.keys) { throw 'Expected a JWKS keys array' }
 $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
@@ -41,7 +42,14 @@ $target = [IO.Path]::GetFullPath($OutputPath)
 $staged = Join-Path ([IO.Path]::GetDirectoryName($target)) ('.jwks-' + [Guid]::NewGuid().ToString('N') + '.tmp')
 try {
     [IO.File]::WriteAllText($staged, $json + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))
-    [IO.File]::Move($staged, $target, $true)
+    if ([IO.File]::Exists($target)) {
+        # File.Replace also works on Windows PowerShell 5.1 (.NET Framework).
+        $backup = $staged + '.previous'
+        [IO.File]::Replace($staged, $target, $backup)
+        [IO.File]::Delete($backup)
+    } else {
+        [IO.File]::Move($staged, $target)
+    }
 } finally {
     if ([IO.File]::Exists($staged)) { [IO.File]::Delete($staged) }
 }
