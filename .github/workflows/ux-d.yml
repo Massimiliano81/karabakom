@@ -1,0 +1,44 @@
+name: AR.10.11 isolated demo
+on:
+  push:
+    branches: [check-ar1011-b2026d0]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/env"
+          "$RUNNER_TEMP/env/bin/pip" install 'pyjwt[crypto]==2.10.1'
+      - working-directory: frontend
+        run: |
+          git clone -q --depth 1 --branch 3.44.8 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+          flutter pub get --enforce-lockfile
+          flutter gen-l10n
+          git diff --exit-code -- lib/l10n
+          flutter build web --release --no-pub --base-href /studio/ --no-web-resources-cdn
+      - run: mvn -B -ntp -pl libraries/karabakom-server -am package -Dtest=AiProvidersTest -Dsurefire.failIfNoSpecifiedTests=false
+      - run: D40_INDUSTRIAL_DIR=$RUNNER_TEMP/fixture STUDIO_DEMO_QUEUES=1 D40_INDUSTRIAL_CHECK=1 D40_INDUSTRIAL_SKIP_SUCCESSOR=1 python3 -B tests/packaging/verify-four-origin-canonical.py
+      - run: "$RUNNER_TEMP/env/bin/python -B tests/studio_demo/smoke.py $RUNNER_TEMP/fixture/shared"
+  scripts:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - shell: powershell
+        run: |
+          foreach ($script in @('demo.ps1','tests/studio_demo/upgrade.ps1')) {
+            [void][scriptblock]::Create((Get-Content -Raw -LiteralPath $script))
+          }
+          python -B tests/studio_demo/live.py --help
