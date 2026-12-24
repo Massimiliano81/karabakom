@@ -1,0 +1,24 @@
+name: AR.10.12.B qualification
+on:
+  push:
+    branches: [ar-10-12-b]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+          cache: maven
+      - run: mvn -B -ntp -pl libraries/karabakom-server -am package -Dtest=RegistryTest -Dsurefire.failIfNoSpecifiedTests=false
+      - run: sha256sum libraries/karabakom-server/target/*.jar ontology/karabakom-ontology/target/*.jar
+      - run: python3 -B tests/packaging/verify-native-confirmation.py
+      - run: python3 -B tests/packaging/verify-four-origin-canonical.py
+        if: success() || failure()
