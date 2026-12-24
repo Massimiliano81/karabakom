@@ -48,7 +48,7 @@ public final class PackagedLeaseRecovery {
 
     private String compare(String reader, boolean unavailable, int count, String capability) throws Exception {
         var query = Map.of("composition",composition,"capability",capability,"includeUnavailable",unavailable);
-        var rest = pair(reader,query,false,false);
+        var rest = pair(reader,query,null,false);
         if (rest.get("truncated").getAsBoolean()
                 || rest.getAsJsonArray("conditional").size()!=count
                 || !rest.getAsJsonArray("compatible").isEmpty() || !rest.getAsJsonArray("rejected").isEmpty())
@@ -69,10 +69,10 @@ public final class PackagedLeaseRecovery {
         return rest.get("snapshot").getAsString();
     }
 
-    private JsonObject pair(String reader,Object query,boolean limit,boolean measure) throws Exception {
+    private JsonObject pair(String reader,Object query,String denial,boolean measure) throws Exception {
         long start = System.nanoTime();
         var rest = post(HttpRequest.newBuilder(URI.create(base+"/discovery/search")),
-                RegistrationCheck.token(key,reader,reader,"discovery:read"),query,limit ? 413 : 200);
+                RegistrationCheck.token(key,reader,reader,"discovery:read"),query,denial==null ? 200 : "RATE_LIMITED".equals(denial) ? 429 : 413);
         long mid = System.nanoTime();
         String version = "2026-07-28";
         var meta = Map.of("io.modelcontextprotocol/protocolVersion",version,
@@ -86,14 +86,14 @@ public final class PackagedLeaseRecovery {
                         "params",Map.of("_meta",meta,"name","semantic_search","arguments",query)));
         long end = System.nanoTime();
         var result = rpc.getAsJsonObject("result");
-        if (limit) {
-            if (!rest.toString().contains("DISCOVERY_LIMIT") || rest.has("conditional") || rest.has("compatible")
+        if (denial!=null) {
+            if (!rest.toString().contains(denial) || rest.has("conditional") || rest.has("compatible")
                     || rest.has("rejected") || result==null || !result.get("isError").getAsBoolean()
                     || result.has("structuredContent") || result.getAsJsonArray("content").size()!=1
-                    || !"DISCOVERY_LIMIT".equals(result.getAsJsonArray("content").get(0)
+                    || !denial.equals(result.getAsJsonArray("content").get(0)
                             .getAsJsonObject().get("text").getAsString()))
                 throw new AssertionError("Expected bounded discovery denial");
-            System.out.println("F2 LIMIT REST=413 MCP=DISCOVERY_LIMIT");
+            System.out.println("F2 DENIED REST+MCP="+denial);
             return null;
         }
         if (result==null || !result.has("structuredContent")) throw new AssertionError("MCP search failed");
@@ -116,8 +116,14 @@ public final class PackagedLeaseRecovery {
         JsonObject first = null;
         for (int size : limit ? List.of(1) : List.of(16,16,16,16,32)) {
             var page = pair("search",Map.of("composition",composition,"capability",CAPABILITY,
-                    "maxResults",size,"includeUnavailable",true),limit || size==32,true);
-            if (limit || size==32) return;
+                    "maxResults",size,"includeUnavailable",true),limit || size==32 ? "DISCOVERY_LIMIT" : null,true);
+            if (limit) return;
+            if (size==32) {
+                // Five pairs have consumed the shared ten-request window.
+                pair("search",Map.of("composition",composition,"capability",CAPABILITY,
+                        "maxResults",1,"includeUnavailable",true),"RATE_LIMITED",false);
+                return;
+            }
             var rows = page.getAsJsonArray("conditional");
             if (rows.size()!=size || !page.get("truncated").getAsBoolean()
                     || !page.getAsJsonArray("compatible").isEmpty() || !page.getAsJsonArray("rejected").isEmpty())
