@@ -1325,9 +1325,13 @@ public class RegistryTest {
                         next = (UUID)page.get("inspection");
                         assertNotNull(next);
                         if (!Boolean.TRUE.equals(page.get("more"))) break;
-                        UUID incomplete = next;
-                        assertThrows(IllegalStateException.class,() -> registry.confirmAssisted(reviewer,id,q.id(),
-                                digest,null,null,incomplete,UUID.randomUUID()));
+                        // A continuation must still use the correct offset.
+                        var skipped = new HashMap<>(pageRequest);
+                        skipped.put("offset",Integer.toString(rows.size()+1));
+                        skipped.put("inspection",next.toString());
+                        if (rows.size()+1 < ((List<?>)details.get("items")).size())
+                            assertThrows(IllegalStateException.class,() -> registry.approvals(reviewer,skipped,
+                                    UUID.randomUUID(),new ProviderReadBudget()));
                         pageRequest.put("inspection",next.toString());
                     } while (rows.size() < 64);
                     assertEquals(details.get("items"),rows);
@@ -1359,7 +1363,9 @@ public class RegistryTest {
                             digest,null,null,inspection,UUID.randomUUID()));
                     assertTrue(reopened.confirmation(id).isEmpty());
                     catalogVisible.set(true);
-                    var refreshed = (Map<?,?>)registry.approvals(reviewer,reviewPin,UUID.randomUUID(),new ProviderReadBudget());
+                    var firstPage = new HashMap<>(reviewPin);
+                    firstPage.put("pageSize","1");
+                    var refreshed = (Map<?,?>)registry.approvals(reviewer,firstPage,UUID.randomUUID(),new ProviderReadBudget());
                     UUID currentInspection = (UUID)refreshed.get("inspection");
                     if (change != null) {
                         var steward = security.authenticate(issue(key,"steward","registry:read registry:declaration"),

@@ -250,6 +250,8 @@ void main() {
   for (final scenario in [
     'reject',
     'inspect',
+    'direct',
+    'directAutomatic',
     'stale',
     'automatic',
     'reader',
@@ -270,8 +272,9 @@ void main() {
       const id = '10000000-0000-4000-8000-000000000001';
       final large = scenario == 'large';
       final lastOffset = large ? 128 : 8;
-      final paged = large || scenario == 'inspect' || scenario == 'stale';
-      final automatic = scenario == 'automatic';
+      final direct = scenario == 'direct' || scenario == 'directAutomatic';
+      final paged = direct || large || scenario == 'inspect' || scenario == 'stale';
+      final automatic = scenario == 'automatic' || scenario == 'directAutomatic';
       final row = {
         'registration': id,
         'qualificationRevision': id,
@@ -282,7 +285,7 @@ void main() {
         'effect': 'FIRST',
         'received': '2026-12-19T15:00:00Z',
         'deterministicCount': paged
-            ? lastOffset
+            ? lastOffset + (automatic ? 1 : 0)
             : automatic
             ? 1
             : 0,
@@ -397,7 +400,7 @@ void main() {
       }
 
       await tap('Approvals');
-      if (paged) {
+      if (paged && !direct) {
         await tap('All match sources');
         await tap('Mixed');
         expect(requests.last['matchSource'], 'MIXED');
@@ -410,8 +413,13 @@ void main() {
                 find.widgetWithText(FilledButton, 'Confirm proposal'),
               )
               .onPressed,
-          isNull,
+          isNotNull,
         );
+        expect(writes, isEmpty);
+      }
+      if (direct) {
+        expect(requests.where((r) => r['section'] == 'proposal'), hasLength(1));
+      } else if (paged) {
         for (var offset = 0; offset < lastOffset; offset += 8) {
           await tap('Next page');
           expect(requests.last['inspection'], 'receipt$offset');
@@ -421,7 +429,7 @@ void main() {
           hasLength(lastOffset ~/ 8 + 1),
         );
       }
-      if (automatic) {
+      if (automatic && !direct) {
         expect(find.text('Reject proposal'), findsNothing);
         expect(find.text('1 association · 1 automatic'), findsOneWidget);
         expect(find.text('Result'), findsOneWidget);
@@ -541,7 +549,7 @@ void main() {
           writes.single['inspection'],
           automatic
               ? null
-              : paged
+              : paged && !direct
               ? 'receipt$lastOffset'
               : 'receipt0',
         );

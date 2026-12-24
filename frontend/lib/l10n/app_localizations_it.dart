@@ -932,7 +932,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get usersAssignRoles => 'Ruoli assegnati';
 
   @override
-  String get usersRolesHint => 'Seleziona i ruoli e salva. Verifica anche le risorse assegnate.';
+  String get usersRolesHint => 'I permessi del Registry valgono per tutto il registro, inclusi i provider e le capability futuri.';
 
   @override
   String get usersRoleAll => 'TUTTI';
@@ -973,10 +973,10 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get usersResourceAccess => 'Accesso alle risorse';
+  String get usersResourceAccess => 'Discovery e revisione delle corrispondenze';
 
   @override
-  String get usersResourceHint => 'Il ruolo e le risorse autorizzate si assegnano separatamente.';
+  String get usersResourceHint => 'Queste operazioni richiedono risorse o revisioni assegnate separatamente.';
 
   @override
   String get usersRegistryResources => 'Risorse del Registry';
@@ -2257,10 +2257,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get reviewChanged => 'Modificata';
 
   @override
-  String get reviewInspect =>
-      'Leggi tutte le pagine della proposta completa prima di confermare.';
-
-  @override
   String get reviewLocked => 'Conferma assistita da IA non disponibile.';
 
   @override
@@ -2616,15 +2612,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get uxTwo => 'Inserisci almeno due caratteri.';
 
   @override
-  String get grantBrowse => 'Seleziona risorse del Registry';
-
-  @override
-  String get grantShared => 'La registrazione può coprire più funzionalità. Verifica le risorse prima di aggiungerle alla bozza.';
-
-  @override
-  String get grantAdd => 'Aggiungi alla bozza';
-
-  @override
   String get grantCount => 'Risorse univoche';
 
   @override
@@ -2637,22 +2624,16 @@ class AppLocalizationsIt extends AppLocalizations {
   String get grantPreview => 'Operazioni assegnate nella bozza';
 
   @override
-  String get grantScope => 'L’accesso effettivo dipende anche dagli ambiti del token, dallo stato dell’account e dalle risorse esatte.';
+  String get grantScope => 'L’accesso dipende anche dallo stato dell’account e dagli ambiti del token.';
 
   @override
-  String get grantEmpty => 'Nessun provider corrente visibile per questo account. Controlla l’accesso o chiedi all’amministratore di verificare le risorse del Registry.';
+  String get grantEmpty => 'Nessun provider corrente corrisponde a questa vista.';
 
   @override
   String get grantNone => 'Nessuna operazione assegnata';
 
   @override
-  String get grantRefresh => 'I dati del Registry sono cambiati o non sono verificabili. Riapri il selettore per aggiornarli.';
-
-  @override
   String get grantDuplicates => 'Le voci ripetute vengono conteggiate e salvate una sola volta.';
-
-  @override
-  String get grantAdded => 'Nuove risorse';
 
   @override
   String get bootChecks => 'Prerequisiti di avvio MCP';

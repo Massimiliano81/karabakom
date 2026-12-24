@@ -150,9 +150,6 @@ def grant(original, subject):
         raise RuntimeError("Start the Manufacturing demo first")
     if not subject or str(uuid.UUID(subject)) != subject:
         raise ValueError("Use the exact Keycloak subject UUID")
-    line, = [line for line in docker("exec",LIVE,"cat",ROOT+"/karabakom.yaml").splitlines()
-             if line.startswith("        application-assessor:")]
-    resources = json.loads(line.split("resources: ",1)[1].rsplit("}",1)[0])
     token = request("admin/login", body={"secret":getpass.getpass("Demo administrator secret: ")})["session"]
     try:
         users = request("admin/users?state=PENDING&limit=100", token)["users"]
@@ -161,19 +158,18 @@ def grant(original, subject):
         current = request(path,token)
         if current["state"]!="PENDING" or current["roles"] or current["directCompatibilityPermissions"]:
             raise ValueError("Expected an unassigned pending user")
-        result = request(path,token,{"version":current["version"],"roles":["REGISTRY_OPERATOR"],
-                                     "registryResources":resources},"PATCH")
+        result = request(path,token,{"version":current["version"],"roles":["REGISTRY_OPERATOR"]},"PATCH")
         saved = request(path,token)
         if (saved["state"]!="ACTIVE" or saved["roles"]!=["REGISTRY_OPERATOR"]
-                or set(saved["registryResources"])!=set(resources)):
+                or saved["registryResources"] != current["registryResources"]):
             raise RuntimeError("Unexpected saved assignment; inspect Users & Roles")
-        print(result["state"], result["roles"], "Registry resources:",len(resources))
+        print(result["state"], result["roles"], "Entire Registry")
     finally:
         request("admin/logout",token,method="POST")
 
 
-UX = LIVE + "-ux-c135049"
-UX_IMAGE = "karabakom:ux-c135049"
+UX = LIVE + "-ux-e-d555bb3"
+UX_IMAGE = "karabakom:ux-e-d555bb3"
 
 
 def ready(name):

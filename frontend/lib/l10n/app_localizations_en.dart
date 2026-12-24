@@ -934,7 +934,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get usersRolesHint =>
-      'Select one or more roles, then save changes. Roles alone do not grant access to every resource.';
+      'Registry permissions apply to the entire Registry, including future providers and capabilities.';
 
   @override
   String get usersRoleAll => 'ALL';
@@ -980,11 +980,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get usersResourceAccess => 'Resource access';
+  String get usersResourceAccess => 'Discovery and mapping review';
 
   @override
   String get usersResourceHint =>
-      'Exact managed jurisdictions. Role assignment does not grant all resources.';
+      'These operations require separate resource or revision assignments.';
 
   @override
   String get usersRegistryResources => 'Registry resources';
@@ -2260,10 +2260,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reviewChanged => 'Changed';
 
   @override
-  String get reviewInspect =>
-      'Read every page of the complete proposal before confirming.';
-
-  @override
   String get reviewLocked => 'AI-assisted confirmation is unavailable.';
 
   @override
@@ -2619,15 +2615,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uxTwo => 'Enter at least two characters.';
 
   @override
-  String get grantBrowse => 'Choose Registry resources';
-
-  @override
-  String get grantShared => 'This registration may cover multiple capabilities. Check the exact resources before adding them to the draft.';
-
-  @override
-  String get grantAdd => 'Add to draft';
-
-  @override
   String get grantCount => 'Unique resources';
 
   @override
@@ -2640,22 +2627,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get grantPreview => 'Assigned operations in this draft';
 
   @override
-  String get grantScope => 'Actual access also depends on token scopes, account state and exact resources.';
+  String get grantScope => 'Access also depends on the active account and signed token scopes.';
 
   @override
-  String get grantEmpty => 'No current providers are visible to your account. Check access or ask an administrator to verify your Registry resources.';
+  String get grantEmpty => 'No current providers match this view.';
 
   @override
   String get grantNone => 'No assigned operations';
 
   @override
-  String get grantRefresh => 'Registry data changed or could not be verified. Reopen the selector to refresh.';
-
-  @override
   String get grantDuplicates => 'Repeated entries are counted and saved once.';
-
-  @override
-  String get grantAdded => 'New resources';
 
   @override
   String get bootChecks => 'MCP startup prerequisites';

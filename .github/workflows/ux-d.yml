@@ -18,3 +18,64 @@ jobs:
           java-version: '27'
       - run: mvn -B -ntp -pl libraries/karabakom-server -am test -Dtest=ResourceServerTest,HumanAuthorizationIntegrationTest,AdministrativeHttpTest,RegistryTest -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/registry.log" 2>&1 || { grep -E '^\[ERROR\]|Tests run:' "$RUNNER_TEMP/registry.log" | tail -50; exit 1; }
       - run: grep 'Tests run:' "$RUNNER_TEMP/registry.log"
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/env"
+          "$RUNNER_TEMP/env/bin/pip" install 'pyjwt[crypto]==2.10.1'
+      - working-directory: frontend
+        run: |
+          git clone -q --depth 1 --branch 3.44.8 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+          flutter pub get --enforce-lockfile
+          flutter gen-l10n
+          flutter build web --release --no-pub --base-href /studio/ --no-web-resources-cdn
+      - run: mvn -B -ntp -pl libraries/karabakom-server -am package -Dtest=AiProvidersTest -Dsurefire.failIfNoSpecifiedTests=false
+      - run: D40_INDUSTRIAL_DIR=$RUNNER_TEMP/fixture STUDIO_DEMO_QUEUES=1 D40_INDUSTRIAL_CHECK=1 D40_INDUSTRIAL_SKIP_SUCCESSOR=1 python3 -B tests/packaging/verify-four-origin-canonical.py
+      - run: "$RUNNER_TEMP/env/bin/python -B tests/studio_demo/smoke.py $RUNNER_TEMP/fixture/shared"
+  scripts:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - shell: powershell
+        run: |
+          foreach ($script in @('demo.ps1','tests/studio_demo/upgrade.ps1')) {
+            [void][scriptblock]::Create((Get-Content -Raw -LiteralPath $script))
+          }
+          python -B tests/studio_demo/live.py --help
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - working-directory: frontend
+        run: |
+          git clone -q --depth 1 --branch 3.44.8 https://github.com/flutter/flutter.git "$env:RUNNER_TEMP/flutter"
+          $env:PATH="$env:RUNNER_TEMP/flutter/bin;$env:PATH"
+          flutter pub get --enforce-lockfile
+          if ($LASTEXITCODE) {exit 1}
+          flutter test --no-pub --update-goldens test/users_roles_screen_test.dart
+          if ($LASTEXITCODE) {exit 1}
+          flutter test --no-pub test/users_roles_screen_test.dart test/registry_resource_picker_test.dart test/registry_screen_test.dart test/offering_workflow_test.dart test/auth_service_test.dart test/registry_models_test.dart
+          if ($LASTEXITCODE) {exit 1}
+          flutter build windows --release --no-pub
+      - if: always()
+        working-directory: frontend/test/goldens
+        run: |
+          foreach ($name in @("local-administrator-wide","pending-detail-wide","role-assignment-wide","roles-medium","roles-narrow","roles-wide","users-medium","users-narrow","users-wide")) {
+            $b=[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path "$name.png")))
+            for ($i=0; $i -lt $b.Length; $i+=4096) { Write-Output ("GOLD|"+$name+"|"+$b.Substring($i,[Math]::Min(4096,$b.Length-$i))) }
+          }
