@@ -12,21 +12,32 @@ The existing karabakom-ar1010 container and its installation volume are required
 
 Live population still requires provider identities, source assignments, catalog grants and independent user permissions. Do not mount synthetic signing keys into the SSO installation. The existing 8443 Registry was empty on 2026-12-23. Do not count rehearsal as authenticated qualification.
 
-## Deferred UX observations | 2026-12-23
+## Studio UX remediation
 
-1. Show user names when available, retaining subject fallback.
-2. Localize last login.
-3. Reproduce potential form reset on JWKS import.
-4. Suggest a local JWKS filename separately from Windows paths.
-5. Explain discovery restrictions separately from token acceptance.
-6. Validate runtime, discovery and TDB2 before leaving bootstrap.
-7. Make exact resource assignments easier to select.
-8. Explain mapping review versus registry approval without widening grants.
-9. Explain missing usable permissions without exposing protected resources.
-10. Support Windows PowerShell 5.1 JWKS file publication.
-11. UX-11 — Let administrators select providers, capabilities and domains graphically in Resource access. Preview exact resource grants before saving, keep URNs available on demand and preserve least privilege.
+AR.10.10.UX | 24 December 2026 | Next work, pending implementation. Findings from the Manufacturing demo apply across domains. Reproduce suspected defects before changing behavior.
 
-**UX-14 — Searchable concept selection in Triage (confirmed, deferred).** For a manual correction, let the operator search authorized enterprise concepts by name and select “Get maintenance work order” for the maintenance capability. Show enough context to distinguish similar matches. Resolve the concept IRI and active edition IRI automatically and expose both on demand. Require no manual IRI entry. At save time, revalidate authorization, target compatibility, qualification revision and the selected edition. If the edition changed, require a fresh selection. Preserve the decision reason, audit trail and independent reviewer confirmation.
+| ID | Resolution and acceptance check |
+| --- | --- |
+| UX-01 | Show the authorized display name in Users & Roles and the session menu. Fall back to the subject and keep identity details accessible. |
+| UX-02 | Format last login in the user's locale and time zone. Preserve the exact timestamp in details. |
+| UX-03 | Test importing JWKS after filling the OIDC form. Preserve unsaved fields on success, error and cancellation. |
+| UX-04 | Suggest public-keys.json as the server filename. Keep the workstation file picker separate and explain invalid paths inline. |
+| UX-05 | Distinguish discovery host restrictions, key validation and actual login. Show the exact blocked host and port and the governed activation steps. |
+| UX-06 | Before leaving bootstrap, check runtime readiness, discovery status and persistence including TDB2 initialization when required. Distinguish blockers from untested checks and show recovery steps. |
+| UX-07 | In Resource access, show current exact grants and distinguish permissions supplied by roles from resources assigned separately. |
+| UX-08 | Explain semantic mapping review and Registry approval separately. Show effective actions without expanding grants. |
+| UX-09 | Distinguish pending access, active accounts without usable permissions and empty authorized results. Offer a safe access check without revealing hidden resources. |
+| UX-10 | Publish projected JWKS on Windows PowerShell 5.1 and PowerShell 7. Test new and existing destinations and preserve the previous file on failure. |
+| UX-11 | Provide a searchable graphical selector for providers, capabilities and domains. Preview exact authorized resources, with URNs on demand. No implicit wildcard grants. |
+| UX-12 | Verify multiline paste, validate and deduplicate entries, preview counts and compare saved resources by readback. Test all 66 demo resources and flag partial saves. |
+| UX-13 | In Triage, identify the affected offering and field, issue, owner and next action. Explain missing prerequisites for disabled actions, including the decision reason. Keep hashes and raw paths in details. |
+| UX-14 | Search authorized concepts by name and description. Show the selected capability or field, current mapping and proposed replacement together. Verify the correction flow below. |
+
+**UX-14 — Searchable concept selection in Triage (confirmed).** For a manual correction, let the operator search authorized enterprise concepts by name and select “Get maintenance work order” for the maintenance capability. Show enough context to distinguish similar matches. Resolve the concept IRI and active edition IRI automatically and expose both on demand. Require no manual IRI entry. At save time, revalidate authorization, target compatibility, qualification revision and the selected edition. If the edition changed, require a fresh selection. Preserve the decision reason, audit trail and independent reviewer confirmation.
+
+**Regression checks.** Compare administrator and scoped SSO views on the same isolated installation. Exercise allowed and denied reads, stale editions, wrong target kinds, independent confirmation and unchanged publication until approval. Verify English and Italian on Web and Windows Desktop. Record any untested cases explicitly.
+
+**Additional inspection findings.** Verify the provenance of A2A field schemas, distinguish supplemental declarations from Agent Card metadata and reproduce duplicate field labels before fixing the rendering. Keep correction of an already published mapping through a new governed revision as a separate design question.
 
 Next live target: 12 synthetic providers across Native, OpenAPI, MCP and A2A. Keep the single-provider 97/3 case separate. No live AI or automatic approvals by default.
 

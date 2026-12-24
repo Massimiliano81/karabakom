@@ -4,6 +4,15 @@
 
 **Implementation under qualification, 23 December 2026.** [Scope, checks and limits](docs/analysis/ar-10-10-studio-sdk.md). The maintainer authorized AR.10.10 after integrating AR.10.9 into main. Retain the approved offering design, English-3, governed deterministic approval and the production AI lock. The session selector now offers Italian for the review workflow. Authenticated joint Web and Desktop inspection remains open.
 
+### AR.10.10.UX — Studio usability and access remediation
+
+**Immediate next step, 24 December 2026.** Complete before AR.10.10 acceptance and AR.10.11. [Resolutions and acceptance checks](tests/studio_demo/README.md#studio-ux-remediation).
+
+1. Resolve Triage and manual corrections (UX-13–14), including edition changes and independent confirmation.
+2. Resolve effective access and resource selection (UX-07–09, UX-11–12). Verify persisted grants with the scoped Manufacturing reviewer.
+3. Resolve identity display, bootstrap and Windows compatibility (UX-01–06, UX-10).
+4. Repeat authenticated Web and Windows Desktop inspection in both languages, including contract provenance and duplicate labels. Retain the existing AR.10.10 qualification requirements.
+
 ## AR.10.9 — AI semantic qualification
 
 **AR.10.9.E completed on 23 December 2026.** [First-release decision](docs/analysis/ar-10-9-ai-qualification.md#ar109e--first-release-decision) — keep English-3 as the deterministic matcher and production AI locked. The maintainer deferred the optional second-model trial. K remains open and D34.2 remains blocked. AR.10.10 received separate authorization.
@@ -43,6 +52,7 @@ AR.10.9.C used isolated Luna testing with synthetic data on the private workstat
 | AR.10.8 | Approved. Offering-scoped resubmission, governed synonym preview and revision, independent review of manual corrections and reconciliation. See the evidence for limits. |
 | AR.10.9 | First-release decision complete. Production AI excluded. Retain K.7–K.9 evidence gaps and require a new explicit activation decision before enabling assistance. |
 | AR.10.10 | In progress. Use the deterministic workflow with production AI locked. Deliver reviewed Studio and SDK projections, Acceptance, Triage, administration and history. Requalify bounded reads and Web/Desktop parity. |
+| AR.10.10.UX | Next within AR.10.10. Resolve the 14 Studio findings and repeat authenticated inspection. |
 | AR.10.11 | Retire proven obsolete paths, fixtures and guidance after replacement coverage. Preserve historical evidence. |
 | AR.10.12 | Integrated four-origin qualification, policy races, recovery, performance, discovery and maintainer demo. Return to the remaining first-release obligations. |
 
