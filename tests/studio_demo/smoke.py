@@ -218,5 +218,24 @@ CMD ["/var/lib/karabakom","8443","https"]
             assert live.request("auth/session",user)["state"]=="ACTIVE"
             assert queues(user)==before
         print("UX_COPY_ROLLBACK_PASS",flush=True)
+        if walkthrough:
+            # Mutate only the disposable runner installation after all copy checks.
+            token = live.request("admin/login",body={"secret":secret})["session"]
+            current = live.request(path,token)
+            live.request(path,token,{"version":current["version"],"roles":["REGISTRY_OPERATOR","SEMANTIC_STEWARD"]},"PATCH")
+            live.request("admin/logout",token,method="POST")
+            pending = "registry/registrations/pending"
+            first = live.request(pending,user,{"pageSize":8})
+            candidate = first["items"][0]
+            pins = {k:candidate[k] for k in ("qualificationRevision","associationDigest")}
+            registration = candidate["registration"]
+            detail = live.request(pending,user,dict(pins,head=first["head"],registration=registration,section="proposal",offset="0",pageSize=8))
+            print("G_FIRST",detail["canApprove"],detail["effect"],detail["more"],flush=True)
+            assert first["more"] and detail["canApprove"] and registration==before[1][0]
+            effect = live.request("registry/registrations/"+registration+"/confirm",user,pins)
+            assert effect["registration"]==registration and effect["state"]=="PUBLISHED"
+            updated = live.request(pending,desktop,{"pageSize":8})
+            assert updated["head"]!=first["head"] and updated["items"][0]["registration"]==before[1][1]
+            print("G_CONFIRMATION_PUBLISHED",flush=True)
     finally:
         subprocess.run(["docker","logs","--tail","10",LIVE],check=True)

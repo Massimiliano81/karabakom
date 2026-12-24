@@ -3,6 +3,7 @@
 import argparse
 import getpass
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -12,7 +13,8 @@ import uuid
 
 from demo import BASE, NAME, VOL, copy_volume, docker, inspect_server, rehearse, local_opener, TLS
 
-LIVE = NAME + "-manufacturing-d"
+WALKTHROUGH = os.getenv("AR1012_WALKTHROUGH") == "1"
+LIVE = NAME + ("-manufacturing-g" if WALKTHROUGH else "-manufacturing-d")
 ISSUER = "https://localhost:19443/realms/karabakom-demo"
 ROOT = "/var/lib/karabakom"
 LABEL = "org.karabakom.demo.source"
@@ -168,8 +170,8 @@ def grant(original, subject):
         request("admin/logout",token,method="POST")
 
 
-UX = LIVE + "-ux17-d555bb3"
-UX_IMAGE = "karabakom:ux17-d555bb3"
+UX = LIVE + ("-studio" if WALKTHROUGH else "-ux17-d555bb3")
+UX_IMAGE = "karabakom:ar-10-12-g" if WALKTHROUGH else "karabakom:ux17-d555bb3"
 
 
 def ready(name):

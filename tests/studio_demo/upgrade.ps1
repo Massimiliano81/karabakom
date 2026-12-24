@@ -6,12 +6,18 @@ Push-Location $root
 try {
     $tag = 'karabakom:ux17-d555bb3'
     $candidate = 'karabakom-ar1010-manufacturing-d-ux17-d555bb3'
+    $source = 'karabakom-ar1010-manufacturing-d'
+    if ($env:AR1012_WALKTHROUGH -eq '1') {
+        $source = 'karabakom-ar1010-manufacturing-g'
+        $tag = 'karabakom:ar-10-12-g'
+        $candidate = "$source-studio"
+    }
     $containers = @(docker ps -a --format '{{.Names}}')
     if ($LASTEXITCODE -ne 0) { throw 'Docker Desktop is unavailable.' }
     $desktop = Join-Path $root 'frontend/build/windows/x64/runner/Release/karabakom_studio.exe'
     if ($containers -notcontains $candidate) {
         $running = @(docker ps --format '{{.Names}}')
-        if ($LASTEXITCODE -ne 0 -or $running -notcontains 'karabakom-ar1010-manufacturing-d') {
+        if ($LASTEXITCODE -ne 0 -or $running -notcontains $source) {
             throw 'Start the existing Manufacturing demo with ./demo.ps1 live resume first.'
         }
         $release = Join-Path $env:JAVA_HOME 'release'

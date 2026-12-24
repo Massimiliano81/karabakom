@@ -19,6 +19,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Parse demo launcher
+        shell: pwsh
+        run: |
+          foreach ($file in @('demo.ps1', 'tests/studio_demo/upgrade.ps1')) {
+            $errors = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file).Path, [ref]$null, [ref]$errors)
+            if ($errors) { throw $errors }
+          }
       - uses: actions/setup-java@v4
         if: runner.os == 'Linux'
         with:
