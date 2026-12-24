@@ -1558,7 +1558,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Authorized definition'), findsOneWidget);
     expect(
-      find.textContaining('confirmed the complete registration'),
+      find.text('A reviewer confirmed the proposal for this mapping.'),
       findsOneWidget,
     );
     await tester.tap(find.text('first-field'));

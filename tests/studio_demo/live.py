@@ -29,10 +29,10 @@ def configuration(source):
     providers = lines.index("      providers:")
     if not human < consumers < providers:
         raise ValueError("Unexpected policy layout")
-    reviewer, = [line for line in lines if line.startswith("        independent-reviewer:")]
-    resources = json.loads(reviewer.split("resources: ", 1)[1].rsplit("}", 1)[0])
-    if not resources or not all(isinstance(item, str) and item.startswith("urn:") for item in resources):
-        raise ValueError("Expected exact reviewer resources")
+    # The offline reviewer belongs only to the discarded fixture policy.
+    reviewer, = [i for i, line in enumerate(lines) if line.startswith("        independent-reviewer:")]
+    if not human < reviewer < consumers:
+        raise ValueError("Unexpected fixture reviewer")
     # Keep only application principals required for qualification. No legacy human grants.
     lines[human:providers] = []
     lines = [line for line in lines if not line.startswith(("        reviewer:", "        steward:"))]
@@ -50,7 +50,7 @@ def configuration(source):
             break
     lines.append("  administration: {version: 1, bootstrap: false, verifier-file: admin-verifier.json, "
                  "web-origin: https://localhost:8443}")
-    return "\n".join(lines) + "\n", resources
+    return "\n".join(lines) + "\n"
 
 
 def request(path, session=None, body=None, method=None):
@@ -114,7 +114,7 @@ def create_demo(source, name, image):
 
 def install(original, fixture):
     image = original["Image"]
-    config, resources = configuration((fixture / "karabakom.yaml").read_text(encoding="utf-8"))
+    config = configuration((fixture / "karabakom.yaml").read_text(encoding="utf-8"))
     db = fixture / "db"
     if not db.is_dir() or any(p.is_symlink() for p in fixture.rglob("*")):
         raise ValueError("Invalid fixture")
@@ -142,7 +142,7 @@ chmod 600 *.json karabakom.yaml"""
         docker("run","--rm","--network","none",*mount,*JAVA,image,"-cp","/opt/karabakom/lib/*",
                "org.karabakom.setup.Setup",task,"--config-dir",ROOT)
     create_demo(original["Id"], LIVE, image)
-    print("Prepared", LIVE, "with",len(resources),"available resource identifiers")
+    print("Prepared", LIVE)
 
 
 def grant(original, subject):

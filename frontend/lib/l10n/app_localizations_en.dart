@@ -624,9 +624,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get idpScopesHint => 'Space-separated scopes';
 
   @override
-  String get idpKeysHint => 'Local filename, never a remote URL';
-
-  @override
   String get idpIssuerError => 'Enter an HTTPS issuer URL.';
 
   @override
@@ -634,9 +631,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get idpScopesError => 'Enter at least one scope.';
-
-  @override
-  String get idpKeysError => 'Enter a trusted local .json filename.';
 
   @override
   String get idpFieldError => 'Invalid field value.';
@@ -2163,7 +2157,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get publishedConfirmed =>
-      'A reviewer confirmed the complete registration revision.';
+      'A reviewer confirmed the proposal for this mapping.';
 
   @override
   String get reviewSource => 'Match source';
@@ -2531,9 +2525,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get offConcept => 'Enterprise concept IRI';
 
   @override
-  String get offEdition => 'Active edition IRI';
-
-  @override
   String get offEvidence =>
       'These results describe the original assessment. Check publication history for the active version.';
 
@@ -2591,7 +2582,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uxSelect => 'Select a result to propose a correction.';
 
   @override
-  String get uxGuide => 'Check the affected field or capability. Correct its meaning or ask the provider owner to resubmit.';
+  String get uxGuide =>
+      'Check the affected field or capability. Correct its meaning or ask the provider owner to resubmit.';
 
   @override
   String get uxItem => 'Offering';
@@ -2618,16 +2610,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get grantCount => 'Unique resources';
 
   @override
-  String get grantVerify => 'Save could not be verified. Reload the user and compare assignments before retrying.';
+  String get grantVerify =>
+      'Save could not be verified. Reload the user and compare assignments before retrying.';
 
   @override
-  String get grantHint => 'Semantic Reviewer reviews mappings. Registry approval requires registry:approve, included in Semantic Steward. Check all permissions before assigning a role.';
+  String get grantHint =>
+      'Semantic Reviewer reviews mappings. Registry approval requires registry:approve, included in Semantic Steward. Check all permissions before assigning a role.';
 
   @override
   String get grantPreview => 'Assigned operations in this draft';
 
   @override
-  String get grantScope => 'Access also depends on the active account and signed token scopes.';
+  String get grantScope =>
+      'Access also depends on the active account and signed token scopes.';
 
   @override
   String get grantEmpty => 'No current providers match this view.';
@@ -2642,10 +2637,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bootChecks => 'MCP startup prerequisites';
 
   @override
-  String get bootReady => 'Runtime, discovery and TDB2 are configured. Initialize a new store offline before starting the server.';
+  String get bootReady =>
+      'Runtime, discovery and TDB2 are configured. Initialize a new store offline before starting the server.';
 
   @override
-  String get bootMissing => 'Before activation, configure the missing services in the installation YAML and stage the candidate again.';
+  String get bootMissing =>
+      'Before activation, configure the missing services in the installation YAML and stage the candidate again.';
 
   @override
   String get bootStorage => 'TDB2 persistence';
@@ -2657,11 +2654,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bootHost => 'Discovery test blocked for';
 
   @override
-  String get bootToken => 'The metadata test blocks loopback addresses even on the allowlist. Sign-in and token acceptance remain unverified.';
+  String get bootToken =>
+      'The metadata test blocks loopback addresses even on the allowlist. Sign-in and token acceptance remain unverified.';
 
   @override
-  String get bootFile => 'Server filename only, for example public-keys.json. Do not enter a Windows path or URL.';
+  String get bootFile =>
+      'Server filename only, for example public-keys.json. Do not enter a Windows path or URL.';
 
   @override
-  String get bootPath => 'Enter a filename such as public-keys.json without a folder or URL.';
+  String get bootPath =>
+      'Enter a filename such as public-keys.json without a folder or URL.';
 }

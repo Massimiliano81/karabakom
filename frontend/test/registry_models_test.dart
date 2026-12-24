@@ -1,8 +1,35 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:flutter_test/flutter_test.dart';
+import 'package:karabakom_studio/app/provider_detail_models.dart';
 import 'package:karabakom_studio/app/registry_models.dart';
 
 void main() {
+  test('mapping origin alone never establishes human confirmation', () {
+    DetailRow mapping(Map<String, dynamic> evidence) =>
+        DetailRow.parse(ProviderSection.mapping, {
+          'offeringRevisionIri': 'urn:test:revision',
+          'evidenceId': 'urn:test:evidence',
+          'targetIri': 'urn:test:asset',
+          'edition': 'urn:test:edition',
+          'category': 'PARAMETER',
+          'targetSelector': ['assetId'],
+          ...evidence,
+        });
+
+    for (final source in ['AUTOMATIC', 'ASSISTED', 'MANUAL']) {
+      final row = mapping({'matchSource': source, 'humanConfirmed': true});
+      expect(row.matchSource, source);
+      expect(row.humanConfirmed, isTrue);
+      expect(mapping({'matchSource': source}).humanConfirmed, isFalse);
+    }
+    final automatic = mapping({
+      'matchSource': 'AUTOMATIC',
+      'humanConfirmed': false,
+    });
+    expect(automatic.humanConfirmed, isFalse);
+    expect(mapping({'humanConfirmed': null}).humanConfirmed, isFalse);
+  });
+
   test('provider page preserves backend identities and composition', () {
     final page = ProviderPage.parse(
       '''{

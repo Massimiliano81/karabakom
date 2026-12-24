@@ -14,7 +14,7 @@ Live population still requires provider identities, source assignments, catalog 
 
 ## Studio UX remediation
 
-AR.10.10.UX | 24 December 2026 | UX.A, UX.B and UX.C implemented. Joint visual inspection deferred to UX.D. Findings from the Manufacturing demo apply across domains. Reproduce suspected defects before changing behavior.
+AR.10.10.UX | 24 December 2026 | UX.A–E accepted. UX-17 allows confirmation from the first proposal page. See the operator checklist and verification boundaries below.
 
 | ID | Resolution and acceptance check |
 | --- | --- |
@@ -24,12 +24,12 @@ AR.10.10.UX | 24 December 2026 | UX.A, UX.B and UX.C implemented. Joint visual i
 | UX-04 | Suggest public-keys.json as the server filename. Keep the workstation file picker separate and explain invalid paths inline. |
 | UX-05 | Distinguish discovery host restrictions, key validation and actual login. Show the exact blocked host and port and the governed activation steps. |
 | UX-06 | Before leaving bootstrap, check runtime readiness, discovery status and persistence including TDB2 initialization when required. Distinguish blockers from untested checks and show recovery steps. |
-| UX-07 | In Resource access, show current exact grants and distinguish permissions supplied by roles from resources assigned separately. |
+| UX-07 | Separate Registry-wide role operations from exact Discovery and mapping review assignments. |
 | UX-08 | Explain semantic mapping review and Registry approval separately. Show effective actions without expanding grants. |
 | UX-09 | Distinguish pending access, active accounts without usable permissions and empty authorized results. Offer a safe access check without revealing hidden resources. |
 | UX-10 | Publish projected JWKS on Windows PowerShell 5.1 and PowerShell 7. Test new and existing destinations and preserve the previous file on failure. |
-| UX-11 | Provide a searchable graphical selector for providers, capabilities and domains. Preview exact authorized resources, with URNs on demand. No implicit wildcard grants. |
-| UX-12 | Verify multiline paste, validate and deduplicate entries, preview counts and compare saved resources by readback. Test all 66 demo resources and flag partial saves. |
+| UX-11 | Superseded by UX.E. Verify that role assignment needs no provider picker or Registry URNs. |
+| UX-12 | For Discovery, verify multiline paste, deduplication and readback of all 66 test entries. Flag partial saves. |
 | UX-13 | In Triage, identify the affected offering and field, issue, owner and next action. Explain missing prerequisites for disabled actions, including the decision reason. Keep hashes and raw paths in details. |
 | UX-14 | Search authorized concepts by name and description. Show the selected capability or field, current mapping and proposed replacement together. Verify the correction flow below. |
 
@@ -105,7 +105,7 @@ Use `.\demo.ps1 live rollback` to return to the previous demo or `.\demo.ps1 liv
 2. In Users & Roles, check the Registry-wide notice. Verify the old picker and Registry URN field are absent. Review permission previews, Identity Provider and the separate Discovery and mapping controls. Cancel without changing assignments.
 3. Sign in through SSO on both clients. Compare visible providers and queues with the existing account. For the unmodified Manufacturing D fixture expect four providers, one approval and one triage row. Compare pagination, permission-dependent actions, approval origin, current and pending revisions. The independent 100-offering exercise is separate.
 4. Open Maintenance Planning Agent → Plan preventive maintenance → Contract. Compare with [the skill supplement](../packaging/d40-industrial/plan-preventive-maintenance-supplement.json). The second diagnosticSeverity and maintenanceWindow labels are expansion controls for enum values and nested properties. Confirm Low/Medium/High and availableFrom/availableUntil, and record whether the controls and provenance are clear.
-5. With a scoped reviewer authorized to manage offerings, open maintenance-management-api → Triage → Review offerings. Select the capability, search for Get maintenance work order and inspect the proposed meaning and technical details. Check the reason requirement and clear the draft. Do not publish or approve during visual inspection. A Registry Operator alone cannot perform this action.
+5. With a reviewer authorized to manage offerings, open maintenance-management-api → Triage → Review offerings. Select the capability, search for Get maintenance work order and inspect the proposed meaning and technical details. Check the reason requirement and clear the draft. Do not publish or approve during visual inspection. A Registry Operator alone cannot perform this action.
 
 6. UX-17. On a multi-page proposal, an eligible reviewer can select Confirm proposal on the first page. Check that the dialog covers the full revision and cancel. Check that the author of a manual correction cannot confirm it. Do not change the production AI setting.
 

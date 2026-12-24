@@ -624,9 +624,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get idpScopesHint => 'Space-separated scopes';
 
   @override
-  String get idpKeysHint => 'Local filename, never a remote URL';
-
-  @override
   String get idpIssuerError => 'Enter an HTTPS issuer URL.';
 
   @override
@@ -634,9 +631,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get idpScopesError => 'Enter at least one scope.';
-
-  @override
-  String get idpKeysError => 'Enter a trusted local .json filename.';
 
   @override
   String get idpFieldError => 'Invalid field value.';
@@ -839,7 +833,8 @@ class AppLocalizationsIt extends AppLocalizations {
       'Invalid assignment. Check exact resource identifiers and incompatible legacy consumer grants.';
 
   @override
-  String get usersInvalidResources => 'Usa URN esatte e un JSON valido per gli ambiti di revisione.';
+  String get usersInvalidResources =>
+      'Usa URN esatte e un JSON valido per gli ambiti di revisione.';
 
   @override
   String get usersDenied => 'Administrator access was denied.';
@@ -932,7 +927,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get usersAssignRoles => 'Ruoli assegnati';
 
   @override
-  String get usersRolesHint => 'I permessi del Registry valgono per tutto il registro, inclusi i provider e le capability futuri.';
+  String get usersRolesHint =>
+      'I permessi del Registry valgono per tutto il registro, inclusi i provider e le capability futuri.';
 
   @override
   String get usersRoleAll => 'TUTTI';
@@ -953,19 +949,24 @@ class AppLocalizationsIt extends AppLocalizations {
   String get usersRoleAuditor => 'Auditor';
 
   @override
-  String get usersRegistryOperatorDescription => 'Consultazione e gestione del Registry senza approvazione.';
+  String get usersRegistryOperatorDescription =>
+      'Consultazione e gestione del Registry senza approvazione.';
 
   @override
-  String get usersStewardDescription => 'Gestione del catalogo enterprise e approvazione nel Registry.';
+  String get usersStewardDescription =>
+      'Gestione del catalogo enterprise e approvazione nel Registry.';
 
   @override
-  String get usersReviewerDescription => 'Revisione indipendente delle corrispondenze. L’approvazione nel Registry è separata.';
+  String get usersReviewerDescription =>
+      'Revisione indipendente delle corrispondenze. L’approvazione nel Registry è separata.';
 
   @override
-  String get usersConsumerDescription => 'Discovery e consultazione delle funzionalità sulle risorse assegnate.';
+  String get usersConsumerDescription =>
+      'Discovery e consultazione delle funzionalità sulle risorse assegnate.';
 
   @override
-  String get usersAuditorDescription => 'Consultazione degli audit riservata a una versione futura.';
+  String get usersAuditorDescription =>
+      'Consultazione degli audit riservata a una versione futura.';
 
   @override
   String usersAdminStatus(String roles, String permissions) {
@@ -973,10 +974,12 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get usersResourceAccess => 'Discovery e revisione delle corrispondenze';
+  String get usersResourceAccess =>
+      'Discovery e revisione delle corrispondenze';
 
   @override
-  String get usersResourceHint => 'Queste operazioni richiedono risorse o revisioni assegnate separatamente.';
+  String get usersResourceHint =>
+      'Queste operazioni richiedono risorse o revisioni assegnate separatamente.';
 
   @override
   String get usersRegistryResources => 'Risorse del Registry';
@@ -991,7 +994,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get usersMappingRevisions => 'Revisioni delle corrispondenze';
 
   @override
-  String get usersRevisionHint => 'Mappa JSON delle revisioni e dei relativi ambiti';
+  String get usersRevisionHint =>
+      'Mappa JSON delle revisioni e dei relativi ambiti';
 
   @override
   String get usersUrnHint => 'Una URN esatta per riga';
@@ -2159,7 +2163,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get publishedConfirmed =>
-      'Un revisore ha confermato la revisione completa della registrazione.';
+      'Un revisore ha confermato la proposta per questa associazione.';
 
   @override
   String get reviewSource => 'Origine dell’associazione';
@@ -2528,9 +2532,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get offConcept => 'IRI del concetto aziendale';
 
   @override
-  String get offEdition => 'IRI dell’edizione attiva';
-
-  @override
   String get offEvidence =>
       'La valutazione si riferisce alla ricevuta. Verifica la versione attiva nella cronologia delle pubblicazioni.';
 
@@ -2579,7 +2580,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get uxMore => 'Primi 20 risultati. Affina la ricerca.';
 
   @override
-  String get uxEmpty => 'Nessun concetto compatibile disponibile per questa ricerca.';
+  String get uxEmpty =>
+      'Nessun concetto compatibile disponibile per questa ricerca.';
 
   @override
   String get uxReason => 'Per continuare inserisci la motivazione in alto.';
@@ -2588,7 +2590,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get uxSelect => 'Seleziona un risultato per proporre una correzione.';
 
   @override
-  String get uxGuide => 'Verifica il campo o la funzionalità. Correggi il significato o richiedi un nuovo invio al responsabile del provider.';
+  String get uxGuide =>
+      'Verifica il campo o la funzionalità. Correggi il significato o richiedi un nuovo invio al responsabile del provider.';
 
   @override
   String get uxItem => 'Offerta';
@@ -2615,34 +2618,41 @@ class AppLocalizationsIt extends AppLocalizations {
   String get grantCount => 'Risorse univoche';
 
   @override
-  String get grantVerify => 'Salvataggio non verificato. Ricarica l’utente e confronta le assegnazioni prima di riprovare.';
+  String get grantVerify =>
+      'Salvataggio non verificato. Ricarica l’utente e confronta le assegnazioni prima di riprovare.';
 
   @override
-  String get grantHint => 'Semantic Reviewer verifica le corrispondenze. Per approvare nel Registry serve registry:approve, incluso in Semantic Steward. Controlla tutti i permessi prima di assegnare un ruolo.';
+  String get grantHint =>
+      'Semantic Reviewer verifica le corrispondenze. Per approvare nel Registry serve registry:approve, incluso in Semantic Steward. Controlla tutti i permessi prima di assegnare un ruolo.';
 
   @override
   String get grantPreview => 'Operazioni assegnate nella bozza';
 
   @override
-  String get grantScope => 'L’accesso dipende anche dallo stato dell’account e dagli ambiti del token.';
+  String get grantScope =>
+      'L’accesso dipende anche dallo stato dell’account e dagli ambiti del token.';
 
   @override
-  String get grantEmpty => 'Nessun provider corrente corrisponde a questa vista.';
+  String get grantEmpty =>
+      'Nessun provider corrente corrisponde a questa vista.';
 
   @override
   String get grantNone => 'Nessuna operazione assegnata';
 
   @override
-  String get grantDuplicates => 'Le voci ripetute vengono conteggiate e salvate una sola volta.';
+  String get grantDuplicates =>
+      'Le voci ripetute vengono conteggiate e salvate una sola volta.';
 
   @override
   String get bootChecks => 'Prerequisiti di avvio MCP';
 
   @override
-  String get bootReady => 'Runtime, discovery e TDB2 configurati. Inizializza offline un nuovo archivio prima di avviare il server.';
+  String get bootReady =>
+      'Runtime, discovery e TDB2 configurati. Inizializza offline un nuovo archivio prima di avviare il server.';
 
   @override
-  String get bootMissing => 'Prima dell’attivazione configura i servizi mancanti nello YAML di installazione e prepara nuovamente la configurazione.';
+  String get bootMissing =>
+      'Prima dell’attivazione configura i servizi mancanti nello YAML di installazione e prepara nuovamente la configurazione.';
 
   @override
   String get bootStorage => 'Persistenza TDB2';
@@ -2654,11 +2664,14 @@ class AppLocalizationsIt extends AppLocalizations {
   String get bootHost => 'Test di discovery bloccato per';
 
   @override
-  String get bootToken => 'Il test dei metadati blocca gli indirizzi di loopback anche se autorizzati. Accesso e accettazione dei token restano da verificare.';
+  String get bootToken =>
+      'Il test dei metadati blocca gli indirizzi di loopback anche se autorizzati. Accesso e accettazione dei token restano da verificare.';
 
   @override
-  String get bootFile => 'Solo nome del file sul server, ad esempio public-keys.json. Non inserire percorsi Windows o URL.';
+  String get bootFile =>
+      'Solo nome del file sul server, ad esempio public-keys.json. Non inserire percorsi Windows o URL.';
 
   @override
-  String get bootPath => 'Inserisci un nome come public-keys.json senza cartella o URL.';
+  String get bootPath =>
+      'Inserisci un nome come public-keys.json senza cartella o URL.';
 }

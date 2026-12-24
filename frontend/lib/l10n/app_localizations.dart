@@ -1244,12 +1244,6 @@ abstract class AppLocalizations {
   /// **'Space-separated scopes'**
   String get idpScopesHint;
 
-  /// No description provided for @idpKeysHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Local filename, never a remote URL'**
-  String get idpKeysHint;
-
   /// No description provided for @idpIssuerError.
   ///
   /// In en, this message translates to:
@@ -1267,12 +1261,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter at least one scope.'**
   String get idpScopesError;
-
-  /// No description provided for @idpKeysError.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a trusted local .json filename.'**
-  String get idpKeysError;
 
   /// No description provided for @idpFieldError.
   ///
@@ -4049,7 +4037,7 @@ abstract class AppLocalizations {
   /// No description provided for @publishedConfirmed.
   ///
   /// In en, this message translates to:
-  /// **'A reviewer confirmed the complete registration revision.'**
+  /// **'A reviewer confirmed the proposal for this mapping.'**
   String get publishedConfirmed;
 
   /// No description provided for @reviewSource.
@@ -4705,12 +4693,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enterprise concept IRI'**
   String get offConcept;
-
-  /// No description provided for @offEdition.
-  ///
-  /// In en, this message translates to:
-  /// **'Active edition IRI'**
-  String get offEdition;
 
   /// No description provided for @offEvidence.
   ///

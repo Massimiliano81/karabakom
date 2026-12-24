@@ -65,7 +65,6 @@ final class ProviderHttp {
         }
     }
     private record LightSearchResponse(Map<String,Object> composition,List<LightProvider> items,String nextCursor) {}
-    private record HistoryIdentity(UUID eventId,String type,String at) {}
     private record InstanceIdentity(String instanceId,RuntimeRegistry.LeaseStatus leaseStatus,
             Instant lastHeartbeatAt,Instant expiresAt,boolean assetOnly) {}
     private record InstancePage(String providerId,List<?> items,String nextCursor,Instant observedAt,boolean observed) {}

@@ -435,8 +435,8 @@ paths:
                 head: {type: string, format: uuid}
                 registration: {type: string, format: uuid}
                 qualificationRevision: {type: string, format: uuid}
-                matchSource: {enum: [AUTOMATIC, ASSISTED, MIXED], description: List only. Applied before pagination.}
-                inspection: {type: string}
+                matchSource: {enum: [AUTOMATIC, ASSISTED, MIXED, MANUAL], description: List only. Applied before pagination.}
+                inspection: {type: string, format: uuid}
                 associationDigest: {type: string, pattern: '^[0-9a-f]{64}$'}
                 section: {enum: [overview, proposal, changes, evidence]}
                 offset: {type: string, pattern: '^[0-9]{1,7}$'}
@@ -453,6 +453,7 @@ paths:
                   more: {type: boolean}
                   items: {type: array, maxItems: 64, items: {type: object}}
                   effect: {enum: [FIRST, COEXIST, REPLACE]}
+                  inspection: {type: string, format: uuid, description: Single-use receipt returned on eligible assisted proposal pages.}
                   canApprove: {type: boolean}
                   canReject: {type: boolean}
         default: {$ref: '#/components/responses/Error'}
@@ -519,6 +520,7 @@ paths:
               properties:
                 predecessorRegistration: {type: string, format: uuid}
                 predecessorPublication: {type: string, format: uuid}
+                inspection: {type: string, format: uuid, description: Latest single-use receipt for an assisted proposal.}
                 qualificationRevision: {type: string, format: uuid}
                 associationDigest: {type: string, pattern: '^[0-9a-f]{64}$'}
       responses:
@@ -840,8 +842,12 @@ components:
         edition: {type: string}
         category: {type: string}
         targetSelector: {type: array, items: {type: string}}
-        matchSource: {enum: [AUTOMATIC, ASSISTED]}
-        humanConfirmed: {const: true, description: Confirmation applies to the whole registration revision.}
+        matchSource:
+          enum: [AUTOMATIC, ASSISTED, MANUAL, null]
+          description: Origin of this mapping. Missing or null means unavailable.
+        humanConfirmed:
+          type: [boolean, 'null']
+          description: True for human confirmation of the associated revision, false for automatic approval. Missing or null establishes neither decision.
         conceptLabel: {$ref: '#/components/schemas/ProviderDisplayText'}
         definition: {$ref: '#/components/schemas/ProviderDisplayText'}
         conceptDescription: {$ref: '#/components/schemas/ProviderDisplayText'}
