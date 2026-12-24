@@ -11,12 +11,16 @@ import 'package:karabakom_studio/l10n/app_localizations.dart';
 class _Session extends Fake implements AuthenticationService {
   @override
   int get sessionGeneration => 1;
+  int saveStatus = 200;
   Map<String, dynamic>? last;
 
   @override
   Future<http.Response> approvalRequest(String route, Map<String, dynamic> body,
       {Completer<void>? cancellation}) async {
     last = body;
+    if (body['action'] == 'SET_OVERRIDE' && saveStatus != 200) {
+      return http.Response('private response detail', saveStatus);
+    }
     final data = switch (body['action']) {
       'LIST' => {
         'registrationId': 'receipt', 'generation': 'g', 'total': 1,
@@ -37,41 +41,57 @@ class _Session extends Fake implements AuthenticationService {
 }
 
 void main() {
-  testWidgets('A correction requires a selected match and a decision reason', (tester) async {
-    final session = _Session();
-    await tester.pumpWidget(MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      home: Scaffold(body: SingleChildScrollView(child: OfferingTriage(
-        auth: session, registration: 'receipt', changed: () {},
-      ))),
-    ));
-    Future<void> tap(Finder finder) async {
-      await tester.ensureVisible(finder);
+  for (final status in [200, 403, 409]) {
+    testWidgets('Correction selection and refresh after HTTP $status', (tester) async {
+      final session = _Session()..saveStatus = status;
+      var changes = 0;
+      await tester.pumpWidget(MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: Scaffold(body: SingleChildScrollView(child: OfferingTriage(
+          auth: session, registration: 'receipt', changed: () { changes++; },
+        ))),
+      ));
+      Future<void> tap(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.pumpAndSettle();
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+      await tap(find.text('Review offerings'));
+      await tap(find.byType(ListTile).first);
+      await tap(find.text('Locate fixture'));
+      await tester.enterText(find.byType(TextField).last, 'work');
       await tester.pumpAndSettle();
-      await tester.tap(finder);
+      await tap(find.byIcon(Icons.search));
+      expect(session.last!['selector'], 't');
+      await tap(find.text('Get work order'));
+      final save = find.widgetWithText(OutlinedButton, 'Save correction');
+      expect(tester.widget<OutlinedButton>(save).onPressed, isNull);
+      await tester.enterText(find.byType(TextField).last, 'order');
       await tester.pumpAndSettle();
-    }
-    await tap(find.text('Review offerings'));
-    await tap(find.byType(ListTile).first);
-    await tap(find.text('Locate fixture'));
-    await tester.enterText(find.byType(TextField).last, 'work');
-    await tester.pumpAndSettle();
-    await tap(find.byIcon(Icons.search));
-    expect(session.last!['selector'], 't');
-    await tap(find.text('Get work order'));
-    final save = find.widgetWithText(OutlinedButton, 'Save correction');
-    expect(tester.widget<OutlinedButton>(save).onPressed, isNull);
-    await tester.enterText(find.byType(TextField).last, 'order');
-    await tester.pumpAndSettle();
-    expect(find.text('Get work order'), findsNothing);
-    await tap(find.byIcon(Icons.search));
-    await tap(find.text('Get work order'));
-    await tester.enterText(find.byType(TextField).first, 'Retrieve by ID');
-    await tester.pumpAndSettle();
-    await tap(save);
-    expect(session.last, containsPair('action', 'SET_OVERRIDE'));
-    expect(session.last, containsPair('edition', 'e'));
-    expect(session.last, containsPair('concept', 'c'));
-    expect(session.last, containsPair('version', 'NONE'));
-  });
+      expect(find.text('Get work order'), findsNothing);
+      await tap(find.byIcon(Icons.search));
+      await tap(find.text('Get work order'));
+      await tester.enterText(find.byType(TextField).first, 'Retrieve by ID');
+      await tester.pumpAndSettle();
+      await tap(save);
+      expect(session.last, containsPair('action', 'SET_OVERRIDE'));
+      expect(session.last, containsPair('edition', 'e'));
+      expect(session.last, containsPair('concept', 'c'));
+      expect(session.last, containsPair('version', 'NONE'));
+      expect(changes, status == 200 ? 1 : 0);
+      expect(find.text('Get work order'), findsNothing);
+      expect(find.text('Retrieve by ID'), findsNothing);
+      expect(find.text('private response detail'), findsNothing);
+      expect(save, findsNothing);
+      if (status != 200) {
+        final strings = AppLocalizations.of(tester.element(find.byType(OfferingTriage)))!;
+        expect(find.text(status == 403 ? strings.registryUnauthorized : strings.offChanged), findsOneWidget);
+        await tap(find.text('Review offerings'));
+        expect(session.last!['action'], 'LIST');
+        expect(session.last!.containsKey('generation'), isFalse);
+        expect(find.text('Get work order'), findsNothing);
+      }
+    });
+  }
 }
