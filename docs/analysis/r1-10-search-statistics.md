@@ -1,6 +1,6 @@
 # R1.10 — Search statistics
 
-24 December 2026 · Scope changed by maintainer. Screen, access and collection design awaiting approval. [Roadmap](../../ROADMAP.md#r110--search-statistics)
+24 December 2026 · Screen, Local Administrator access and seven-day in-memory history approved. Implementation awaiting maintainer acceptance. [Roadmap](../../ROADMAP.md#r110--search-statistics)
 
 ## Try Statistics
 
@@ -12,20 +12,28 @@ Open the [interactive HTML](r1-10-search-statistics.html) locally. The seven day
 
 The remaining System Health, administration, policy extension and Audit Trail work has been removed from R1.10 pending a later decision. Preserve existing screens and audit collection. R1.11 remains integrated qualification.
 
-## Proposed measurements
+## Approved measurements
 
 - Measure completed semantic Discovery queries, including searches from Studio, REST clients and MCP agents. Count once at the shared [DiscoveryService.search](../../libraries/karabakom-registry/src/main/java/org/karabakom/discovery/DiscoveryService.java) boundary. Start a monotonic timer on entry and include successful authorized returns, even if no matches are found. Exclude failures, denials, selector reads, internal subqueries, network transfer and provider execution. Never count the Studio request twice.
 - Rank the five most frequent semantic requests by exact capability or requested output meanings, using a stable sorted set for multiple outputs. Group requests for the same result regardless of optional inputs. Use only resolved, authorized, published identities. Keep distinct meanings separate even if their labels coincide. Include remaining and unclassified searches under Other to reconcile totals. Never display arbitrary text or supplied identifiers as labels.
 - Show count, mean elapsed milliseconds and the time within which 95% of searches finished. The example uses nearest rank on the combined samples. Use weighted totals and merged timing distributions for rollups. Never average interval percentiles. Use five-minute, hourly and daily buckets respectively. Distinguish no traffic, missing history and unavailable measurements. Gaps must not appear as zero latency.
 
-## Server assessment and proposed safeguards
+## Implementation
 
-[Discovery](../semantic-discovery.md) exposes individual results. Its diagnostic probes time parts of a request. The [HTTP adapter](../../libraries/karabakom-server/src/main/java/org/karabakom/discovery/DiscoveryHttp.java) and [MCP tool](../../libraries/karabakom-server/src/main/java/org/karabakom/mcp/SemanticTools.java) do not provide the time series and rankings needed here. A Studio-only count would miss external clients.
+Open **Statistics** as Local Administrator after bootstrap. The [Studio screen](../../frontend/lib/app/search_statistics.dart) reads [statistics](../semantic-discovery.md#search-statistics) on entry, period selection and refresh. Select one of the five bars to filter times locally. The arrows and table expose values without relying on pointer hover or color. Empty intervals have no latency. Studio clears earlier results on failed reads and permission loss.
 
-Propose a read-only page and bounded aggregate endpoint restricted to the Local Administrator after bootstrap. Keep rolling in-memory aggregates for up to seven days per server, with a fixed memory budget and no raw payloads, user identifiers, business values, credentials or per-request logs. Show the start of available history after restart. Mark incomplete rankings or approximate percentiles explicitly when a bound affects precision. Updating statistics must never block or change discovery decisions. Refresh on page entry, period change and explicit refresh. No new infrastructure or external chart service.
+The HTTP and MCP adapters share one Discovery instance. The [collector](../../libraries/karabakom-registry/src/main/java/org/karabakom/discovery/SearchStatistics.java) counts a successful engine return before transport serialization. Failed evaluations, denied searches, option lists and chart reads contribute nothing. A search without a resolved name contributes to the total and Other. The engine's publication, grant and matching checks remain authoritative. No new dependency, ontology, graph, mapping, AI, provider interaction or persistent store was added.
 
-## Evidence and next decision
+- A confirmed exact capability takes precedence. Otherwise a named series requires all requested output meanings to be established against visible published parameters. Group by a digest of sorted unique identities. A mapping or unresolvable output without a direct match stays in Other. Labels come from published metadata or the final component of a confirmed capability. Separate identities with matching labels remain separate.
+- Keep 2,016 five-minute buckets per process. The displayed window ends now and includes the current partial bucket. Its start is aligned to the next five-minute boundary after the nominal cutoff, or server startup if later. Older buckets expire on the next read or write. Restart clears history. Servers are not combined.
+- Each bucket tracks totals and up to 32 distinct named series. Additional identities count toward Other and set the partial ranking warning. A contended write skips recording and sets a partial counts warning. A separate bounded read merges weighted durations and histogram counts. The displayed 95th percentile is an estimated upper bound. These are operational observations and cannot serve as an audit log.
 
-Chromium checks passed at widths of 1360, 890, 390 and 320 CSS pixels in Italian and English. Checked time windows, descending counts, totals including Other, selection and reset, keyboard access, table reconciliation, layout fit and absence of external requests. No production implementation or telemetry collection in this change.
+## Checks and limitations
 
-Before implementation, confirm the screen, Local Administrator access and rolling history including restart behavior. Qualify counted routes, resource limits, grants, expiry, no-traffic and failure states, timing overhead, Web and desktop during implementation. Earlier limitations remain open.
+Level 2 targeted evidence for the affected Discovery, authorization, HTTP and Studio paths. The original HTML passed Chromium checks in both languages at four widths. The implementation was checked separately.
+
+- Java 27 packaging passed. Seventeen distinct tests passed across the focused runs, including four collector tests, Discovery request, release and choice tests, MCP dispatch, and five Registry scenarios for MCP, A2A and OpenAPI. Cases include grouping, expiry, restart, unavailable latency, overflow, denied ordinary access and revoked sessions. Existing publication and compatibility assertions passed. The extra MCP run repeated the four collector tests.
+- A local synthetic probe populated 2,016 buckets with 32 different groups each under a 128 MiB Java heap. The report reconciled 64,512 observations and returned five entries. One run measured 989 ns per aggregate write on average and 259 ms for the full read. These figures exclude semantic resolution, serialization and concurrent traffic.
+- Flutter analysis, release Web build and 17 focused widget and shell tests passed. Cases cover selection, 320-pixel Italian layout, tables, errors, revocation and late replies. The Registry-only navigation test now checks the absence of Statistics and scrolls to Semantic Quality because the deferred System Health item was replaced. The complete Flutter run had 197 passes and the same four failing visual comparisons as R1.9 (login, account access, Registry and user administration). Reference images were retained. Existing translation and Cupertino font warnings remain.
+- Chromium used a disposable local HTTPS installation and a test font. A synthetic option in the selector response enabled one actual empty-result search. The protected statistics request used CSRF and returned one search, no named series and no supplied identifier. Switching to seven days retained the count and returned seven intervals.
+- Still open are populated live Web and desktop checks, concurrent workload impact, independent review, full Java regression, visual reconciliation and earlier release limitations. The review here was a self-review. No release or merge.

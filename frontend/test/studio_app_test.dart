@@ -341,14 +341,15 @@ void main() {
       lessThan(tester.getTopLeft(find.text('Semantic Quality')).dy),
     );
     await tester.scrollUntilVisible(
-      find.text('System Health'),
+      find.text('Semantic Quality'),
       200,
       scrollable: find.descendant(
         of: find.byType(Drawer),
         matching: find.byType(Scrollable),
       ),
     );
-    expect(find.text('System Health'), findsOneWidget);
+    expect(find.text('Semantic Quality'), findsOneWidget);
+    expect(find.text('Statistics'), findsNothing);
     expect(find.text('Discovery Lab'), findsNothing);
     expect(find.text('SPARQL Console'), findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);

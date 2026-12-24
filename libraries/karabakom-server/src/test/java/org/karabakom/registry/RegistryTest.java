@@ -2289,6 +2289,7 @@ public class RegistryTest {
                     new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60))) {
                 var discovery = new org.karabakom.discovery.DiscoveryService(reopened,security,runtime,
                         installation.registrationAssignments(),installation.discoveryPolicy().orElseThrow(),registry);
+                assertThrows(SecurityException.class,() -> discovery.statistics(search,24,UUID.randomUUID()));
                 var choices = discovery.choices(search,UUID.randomUUID());
                 assertEquals(composition,choices.composition());
                 assertThrows(SecurityException.class,() -> discovery.choices(listingReader,UUID.randomUUID()));
@@ -2313,6 +2314,14 @@ public class RegistryTest {
                         minimal && origin.equals("A2A") ? List.of() : List.of(inputMeaning),
                         minimal ? List.of() : List.of(outputField),Set.of(),true,null),
                         UUID.randomUUID());
+                var activeSession = new java.util.concurrent.atomic.AtomicBoolean(true);
+                security.installAdministratorSessions(secret -> activeSession.get(),Set.of());
+                var admin = security.authenticateAdministrator("statistics-test",UUID.randomUUID());
+                var observed = new com.google.gson.Gson().toJsonTree(discovery.statistics(admin,24,UUID.randomUUID())).getAsJsonObject();
+                assertEquals(minimal?1:2,observed.getAsJsonObject("all").getAsJsonObject("total").get("count").getAsInt());
+                assertEquals(minimal?1:2,observed.getAsJsonArray("top").size(),observed.toString());
+                activeSession.set(false);
+                assertThrows(SecurityException.class,() -> discovery.statistics(admin,24,UUID.randomUUID()));
                 var category = minimal && origin.equals("A2A") ? found.conditional() : found.compatible();
                 assertTrue(category.stream().anyMatch(row -> row.offering().equals(offering)),found.toString());
                 for (boolean needInput : List.of(false,true)) for (boolean needOutput : List.of(false,true)) {

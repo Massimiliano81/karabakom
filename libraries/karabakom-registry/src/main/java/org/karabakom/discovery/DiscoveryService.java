@@ -25,6 +25,7 @@ public final class DiscoveryService {
             TimeUnit.MILLISECONDS,new ArrayBlockingQueue<>(32),
             Thread.ofPlatform().daemon().name("karabakom-discovery-projection-",0).factory(),
             new ThreadPoolExecutor.AbortPolicy());
+    private final SearchStatistics statistics = new SearchStatistics(java.time.Clock.systemUTC());
     private final PublishedDescription membership;
     private final ResourceServer security;
     private final RuntimeRegistry runtime;
@@ -144,6 +145,25 @@ public final class DiscoveryService {
     /** Authorize before candidate selection. Each projection retains the exact grant and
      * a bounded set of trusted publication subjects. Rank all evaluated results before paging. */
     public Response search(ResourceServer.Principal caller, Request request, UUID correlation) {
+        long started=System.nanoTime();
+        var key=new java.util.concurrent.atomic.AtomicReference<SearchStatistics.Key>();
+        var response=evaluate(caller,request,correlation,key);
+        try {
+            statistics.record(key.get(),System.nanoTime()-started);
+        } catch (RuntimeException ignored) { /* Observations cannot change a completed search. */ }
+        return response;
+    }
+
+    public Object statistics(ResourceServer.Principal caller,int hours,UUID correlation) {
+        if (caller==null || !caller.administrator()) throw new SecurityException("RESOURCE_DENIED");
+        security.discoveryGrant(caller,false,correlation);
+        var report=statistics.report(hours);
+        if (!caller.administrator()) throw new SecurityException("RESOURCE_DENIED");
+        return report;
+    }
+
+    private Response evaluate(ResourceServer.Principal caller,Request request,UUID correlation,
+            java.util.concurrent.atomic.AtomicReference<SearchStatistics.Key> key) {
         var consumer = security.discoveryGrant(caller,request.includeUnavailable(),correlation);
         if (request.inputs().size()+request.outputs().size()>policy.criteria() || request.maxResults()>policy.results())
             throw new IllegalArgumentException("DISCOVERY_LIMIT");
@@ -165,7 +185,7 @@ public final class DiscoveryService {
         var parts = new ArrayList<Response>();
         if (projections.size()==1) {
             parts.add(searchProjected(caller,request,correlation,consumer,projections.getFirst(),deadline,snapshot,
-                    evaluated,comparisons,eligibility,scanned,scannedCount,registrations));
+                    evaluated,comparisons,eligibility,scanned,scannedCount,registrations,key));
         } else {
             try {
                 var tasks = new ArrayList<Callable<Response>>();
@@ -176,7 +196,7 @@ public final class DiscoveryService {
                         long started = System.nanoTime();
                         try {
                             return searchProjected(caller,request,correlation,consumer,grants,deadline,snapshot,
-                                    evaluated,comparisons,eligibility,scanned,scannedCount,registrations);
+                                    evaluated,comparisons,eligibility,scanned,scannedCount,registrations,key);
                         } finally {
                             if (Boolean.getBoolean("karabakom.discovery.probe.summary"))
                                 System.err.println("CP8_PROBE projection="+projection+" grants="+grants.size()
@@ -318,7 +338,8 @@ public final class DiscoveryService {
     private Response searchProjected(ResourceServer.Principal caller, Request request, UUID correlation,
             org.karabakom.setup.ProviderPolicy.ConsumerGrant consumer,Set<String> grants,long deadline,UUID snapshot,
             Instant evaluated,Map<List<String>,SemanticMatchResult> comparisons,Map<String,Boolean> eligibility,
-            Set<List<String>> scanned,AtomicInteger scannedCount,Map<String,UUID> registrations) {
+            Set<List<String>> scanned,AtomicInteger scannedCount,Map<String,UUID> registrations,
+            java.util.concurrent.atomic.AtomicReference<SearchStatistics.Key> statisticKey) {
         long projectionStart = System.nanoTime();
         try (var description = membership.describe(grants,8192,deadline)) {
             if (Boolean.getBoolean("karabakom.discovery.probe"))
@@ -469,6 +490,12 @@ public final class DiscoveryService {
                     // conditional observation semantics until the caller supplies a contract criterion.
                     if (request.inputs().isEmpty() && request.outputs().isEmpty() && request.requiredOutputClass()==null
                             && request.usage().purpose()==null && request.usage().authority()==null && request.usage().policyRevision()==null) overall=Compatibility.CONDITIONAL;
+                    if (statisticKey.get()==null) {
+                        try {
+                            statisticKey.compareAndSet(null,SearchStatistics.identify(request,meaning,
+                                    description.model(),assessment,grants));
+                        } catch (RuntimeException ignored) { /* Include unlabeled results only in totals. */ }
+                    }
                     matches.add(new Candidate(provider,asset,offering,meaning,contract,binding,
                             capabilityWitness!=null ? "CAPABILITY_REVIEWED_DIRECTIONAL_EXACT" :
                             assessment.conditions().stream().anyMatch(c -> c.mapping()!=null) ? "REVIEWED_DIRECTIONAL_EXACT" :

@@ -504,11 +504,7 @@ public final class ContractCompatibility {
             String direction = single(slot,C+"direction");
             var target = (C+"INPUT").equals(direction) ? inputs : (C+"OUTPUT").equals(direction) ? outputs : null;
             if (target==null) continue;
-            String meaning;
-            if (slot.hasProperty(contract.getModel().getProperty(C+"informationRole"))) {
-                meaning = single(slot,C+"informationRole");
-                if (meaning==null || !grants.contains(meaning)) continue;
-            } else meaning = equivalentMeaning(slot,grants,null);
+            String meaning=publishedMeaning(slot,grants);
             if (meaning==null) continue;
             try { identifiers(meaning); } catch (IllegalArgumentException unsupported) { continue; }
             String label = single(slot,org.apache.jena.vocabulary.RDFS.label.getURI());
@@ -518,6 +514,13 @@ public final class ContractCompatibility {
             target.merge(meaning,label,(a,b) -> a.compareTo(b)<=0 ? a : b);
             if (inputs.size()+outputs.size()>512) throw new IllegalStateException("DISCOVERY_LIMIT");
         }
+    }
+
+    static String publishedMeaning(Resource slot,Set<String> grants) {
+        if (!slot.hasProperty(slot.getModel().getProperty(C+"informationRole")))
+            return equivalentMeaning(slot,grants,null);
+        var meaning=single(slot,C+"informationRole");
+        return meaning!=null && grants.contains(meaning) ? meaning : null;
     }
 
     /** Resolve an exact citation or agreeing canonical meaning. Every citation must

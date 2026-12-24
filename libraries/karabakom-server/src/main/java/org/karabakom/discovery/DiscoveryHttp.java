@@ -66,6 +66,7 @@ public final class DiscoveryHttp extends RuntimeHttp implements RegistrationServ
     @Override public Object explore(String operation, Principal caller, byte[] body, UUID correlation) {
         var fields = explorationFields(operation, body);
         Object response = switch (operation) {
+            case "statistics" -> discovery.statistics(caller,Integer.parseInt(fields.get("hours")),correlation);
             case "choices" -> discovery.choices(caller,correlation);
             case "concepts" -> discovery.concepts(caller, new org.karabakom.engine.explorer.OntologyLookup.Request(
                     enumeration(org.karabakom.engine.explorer.OntologyLookup.Mode.class, fields.get("mode")),
@@ -77,7 +78,9 @@ public final class DiscoveryHttp extends RuntimeHttp implements RegistrationServ
                     fields.get("iri"), correlation);
             default -> throw new IllegalArgumentException("UNSUPPORTED_CRITERION");
         };
-        return trustedRelease(descriptions, response, limits.explanationBytes(), null);
+        return trustedRelease(descriptions, response, limits.explanationBytes(), () -> {
+            if (operation.equals("statistics") && !caller.administrator()) throw new SecurityException("RESOURCE_DENIED");
+        });
     }
 
     // The per-call observer is used only by the deterministic release-order test.
@@ -95,7 +98,7 @@ public final class DiscoveryHttp extends RuntimeHttp implements RegistrationServ
     }
 
     private static Map<String,String> explorationFields(String operation, byte[] bytes) {
-        Set<String> required = operation.equals("choices") ? Set.of() : operation.equals("concepts") ? Set.of("mode", "value") : Set.of("kind", "iri");
+        Set<String> required = operation.equals("statistics") ? Set.of("hours") : operation.equals("choices") ? Set.of() : operation.equals("concepts") ? Set.of("mode", "value") : Set.of("kind", "iri");
         Set<String> optional = operation.equals("concepts") ? Set.of("module", "type", "language", "limit", "offset") : Set.of();
         var fields = new HashMap<String,String>();
         try (var reader = new JsonReader(new InputStreamReader(new ByteArrayInputStream(bytes), StandardCharsets.UTF_8.newDecoder()))) {
@@ -105,7 +108,12 @@ public final class DiscoveryHttp extends RuntimeHttp implements RegistrationServ
                 String name = reader.nextName();
                 if ((!required.contains(name) && !optional.contains(name)) || fields.containsKey(name))
                     throw new IllegalArgumentException("MALFORMED_REQUEST");
-                if (name.equals("limit") || name.equals("offset")) {
+                if (name.equals("hours")) {
+                    if (reader.peek()!=JsonToken.NUMBER) throw new IllegalArgumentException("MALFORMED_REQUEST");
+                    var hours=reader.nextString();
+                    if (!Set.of("1","24","168").contains(hours)) throw new IllegalArgumentException("MALFORMED_REQUEST");
+                    fields.put(name,hours);
+                } else if (name.equals("limit") || name.equals("offset")) {
                     if (reader.peek() != JsonToken.NUMBER) throw new IllegalArgumentException("MALFORMED_REQUEST");
                     fields.put(name, Integer.toString(reader.nextInt()));
                 } else {

@@ -644,6 +644,99 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sparqlConsole => 'SPARQL Console';
 
   @override
+  String get statsTitle => 'Statistics';
+
+  @override
+  String get statsPeriod => 'Semantic searches';
+
+  @override
+  String get statsHour => 'Last hour';
+
+  @override
+  String get statsDay => '24 hours';
+
+  @override
+  String get statsWeek => '7 days';
+
+  @override
+  String get statsAll => 'All searches';
+
+  @override
+  String get statsReset => 'Show all';
+
+  @override
+  String get statsCount => 'Searches';
+
+  @override
+  String get statsCompleted => 'Completed requests';
+
+  @override
+  String get statsMean => 'Average time';
+
+  @override
+  String get statsPer => 'Per search';
+
+  @override
+  String get statsPercentile => '95% within';
+
+  @override
+  String get statsEstimate => 'Estimate for 95 in 100 searches';
+
+  @override
+  String get statsTimes => 'Response times';
+
+  @override
+  String get statsValues => 'View values';
+
+  @override
+  String get statsStart => 'Start';
+
+  @override
+  String get statsTop => 'Most frequent searches';
+
+  @override
+  String get statsHint => 'Select a search to see its response times.';
+
+  @override
+  String get statsOther => 'Other searches';
+
+  @override
+  String get statsFoot =>
+      'Times exclude the network and service execution. History resets on restart.';
+
+  @override
+  String get statsEmpty => 'No searches completed during the available period.';
+
+  @override
+  String get statsMissing => 'History unavailable';
+
+  @override
+  String get statsNoGroup => 'No searches with an identified meaning.';
+
+  @override
+  String get statsIncomplete =>
+      'Some measurements are missing. Counts are partial.';
+
+  @override
+  String get statsLimited =>
+      'Partial ranking. Entries beyond the limit are included in other searches.';
+
+  @override
+  String get statsFailure => 'Statistics unavailable. Try again.';
+
+  @override
+  String get statsFrom => 'Data available from';
+
+  @override
+  String get statsUntil => 'to';
+
+  @override
+  String get statsBefore => 'Previous interval';
+
+  @override
+  String get statsAfter => 'Next interval';
+
+  @override
   String get systemHealth => 'System Health';
 
   @override

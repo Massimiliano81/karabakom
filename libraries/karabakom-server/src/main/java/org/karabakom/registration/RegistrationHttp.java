@@ -294,6 +294,7 @@ public final class RegistrationHttp {
                 var providerBudget = providerRoute || approvals ? new org.karabakom.persistence.ProviderReadBudget() : null;
                 boolean operational = runtime != null && path.startsWith("/api/v1/runtime/");
                 String exploration = switch (path) {
+                    case "/api/v1/discovery/statistics" -> "statistics";
                     case "/api/v1/discovery/choices" -> "choices";
                     case "/api/v1/discovery/concepts" -> "concepts";
                     case "/api/v1/discovery/describe" -> "describe";
@@ -360,6 +361,7 @@ public final class RegistrationHttp {
                         throw new IllegalArgumentException("UNSUPPORTED_MEDIA_TYPE");
                     var response = boundedSearch(exploration, principal, exchange.getRequestBody(), correlation);
                     reply(exchange,200,response,correlation,exploration == null ? "DISCOVERY_SEARCH"
+                            : exploration.equals("statistics") ? "DISCOVERY_STATISTICS"
                             : exploration.equals("choices") ? "DISCOVERY_CHOICES"
                             : exploration.equals("concepts") ? "DISCOVERY_CONCEPTS" : "DISCOVERY_DESCRIBE",null);
                 } else if (operational) {

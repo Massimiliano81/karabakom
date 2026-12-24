@@ -133,13 +133,82 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /api/v1/discovery/statistics:
+    post:
+      operationId: searchStatistics
+      summary: Read aggregate search durations and the five most frequent resolved searches
+      description: Requires a live local administrator session after bootstrap. Browser sessions also require the CSRF token. Ordinary discovery grants do not authorize this route.
+      security:
+      - localSession: []
+      - adminCookie: []
+        csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [hours]
+              properties:
+                hours: {type: integer, enum: [1, 24, 168]}
+      responses:
+        '200':
+          description: A single server observation. Boundaries are Unix epoch milliseconds.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [from, until, incomplete, limited, all, top]
+                properties:
+                  from: {type: integer, format: int64}
+                  until: {type: integer, format: int64}
+                  incomplete: {type: boolean, description: Some observations could not be recorded.}
+                  limited: {type: boolean, description: At least one ranking bucket exceeded its name limit.}
+                  all:
+                    $ref: '#/components/schemas/TimingSeries'
+                  top:
+                    type: array
+                    maxItems: 5
+                    items:
+                      $ref: '#/components/schemas/TimingSeries'
+        default:
+          description: Invalid request, authorization failure, service limit or unavailable server
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 components:
   securitySchemes:
+    localSession: {type: http, scheme: bearer, bearerFormat: local-session}
+    adminCookie: {type: apiKey, in: cookie, name: __Host-karabakom-admin}
+    csrf: {type: apiKey, in: header, name: X-CSRF-Token}
     bearer:
       type: http
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    TimingPoint:
+      type: object
+      required: [start, count]
+      properties:
+        start: {type: integer, format: int64}
+        count: {type: integer, format: int64, minimum: 0}
+        average: {type: number, description: Mean milliseconds when count is positive.}
+        p95: {type: integer, description: Estimated upper bound in milliseconds when count is positive.}
+    TimingSeries:
+      type: object
+      required: [label, total, points]
+      properties:
+        label: {type: string}
+        total:
+          $ref: '#/components/schemas/TimingPoint'
+        points:
+          type: array
+          minItems: 7
+          maxItems: 24
+          items:
+            $ref: '#/components/schemas/TimingPoint'
     MeaningLabels:
       type: object
       maxProperties: 512

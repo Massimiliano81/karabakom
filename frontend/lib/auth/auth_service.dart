@@ -636,6 +636,24 @@ class AuthenticationService extends ChangeNotifier {
           : accountState == 'ACTIVE' &&
                 effectivePermissions.contains('discovery:read'));
 
+  bool get canReadStatistics => administrator && canDiscover;
+
+  Future<http.Response> searchStatistics(int hours) async {
+    if (!canReadStatistics || _server == null) {
+      throw const AuthenticationException(AuthFailure.forbidden);
+    }
+    if (!const {1, 24, 168}.contains(hours)) throw ArgumentError.value(hours);
+    final response = await _sendAdministrator(
+      'POST',
+      '/api/v1/discovery/statistics',
+      {'hours': hours},
+    );
+    if (!canReadStatistics) {
+      throw const AuthenticationException(AuthFailure.cancelled);
+    }
+    return response;
+  }
+
   Future<http.Response> discoveryChoices() =>
       _registryRead('POST', '/api/v1/discovery/choices', body: const {});
 

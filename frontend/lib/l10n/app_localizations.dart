@@ -1292,6 +1292,186 @@ abstract class AppLocalizations {
   /// **'SPARQL Console'**
   String get sparqlConsole;
 
+  /// No description provided for @statsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Statistics'**
+  String get statsTitle;
+
+  /// No description provided for @statsPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Semantic searches'**
+  String get statsPeriod;
+
+  /// No description provided for @statsHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Last hour'**
+  String get statsHour;
+
+  /// No description provided for @statsDay.
+  ///
+  /// In en, this message translates to:
+  /// **'24 hours'**
+  String get statsDay;
+
+  /// No description provided for @statsWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'7 days'**
+  String get statsWeek;
+
+  /// No description provided for @statsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All searches'**
+  String get statsAll;
+
+  /// No description provided for @statsReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get statsReset;
+
+  /// No description provided for @statsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Searches'**
+  String get statsCount;
+
+  /// No description provided for @statsCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed requests'**
+  String get statsCompleted;
+
+  /// No description provided for @statsMean.
+  ///
+  /// In en, this message translates to:
+  /// **'Average time'**
+  String get statsMean;
+
+  /// No description provided for @statsPer.
+  ///
+  /// In en, this message translates to:
+  /// **'Per search'**
+  String get statsPer;
+
+  /// No description provided for @statsPercentile.
+  ///
+  /// In en, this message translates to:
+  /// **'95% within'**
+  String get statsPercentile;
+
+  /// No description provided for @statsEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimate for 95 in 100 searches'**
+  String get statsEstimate;
+
+  /// No description provided for @statsTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Response times'**
+  String get statsTimes;
+
+  /// No description provided for @statsValues.
+  ///
+  /// In en, this message translates to:
+  /// **'View values'**
+  String get statsValues;
+
+  /// No description provided for @statsStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get statsStart;
+
+  /// No description provided for @statsTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Most frequent searches'**
+  String get statsTop;
+
+  /// No description provided for @statsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a search to see its response times.'**
+  String get statsHint;
+
+  /// No description provided for @statsOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other searches'**
+  String get statsOther;
+
+  /// No description provided for @statsFoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Times exclude the network and service execution. History resets on restart.'**
+  String get statsFoot;
+
+  /// No description provided for @statsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No searches completed during the available period.'**
+  String get statsEmpty;
+
+  /// No description provided for @statsMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'History unavailable'**
+  String get statsMissing;
+
+  /// No description provided for @statsNoGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'No searches with an identified meaning.'**
+  String get statsNoGroup;
+
+  /// No description provided for @statsIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Some measurements are missing. Counts are partial.'**
+  String get statsIncomplete;
+
+  /// No description provided for @statsLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial ranking. Entries beyond the limit are included in other searches.'**
+  String get statsLimited;
+
+  /// No description provided for @statsFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Statistics unavailable. Try again.'**
+  String get statsFailure;
+
+  /// No description provided for @statsFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Data available from'**
+  String get statsFrom;
+
+  /// No description provided for @statsUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'to'**
+  String get statsUntil;
+
+  /// No description provided for @statsBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous interval'**
+  String get statsBefore;
+
+  /// No description provided for @statsAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Next interval'**
+  String get statsAfter;
+
   /// No description provided for @systemHealth.
   ///
   /// In en, this message translates to:

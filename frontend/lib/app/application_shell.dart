@@ -5,6 +5,7 @@ import 'semantic_editor.dart';
 import 'semantic_explorer.dart';
 import 'semantic_quality.dart';
 import 'discovery_lab.dart';
+import 'search_statistics.dart';
 import 'package:karabakom_studio/l10n/app_localizations.dart';
 
 import '../auth/auth_service.dart';
@@ -68,6 +69,7 @@ class _ApplicationShellState extends State<ApplicationShell> {
     final canDiscover = widget.authenticationService.canDiscover;
     final lab = canDiscover &&
         (selected == 'lab' || !canRegistry && selected == 'registry');
+    final statistics = widget.authenticationService.canReadStatistics;
     final usersSelected = selected == 'users';
     final destination = selected == 'identity'
         ? s.identityProvider
@@ -75,6 +77,8 @@ class _ApplicationShellState extends State<ApplicationShell> {
         ? s.policies
         : selected == 'users'
         ? s.usersAndRoles
+        : statistics && selected == 'statistics'
+        ? s.statsTitle
         : lab
         ? s.discoveryLab
         : canRegistry && selected == 'quality'
@@ -237,7 +241,13 @@ class _ApplicationShellState extends State<ApplicationShell> {
                 item(s.discoveryLab, Icons.science_outlined,
                     selected: lab, onSelected: () => _select('lab')),
               ]),
-            item(s.systemHealth, Icons.monitor_heart_outlined),
+            if (statistics)
+              item(
+                s.statsTitle,
+                Icons.bar_chart_outlined,
+                selected: selected == 'statistics',
+                onSelected: () => _select('statistics'),
+              ),
             if (admin) ...[
               group(s.administration, Icons.admin_panel_settings_outlined, [
                 item(
@@ -437,7 +447,12 @@ class _ApplicationShellState extends State<ApplicationShell> {
             Expanded(
               child: ColoredBox(
                 color: Colors.white,
-                child: lab
+                child: statistics && selected == 'statistics'
+                    ? SearchStatistics(
+                        key: ValueKey(widget.authenticationService.sessionGeneration),
+                        authentication: widget.authenticationService,
+                      )
+                    : lab
                     ? DiscoveryLab(
                         key: ValueKey(widget.authenticationService.sessionGeneration),
                         authentication: widget.authenticationService,

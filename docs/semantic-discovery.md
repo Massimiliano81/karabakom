@@ -10,6 +10,12 @@ Grant the exact capability, asset revision, provider role, offering revision, co
 
 Enable `karabakom.runtime` and add `discovery: {version: 1, enabled: true}` under `karabakom`. Start `org.karabakom.discovery.DiscoveryHttp` with the installation directory, port and `https` on the Server JAR and its runtime classpath. Use the existing TLS keystore, password file and bind settings. Setup parses the discovery settings independently of ontology selection. Java callers constructing `DiscoveryService` supply the `EffectiveMappingReviews` capability explicitly; a caller without review support passes `null`.
 
+## Search statistics
+
+Only the Local Administrator can open Statistics after bootstrap. The [statistics endpoint](discovery-v1.yaml) accepts a JSON object with one numeric field `hours` (1, 24 or 168). The response contains the available range, totals and up to five ranked series. Studio reads on entry, period selection and refresh. Selecting a ranked row filters the chart locally. The table gives the same interval values. The same read limits and session checks apply as for other Discovery administration reads.
+
+A successful engine return adds one measurement, including an empty result. Request parsing, HTTP response serialization and service invocation fall outside the timer. Multiple calls for one result count separately even if their input criteria differ. Unresolved requests count only in totals. See [R1.10](analysis/r1-10-search-statistics.md) for grouping, timing precision, memory limits and restart behavior.
+
 ## Discovery Lab selectors
 
 Studio calls `POST /api/v1/discovery/choices` with an empty JSON object under the same Discovery permission as search. The response includes the installation composition, snapshot, a result limit of at most ten, and two maps of authorized meanings to display labels. Server-side publication and binding checks apply. Only callers with catalog access can see choices from unavailable services. Search in Studio always requests live services. A selectable meaning does not guarantee a match.

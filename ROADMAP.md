@@ -2,7 +2,7 @@
 
 ## R1.10 — Search statistics
 
-**24 December 2026 · Replacement scope approved. Screen proposed for review.** The maintainer replaced the remaining R1.10 work with one Statistics page for query times and the most frequent semantic searches. See the [interactive prototype](docs/analysis/r1-10-search-statistics.html) and [counting and access proposal](docs/analysis/r1-10-search-statistics.md). The former System Health page, additional policy and administration work and Audit Trail are deferred for later consideration. Existing administration features and the accepted historical R1.10.A and R1.10.B remain in place. R2 readiness and server audit requirements are unchanged.
+**24 December 2026 · Screen, local administrator access and seven-day in-memory history approved. Implementation awaiting acceptance.** The maintainer replaced the remaining R1.10 work with one Statistics page for query times and the most frequent semantic searches. See the [interactive prototype](docs/analysis/r1-10-search-statistics.html) and [implementation and checks](docs/analysis/r1-10-search-statistics.md). The former System Health page, additional policy and administration work and Audit Trail are deferred for later consideration. Existing administration features and the accepted historical R1.10.A and R1.10.B remain in place. R2 readiness and server audit requirements are unchanged.
 
 ## R1.9 — Discovery Lab
 
@@ -292,7 +292,7 @@ relevant inputs remain equivalent.
 | Separate Studio Discovery Lab | PI | R1.9 implements authorized search with automatic input and output choices. | See [checks and limits](docs/analysis/r1-9-discovery-lab.md#checks-and-limits). |
 | Studio Semantic Quality | NI | No quality backend or Studio | Minimal coverage/readiness view above; R1; **yes**. |
 | Studio operator status and provider lease display | PI | Registry displays instance and lease data. | Standalone System Health deferred. Keep R2 readiness checks. |
-| Studio search statistics | NI | Discovery has timing probes. No historical ranking or chart API. | Replacement R1.10. Review the [proposed page](docs/analysis/r1-10-search-statistics.md). |
+| Studio search statistics | PI | R1.10 displays timed Discovery searches and ranked meanings for the Local Administrator. | Review the [implementation](docs/analysis/r1-10-search-statistics.md). |
 | Studio Administration, Users and Roles, Policies and Audit Trail | PI | Existing identity, account and automatic approval controls remain. | Further administration and policy work and the Audit Trail screen are deferred for reassessment. |
 | Studio Administration → Ontologies (D34) | NI | File-based Setup and the existing engine support verified installed compositions, local dependency resolution, provenance and editions. | Dedicated Local Administrator workspace and governed ontology lifecycle, with a technical assessment and separate implementation approval before Semantic Editor; R1; **yes**. |
 | Studio internationalization, pagination and operational usability | PI | English localization and responsive Users & Roles layouts; Registry receipt listing has bounded pagination | Qualify accessible responsive tables at full container width and bounded provider paging. Keep the approved language menu and enable only supported locales; R1; **yes**. |
@@ -485,7 +485,7 @@ twenty-area inventory is not a mandate for twenty screens.
 | R1.7 Semantic Explorer | [Accepted with limitations](docs/analysis/r1-7-semantic-explorer.md). Separate read-only menu entry; bounded relationship exploration with graphical layout changes local to the view. Share graph presentation with Editor where justified. |
 | R1.8 Semantic Quality | [Accepted with limitations](docs/analysis/r1-8-semantic-quality.md). Expected capability coverage, readiness, reuse, duplicate findings, operational coverage and bounded private proposal grouping using existing evidence. |
 | R1.9 Discovery Lab and SPARQL Console decision | [Accepted with limitations](docs/analysis/r1-9-discovery-lab.md). The console is deferred. |
-| R1.10 Search statistics | [Screen proposed for review](docs/analysis/r1-10-search-statistics.md). Chart Discovery response times and most frequent semantic searches. Former unfinished R1.10 screens deferred. |
+| R1.10 Search statistics | [Implemented, awaiting acceptance](docs/analysis/r1-10-search-statistics.md). Chart Discovery response times and most frequent semantic searches. Former unfinished R1.10 screens deferred. |
 | R1.11 Integrated Studio qualification | Complete accepted screens across web and selected desktop artifacts, authorization and negative cases, accessibility, localization, semantic isolation and packaged workflow. |
 
 **D47 follow-up backlog (non-blocking; no implementation authorization):** Evaluate explicit authoritative provider `displayName` and description metadata during automatic registration. Investigate “Unnamed resource” business labels, separating missing source data from projection limitations. Evaluate minor responsive improvements to Runtime Instances table column sizing. These items do not reopen D47; each requires its own applicable scope and approval before implementation.
@@ -522,7 +522,7 @@ The approved first-release navigation follows this order.
 - Playground
   - Discovery Lab
   - SPARQL Console (deferred beyond R1)
-- Statistics (R1.10 design review)
+- Statistics (Local Administrator)
 - Administration
   - Identity Provider
   - Users & Roles

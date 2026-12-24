@@ -654,6 +654,100 @@ class AppLocalizationsIt extends AppLocalizations {
   String get sparqlConsole => 'Console SPARQL';
 
   @override
+  String get statsTitle => 'Statistiche';
+
+  @override
+  String get statsPeriod => 'Ricerche semantiche';
+
+  @override
+  String get statsHour => 'Ultima ora';
+
+  @override
+  String get statsDay => '24 ore';
+
+  @override
+  String get statsWeek => '7 giorni';
+
+  @override
+  String get statsAll => 'Tutte le ricerche';
+
+  @override
+  String get statsReset => 'Mostra tutte';
+
+  @override
+  String get statsCount => 'Ricerche';
+
+  @override
+  String get statsCompleted => 'Richieste completate';
+
+  @override
+  String get statsMean => 'Tempo medio';
+
+  @override
+  String get statsPer => 'Per ricerca';
+
+  @override
+  String get statsPercentile => '95% entro';
+
+  @override
+  String get statsEstimate => 'Stima per 95 ricerche su 100';
+
+  @override
+  String get statsTimes => 'Tempi di risposta';
+
+  @override
+  String get statsValues => 'Vedi i valori';
+
+  @override
+  String get statsStart => 'Inizio';
+
+  @override
+  String get statsTop => 'Ricerche più frequenti';
+
+  @override
+  String get statsHint => 'Seleziona una voce per vederne i tempi.';
+
+  @override
+  String get statsOther => 'Altre ricerche';
+
+  @override
+  String get statsFoot =>
+      'Il tempo esclude la rete e l’esecuzione dei servizi. Lo storico si azzera al riavvio.';
+
+  @override
+  String get statsEmpty =>
+      'Nessuna ricerca completata nel periodo disponibile.';
+
+  @override
+  String get statsMissing => 'Storico non disponibile';
+
+  @override
+  String get statsNoGroup => 'Nessuna ricerca con un significato identificato.';
+
+  @override
+  String get statsIncomplete =>
+      'Alcune misurazioni mancano. I conteggi sono parziali.';
+
+  @override
+  String get statsLimited =>
+      'Classifica parziale. Le voci oltre il limite rientrano nelle altre ricerche.';
+
+  @override
+  String get statsFailure => 'Statistiche non disponibili. Riprova.';
+
+  @override
+  String get statsFrom => 'Dati disponibili dal';
+
+  @override
+  String get statsUntil => 'al';
+
+  @override
+  String get statsBefore => 'Intervallo precedente';
+
+  @override
+  String get statsAfter => 'Intervallo successivo';
+
+  @override
   String get systemHealth => 'Stato del sistema';
 
   @override
