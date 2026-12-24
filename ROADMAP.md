@@ -1,5 +1,9 @@
 # Accepted first-public-release roadmap
 
+## D34.1.K.10 — First-release AI scope
+
+**24 December 2026.** The [readiness review](docs/analysis/ar-10-9-ai-qualification.md#d341k10-release-review) retains the AR.10.9.E decision. Retain the deterministic workflow with production AI locked. The optional second-model trial remains deferred. K.7–K.9 evidence and independent reviews remain incomplete. K acceptance and D34.2 are pending. The [R2 SDK requirements](#r2-sdk-deliverables) and R3 acceptance criteria for mixed offerings can be refined independently.
+
 ## AR.10.12 — Integrated qualification
 
 **24 December 2026. Review complete, qualification open.** The [H review](docs/analysis/ar-10-12-h-review.md) reconciles the [A matrix](docs/analysis/ar-10-12-a-assessment.md) through G. [Selector archival follow-up](docs/analysis/ar-10-12-h-review.md#b2-adapter-follow-up) covers all four adapters. The maintainer deferred live D2 and G1 to the [pre-release Studio review](#final-studio-readability-review-before-release). Keep production AI locked. D34.1.K remains open and D34.2 requires explicit K acceptance.
@@ -551,7 +555,7 @@ dependencies and historical publication traceability.
 | D34.1.K.7 | Governed production AI adapter integration. Address K.5 stock adapter limits, structured semantic replies, per-association confidence, malformed and incomplete responses, transport authorization, bounded inference and optional operation. |
 | D34.1.K.8 | Integrated lifecycle qualification with separately authorized live Luna inference across Native, OpenAPI, MCP and A2A. Exercise real Triage, human correction, Acceptance, explicit confirmation, governed test publication, equivalent reuse, withdrawal, reacquisition and deterministic discovery. |
 | D34.1.K.9 | Repeat the independent semantic benchmark comparing English-3, historical B2, Luna K.5 and integrated behavior. Measure calibration, readiness, Triage, Acceptance precision, false high confidence, correction rates, review effort, complete registration correctness, exact and broader discovery, consumption, latency and proposal variability. Compare thresholds and identify justified remediation. |
-| D34.1.K.10 | [AR.10.9.E](docs/analysis/ar-10-9-ai-qualification.md#ar109e--first-release-decision) records the first-release NO-GO for production AI. Full readiness review remains open pending qualification evidence. K remains OPEN and production AI LOCKED. D34.2 requires explicit K acceptance. |
+| D34.1.K.10 | [AR.10.9.E](docs/analysis/ar-10-9-ai-qualification.md#ar109e--first-release-decision) records the first-release NO-GO for production AI. The [24 December review](docs/analysis/ar-10-9-ai-qualification.md#d341k10-release-review) records the remaining K.7–K.9 evidence and review requirements. K remains OPEN and production AI LOCKED. D34.2 requires explicit K acceptance. |
 | D34.2 | Functional design and Studio prototype |
 | D34.3 | Ontology management backend |
 | D34.4 | External ontology import, source-language declarations and administrator confirmation |

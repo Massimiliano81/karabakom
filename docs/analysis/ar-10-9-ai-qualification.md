@@ -56,6 +56,35 @@ The 18 extra observations repeat nine cases twice. Selections changed for M02, M
 3. Compare paired outcomes against C using the same denominators and thresholds. Report rejected batches separately, including differences on jointly valid cases, wrong high-confidence choices, control selections, coverage by domain, variation, latency and usage. Never tune against the holdout.
 4. Keep raw exports private. Any later calibration requires independent evaluation on data untouched by model selection.
 
+## D34.1.K.10 release review
+
+24 December 2026 · [Reviewed sources](https://github.com/Massimiliano81/karabakom/tree/c83c454ea8e636c6e7826cb690613b3cabce4927) · [ADR 0036 qualification gates](../adr/0036-assisted-registration.md#d341k-integrated-qualification-and-release-gates) · [ADR 0037](../adr/0037-offering-qualification-lifecycle.md)
+
+**Retain the first-release NO-GO for production AI.** English-3 remains the deterministic matcher. Independent human confirmation is the default. Governed automatic approval remains available for eligible deterministic proposals. Missing calibration keeps indispensable AI contributions in private Triage. A separately justified manual correction follows the ordinary authorization and independent review rules. No provider, threshold, grant or approval setting changed.
+
+The [Luna experiment](#ar109c--private-luna-panel) produced 144 structurally valid replies, including 18 repeats. With the raw 0.95 cut-off, 139 of 140 retained AI field choices were correct, but only 7 of 108 positive cases retained a complete correct association (3 of 30 on holdout). M31 retained a wrong capability. Raising the cut-off to 0.97 left zero complete positives. These counts cannot establish calibrated precision for a new offering.
+
+| Gate | Evidence available on 24 December | What remains open |
+| --- | --- | --- |
+| Baseline and semantics | The [AR.10.12 review](ar-10-12-h-review.md) covers deterministic four-origin publication, replay, withdrawal and discovery. The fresh offline replay reproduced the [frozen panel](#frozen-reference-panel). | K.7 needs evidence for the supported adapter and model configuration across denied, absent, disabled, unavailable and complete paths, including zero unexpected calls. |
+| Generalization | English-3 selected six correct fields and zero wrong fields across 108 positives. No positive had all three fields selected. The required answers were selected or available in the shortlist for 59 cases. No control was fully selected. | K.9 lacks the four historical files listed under [remaining qualification](#remaining-qualification). Recover provenance before comparing the four arms. Independently validate a versioned calibration on unseen data. |
+| Governance | With automatic approvals enabled, simulated wrong matches at 1.00 stayed private for Native, OpenAPI, MCP and A2A. No automatic task ran and no matching result surfaced in discovery. The reason was missing calibration. | K.8 needs a separately authorized integrated provider trial covering correction, reviewer decisions, publication, reuse, withdrawal and reacquisition. The tests do not establish that a reviewer or a calibrated model detects every wrong meaning. |
+| Faults and resources | The targeted suite exercises transport bounds, destination checks, provider configuration, custody and interruptions. | Measure end-to-end queue delay, throughput, resource consumption and uncertain delivery under approved limits with the intended provider. |
+| Persistence and delivery | Reopened stores retained private Triage. AR.10.12.E covers deterministic transaction and lease recovery. | Demonstrate assisted recovery around dispatch and confirmation, no repeat inference on valid restart, disabled rollback and isolated distribution recovery. |
+
+### Verification on the reviewed sources
+
+The [server switch](../../libraries/karabakom-server/src/main/java/org/karabakom/registration/AiProviders.java) remains false on both attachment and configuration refresh. The [Registry cases](../../libraries/karabakom-server/src/test/java/org/karabakom/registry/RegistryTest.java) use isolated jobs. No live model or external provider was used for this review.
+
+```sh
+mvn -B -ntp -pl libraries/karabakom-server -am package '-Dtest=Ai*Test,RegistryTest#uncalibratedExternal+wrongCertainExternal+uncalibratedNativeAndOpenApi+wrongCertainNativeAndOpenApi' -Dsurefire.failIfNoSpecifiedTests=false
+python3 -B tests/ar10_9/offline.py
+```
+
+Local Temurin 27 and Maven 3.9.11 passed the ten focused provider and Registry cases. In the expanded run, 33 passed, two private gateway cases skipped and AiTlsTest.privateAnonymous failed before listener startup because the host lacked a site-local IPv4 interface. The offline replay passed locally. [Ubuntu CI on Temurin 27](https://github.com/Massimiliano81/karabakom/actions/runs/51618109670/job/159546847086) passed all 36 tests with no skips, including those three cases, and reproduced both offline panel rows. The [tested revision](https://github.com/Massimiliano81/karabakom/commit/56f32b873ff816a4ed2d0730f46b66c2c3943e59) added only the temporary verification workflow. The final change removes that workflow and updates documentation.
+
+**K remains open.** Independent semantic and security reviews, integrated release checks and explicit maintainer acceptance remain outstanding. D34.2 requires explicit K acceptance. Enabling production assistance requires a separate decision. The deferred Studio inspection and manual filter issue remain tracked in the [roadmap](../../ROADMAP.md).
+
 ## K.10 readiness recommendation
 
 **Recommendation adopted for the first release in E.** Deterministic qualification and existing independent correction remain available. Retain private Triage for uncalibrated bound contributions. Human confirmation cannot bypass the calibration requirement in [ADR 0037](../adr/0037-offering-qualification-lifecycle.md).
