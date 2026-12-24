@@ -131,6 +131,25 @@ CMD ["/var/lib/karabakom","8443","https"]
                 assert denied.code in (400,403)
             else:
                 raise AssertionError("Unexpected ordinary scope preview")
+        # Disposable CI account only. The operator's Windows grants are never edited.
+        registered, = [u for u in live.request("admin/users",token)["users"] if u.get("subject")==subject]
+        path = "admin/users/" + registered["id"]
+        current = live.request(path,token)
+        assert len(current["registryResources"]) == 66
+        live.request(path,token,{"version":current["version"],"roles":["REGISTRY_OPERATOR","SEMANTIC_STEWARD"]},"PATCH")
+        endpoint = "registry/registrations/" + rows[0]["registration"] + "/triage"
+        page = live.request(endpoint,user,{"action":"LIST","offset":"0"})
+        item, = [row for row in page["items"] if row["outcome"]=="TRIAGE"]
+        pin = dict(offset="0",generation=page["generation"],offering=item["offeringId"],revision=item["revisionId"])
+        if item.get("assessmentId"):
+            pin["assessment"]=item["assessmentId"]
+        detail = live.request(endpoint,user,dict(pin,action="TARGETS"))
+        capability, = [row for row in detail["targets"] if row["category"]=="CAPABILITY"]
+        matches = live.request(endpoint,user,dict(pin,action="SEARCH",selector=capability["selector"],
+                                                 query="Get maintenance work order"))
+        assert any(row["concept"]=="urn:fixture:work:GetMaintenanceWorkOrder" and row["edition"]
+                   for row in matches["items"]), "Missing compatible Manufacturing capability"
+        print("UX_SEARCH_AND_66_GRANTS_PASS",flush=True)
         live.request("admin/logout",token,method="POST")
         print("UX_PREVIEW_PASS",len(providers),flush=True)
         for rollback in (True,False,True):

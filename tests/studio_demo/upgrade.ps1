@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: Apache-2.0
+# Run only in the isolated UX.D checkout. Build both clients before stopping the demo.
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+Push-Location $root
+try {
+    $tag = 'karabakom:ux-c135049'
+    $candidate = 'karabakom-ar1010-manufacturing-d-ux-c135049'
+    $containers = @(docker ps -a --format '{{.Names}}')
+    if ($LASTEXITCODE -ne 0) { throw 'Docker Desktop is unavailable.' }
+    $desktop = Join-Path $root 'frontend/build/windows/x64/runner/Release/karabakom_studio.exe'
+    if ($containers -notcontains $candidate) {
+        $running = @(docker ps --format '{{.Names}}')
+        if ($LASTEXITCODE -ne 0 -or $running -notcontains 'karabakom-ar1010-manufacturing-d') {
+            throw 'Start the existing Manufacturing demo with ./demo.ps1 live resume first.'
+        }
+        $release = Join-Path $env:JAVA_HOME 'release'
+        if (!(Test-Path -LiteralPath $release) -or !(Select-String -LiteralPath $release -Pattern '^JAVA_VERSION="27[."]' -Quiet)) {
+            throw 'Set JAVA_HOME to JDK 27.'
+        }
+        $env:Path = "$env:JAVA_HOME\bin;$env:Path"
+        & ./infrastructure/docker/build.ps1 -WithStudio -ImageTag $tag
+        if ($LASTEXITCODE -ne 0) { throw 'Studio image build failed.' }
+        Push-Location frontend
+        try {
+            & flutter.bat build windows --release --no-pub
+            if ($LASTEXITCODE -ne 0) { throw 'Windows build failed.' }
+        } finally { Pop-Location }
+    }
+    if (!(Test-Path -LiteralPath $desktop)) { throw 'Missing Windows release in this checkout.' }
+    & python -B ./tests/studio_demo/live.py ux
+    if ($LASTEXITCODE -ne 0) { throw 'UX switch failed. Check container status before retrying.' }
+    Start-Process -FilePath $desktop -WorkingDirectory (Split-Path $desktop)
+    Start-Process 'https://localhost:8443/studio/'
+} finally { Pop-Location }
