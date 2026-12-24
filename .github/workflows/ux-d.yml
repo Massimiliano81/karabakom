@@ -1,28 +1,31 @@
-name: Studio integrated demo
+name: UX.D Manufacturing HTTPS and rollback
 on:
   push:
     branches: [check-ux-d-c135049]
 permissions:
   contents: read
 jobs:
-  desktop:
-    runs-on: windows-latest
-    defaults:
-      run:
-        working-directory: frontend
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: |
-          git clone -q --depth 1 --branch 3.44.8 https://github.com/flutter/flutter.git "$env:RUNNER_TEMP/flutter"
-          "$env:RUNNER_TEMP/flutter/bin" >> $env:GITHUB_PATH
-      - run: flutter pub get --enforce-lockfile
-      - run: flutter test --no-pub --reporter expanded test/studio_app_test.dart test/identity_provider_screen_test.dart test/registry_resource_picker_test.dart test/ux_correction_test.dart
-      - run: flutter build windows --release --no-pub
-      - uses: actions/upload-artifact@v4
+      - uses: actions/setup-java@v4
         with:
-          name: Karabakom-Studio-Windows-c135049
-          path: frontend/build/windows/x64/runner/Release/
-          if-no-files-found: error
-          retention-days: 7
+          distribution: temurin
+          java-version: '27'
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/env"
+          "$RUNNER_TEMP/env/bin/pip" install 'pyjwt[crypto]==2.10.1'
+      - working-directory: frontend
+        run: |
+          git clone -q --depth 1 --branch 3.44.8 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+          flutter pub get --enforce-lockfile
+          flutter gen-l10n
+          flutter build web --release --no-pub --base-href /studio/ --no-web-resources-cdn
+      - run: mvn -B -ntp -pl libraries/karabakom-server -am package -Dtest=AiProvidersTest -Dsurefire.failIfNoSpecifiedTests=false
+      - run: D40_INDUSTRIAL_DIR=$RUNNER_TEMP/fixture STUDIO_DEMO_QUEUES=1 D40_INDUSTRIAL_CHECK=1 D40_INDUSTRIAL_SKIP_SUCCESSOR=1 python3 -B tests/packaging/verify-four-origin-canonical.py
+      - run: "$RUNNER_TEMP/env/bin/python -B tests/studio_demo/smoke.py $RUNNER_TEMP/fixture/shared"
