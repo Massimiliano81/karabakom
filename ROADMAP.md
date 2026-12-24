@@ -1,8 +1,12 @@
 # Accepted first-public-release roadmap
 
+## D34.5 — Semantic integration and canonical identity
+
+**24 December 2026.** The maintainer approved D34.4 and authorized D34.5. The [English-3 semantic preview](docs/administrative-ontologies-api.md#d345-semantic-preview) evaluates one retained customer edition with installed standard graphs. It preserves exact IRIs and edition pins, admits reviewed English evidence and flags shared labels. Imported identity claims cannot merge concepts. The administrative scope grants no private enterprise access. No activation, publication, matching threshold change or AI enablement follows. D34.6 owns lifecycle and activation checks.
+
 ## D34.4 — External ontology import and language review
 
-**24 December 2026.** The maintainer requested the step following D34.3. The [customer import API](docs/administrative-ontologies-api.md#d344-customer-imports) is ready for review. The initial N-Triples profile stages original bytes and the administrator decision together. It preserves language tags and requires English scope and confirmation for untagged labels. Take a consistent backup before the first customer import. Older servers cannot reopen the new source graph. 141 focused tests passed. Packaged HTTPS, restart and rejection of altered source bytes passed. D34.5 semantic integration remains pending. AI stays disabled.
+**24 December 2026.** The maintainer approved the [customer import API](docs/administrative-ontologies-api.md#d344-customer-imports). The initial N-Triples profile stages original bytes and the administrator decision together. It preserves language tags and requires English scope and confirmation for untagged labels. Take a consistent backup before the first customer import. Older servers cannot reopen the new source graph. 141 focused tests passed. Packaged HTTPS, restart and rejection of altered source bytes passed. AI stays disabled.
 
 ## D34.3 — Local ontology administration backend
 
@@ -614,8 +618,8 @@ dependencies and historical publication traceability.
 | D34.1.K.10 | [AR.10.9.E](docs/analysis/ar-10-9-ai-qualification.md#ar109e--first-release-decision) records the first-release NO-GO for production AI. The [24 December review](docs/analysis/ar-10-9-ai-qualification.md#d341k10-release-review) records the remaining K.7–K.9 evidence and review requirements. Limited K acceptance permits D34.2. Production AI remains LOCKED. |
 | D34.2 | [Functional design](docs/analysis/d34-2-ontologies.md) and [Studio prototype](docs/analysis/d34-2-ontologies.html) approved. |
 | D34.3 | [Ontology management backend](docs/administrative-ontologies-api.md) submitted for review. |
-| D34.4 | [External ontology import, language declarations and administrator confirmation](docs/administrative-ontologies-api.md#d344-customer-imports) submitted for review. |
-| D34.5 | Semantic integration and canonical identity, governed English evidence admission |
+| D34.4 | [External ontology import, language declarations and administrator confirmation](docs/administrative-ontologies-api.md#d344-customer-imports) approved. |
+| D34.5 | [Semantic integration and canonical identity, governed English evidence admission](docs/administrative-ontologies-api.md#d345-semantic-preview) submitted for review. |
 | D34.6 | Lifecycle, dependencies and governance |
 | D34.7 | Studio implementation |
 | D34.8 | Retail and E-commerce |

@@ -8,6 +8,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.*;
 import org.apache.jena.graph.Triple;
+import org.apache.jena.rdf.model.ModelFactory;
+import org.karabakom.engine.matching.CustomerVocabulary;
+import org.karabakom.engine.matching.VocabularyAccess;
 import org.apache.jena.riot.Lang;
 import org.apache.jena.riot.RDFParser;
 import org.apache.jena.riot.system.ErrorHandlerFactory;
@@ -66,6 +69,35 @@ public final class ExternalOntology {
         String base = other.replaceFirst("^http://","https://").replaceFirst("[/#]$","");
         return root.equals(base) || root.startsWith(base+"/") || base.startsWith(root+"/")
                 || base.startsWith(root+"#");
+    }
+
+    /** Recheck a retained source against the current lock. Import claims cannot grant equivalence. */
+    public static CustomerVocabulary candidate(OntologyInventory inventory, Path directory,
+            OntologyInventory.Preview preview, byte[] bytes, boolean confirmed, VocabularyAccess active,
+            long end) throws IOException {
+        var edition = preview.edition();
+        var meta = edition.coordinates();
+        if (!preview.matches(inventory.identity()) || !preview.composition().equals(inventory.composition())
+                || !sourceHash(bytes).equals(preview.candidate())
+                || !inventory.loadedIdentities(directory).containsAll(preview.dependencies()))
+            throw new ConcurrentModificationException();
+        boolean untagged = !"0".equals(meta.get("untagged"));
+        if (confirmed != untagged || confirmed && !"ENGLISH".equals(meta.get("language")))
+            throw new IllegalStateException("LANGUAGE_SCOPE_REQUIRED");
+        var model = ModelFactory.createDefaultModel();
+        try {
+            for (var triple : parse(bytes)) {
+                if (triple.getSubject().getURI().equals(edition.ontologyIri()) && triple.getPredicate().getURI().equals(TYPE))
+                    continue;
+                model.getGraph().add(triple);
+            }
+            VocabularyAccess pinned = visitor -> {
+                var current = active.visit(visitor);
+                if (!inventory.composition().equals(current.composition())) throw new ConcurrentModificationException();
+                return current;
+            };
+            return new CustomerVocabulary(pinned,model,preview.digest(),confirmed,end);
+        } finally { model.close(); }
     }
 
     /** Preview is inactive. Candidate identifies source bytes, not a proposed engine composition. */

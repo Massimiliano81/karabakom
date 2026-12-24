@@ -74,6 +74,7 @@ public final class InstalledConceptIndex {
         int[] counts = new int[3];
         UUID[] observedSnapshot = new UUID[1];
         var vocabulary = source.visit((edition,graph,snapshot,scope) -> {
+            var customer = scope instanceof CustomerVocabulary.Scope reviewed ? reviewed : null;
             boolean enterprise = edition.startsWith(VOCABULARY_GRAPH);
             if (enterprise) {
                 if (snapshot == null) throw new IllegalStateException("INCONSISTENT_VOCABULARY_SNAPSHOT");
@@ -110,7 +111,7 @@ public final class InstalledConceptIndex {
                 boolean supplyChainTerm = reviewedSupplyChain && graph.contains(uri(name),
                         uri(RDFS+"isDefinedBy"), supplyChainDocument);
                 WORDS.forEach((predicate,role) -> {
-                    if (!enterprise && predicate.equals(SKOS+"hiddenLabel")) return;
+                    if (!enterprise && customer==null && predicate.equals(SKOS+"hiddenLabel")) return;
                     graph.forEach(uri(name),uri(predicate),Node.ANY,t -> {
                     var n = t.getObject();
                     if (!n.isLiteral()) return;
@@ -118,7 +119,10 @@ public final class InstalledConceptIndex {
                     if (lang.isEmpty() && !"http://www.w3.org/2001/XMLSchema#string".equals(n.getLiteralDatatypeURI())) return;
                     if (value.isBlank() || value.length()>512 || value.chars().anyMatch(Character::isISOControl)) return;
                     String normalized=phrase(value);
-                    String reason = admission(lang, role, predicate, value, normalized, local, supplyChainTerm);
+                    if (customer!=null && normalized.isBlank()) return;
+                    String reason = customer==null
+                            ? admission(lang, role, predicate, value, normalized, local, supplyChainTerm)
+                            : customer.admit(lang,predicate);
                     if (reason != null) {
                         words.add(new Lexeme(role,value,lang,normalized,predicate,reason));
                         if (role.equals("LABEL") && normalized.matches("[a-z]+(?: [a-z]+){2,7}")) {
@@ -131,6 +135,12 @@ public final class InstalledConceptIndex {
                     if (words.size()>64) throw new IllegalStateException("INDEX_LIMIT");
                     });
                 });
+                if (customer!=null) {
+                    if (words.stream().noneMatch(CustomerVocabulary::lexical)) return;
+                    counts[0]++;
+                    if (digests.containsKey(SemanticDigest.digest(name)))
+                        throw new IllegalStateException("CANONICAL_IDENTITY_CONFLICT");
+                }
                 words.sort(Comparator.comparing(Lexeme::role).thenComparing(Lexeme::value).thenComparing(Lexeme::originalLanguage)
                         .thenComparing(Lexeme::predicate));
                 var parents = new TreeSet<String>(edges(graph,name,RDFS+"subClassOf"));
@@ -150,7 +160,7 @@ public final class InstalledConceptIndex {
                 counts[2]+=(int) words.stream().filter(w -> !w.role().equals("IDENTIFIER")
                         && !w.role().equals("DERIVED_INITIALS")).count();
             });
-            counts[0]+=names.size();
+            if (customer==null) counts[0]+=names.size();
         });
         if (observedSnapshot[0] != null && !observedSnapshot[0].equals(vocabulary.snapshot()))
             throw new IllegalStateException("INCONSISTENT_VOCABULARY_SNAPSHOT");

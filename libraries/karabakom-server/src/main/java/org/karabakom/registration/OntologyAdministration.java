@@ -14,6 +14,7 @@ import org.karabakom.persistence.Tdb2KnowledgeStore;
 import org.karabakom.persistence.Tdb2KnowledgeStore.OntologyReceipt;
 import org.karabakom.setup.OntologyInventory;
 import org.karabakom.setup.ExternalOntology;
+import org.karabakom.engine.matching.*;
 import static org.karabakom.registration.AdministrativeHttp.reply;
 
 /** Local Administrator only. Never write the active composition or install network resources. */
@@ -136,6 +137,48 @@ final class OntologyAdministration {
         return store.stageOntology(history,inventory.identity(),preview,source,rights,english,authorize);
     }
 
+    private Object semantics(JsonObject input,String revision,boolean match) throws IOException {
+        var fields = match ? new HashSet<>(Set.of("revision","receipt","query","category"))
+                : Set.of("revision","receipt","offset");
+        if (match && input.has("description")) fields.add("description");
+        if (!input.keySet().equals(fields)) throw new IllegalArgumentException();
+        var id = UUID.fromString(text(input,"receipt"));
+        long end = System.nanoTime()+2_000_000_000L;
+        // A local administration session has no enterprise namespace grants.
+        VocabularyAccess standard = visitor -> new VocabularyAccess.Identity(store.visitOntology(
+                (edition,graph) -> visitor.accept(edition,graph,null,candidates -> candidates)),null);
+        var candidate = store.previewCustomer(directory,inventory,id,standard,end);
+        var response = new LinkedHashMap<String,Object>();
+        response.put("revision",revision);
+        response.put("receipt",id);
+        response.put("edition",candidate.edition());
+        response.put("composition",candidate.composition());
+        response.put("policy",DeterministicMatching.POLICY);
+        response.put("scope","STANDARD_AND_SELECTED_CUSTOMER_PREVIEW");
+        response.put("concepts",candidate.concepts());
+        response.put("sharedLabels",candidate.evidence().stream().filter(CustomerVocabulary.Evidence::reviewRequired).count());
+        if (match) {
+            var category = MatchingInput.Category.valueOf(text(input,"category"));
+            var query = LexicalNormalization.normalize(text(input,"query"));
+            if (query.isBlank() || !Set.of(MatchingInput.Category.SCHEMA,MatchingInput.Category.PROPERTY)
+                    .contains(category)) throw new IllegalArgumentException();
+            String description = input.has("description") ? LexicalNormalization.normalize(text(input,"description")) : "";
+            var target = new MatchingInput(category,List.of("preview",category.name()),
+                    new TechnicalEvidence(query,"",description,"","","","","","","",Map.of(),List.of(),false,false));
+            response.put("decision",candidate.evaluate(List.of(target),end).decisions().getFirst());
+        } else {
+            var value = input.get("offset");
+            if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) throw new IllegalArgumentException();
+            int offset = Math.toIntExact(value.getAsLong());
+            var rows = candidate.evidence();
+            if (offset<0 || offset%PAGE!=0 || offset>0 && offset>=rows.size()) throw new IllegalArgumentException();
+            int limit = Math.min(rows.size(),offset+PAGE);
+            response.put("items",rows.subList(offset,limit));
+            if (limit<rows.size()) response.put("nextOffset",limit);
+        }
+        return response;
+    }
+
     private static final class InvalidSource extends RuntimeException {
         InvalidSource(String code) { super(code); }
     }
@@ -146,12 +189,14 @@ final class OntologyAdministration {
             String method = exchange.getRequestMethod();
             boolean first = method.equals("GET") && path.equals(BASE);
             String action = path.substring(BASE.length());
-            if (!first && (!method.equals("POST") || !Set.of("/page","/history","/detail","/preview","/install","/import/preview","/import/install").contains(action))) {
+            if (!first && (!method.equals("POST") || !Set.of("/page","/history","/detail","/preview","/install","/import/preview",
+                    "/import/install","/semantics","/match").contains(action))) {
                 reply(exchange,404,"Not found");
                 return;
             }
             boolean external = action.startsWith("/import/");
-            if (external && !(acquired = validation.tryAcquire())) {
+            boolean semantic = action.equals("/semantics") || action.equals("/match");
+            if ((external || semantic) && !(acquired = validation.tryAcquire())) {
                 reply(exchange,429,"VALIDATION_BUSY");
                 return;
             }
@@ -161,7 +206,10 @@ final class OntologyAdministration {
             var revision = revision(inventory,history);
             if (!first && !revision.equals(text(input,"revision"))) throw new ConcurrentModificationException();
             Object response;
-            if (external) {
+            if (semantic) {
+                authorize.run();
+                response = semantics(input,revision,action.equals("/match"));
+            } else if (external) {
                 authorize.run();
                 response = external(input,history,revision,action.equals("/import/install"),authorize);
             } else if (first || action.equals("/page") || action.equals("/history")) {
@@ -227,7 +275,9 @@ final class OntologyAdministration {
         } catch (IllegalStateException conflict) {
             String code = Objects.toString(conflict.getMessage(),"");
             if (code.equals("ONTOLOGY_RESPONSE_LIMIT")) reply(exchange,413,code);
-            else if (Set.of("DUPLICATE_EDITION","NAMESPACE_CONFLICT","CONFIRMATION_REQUIRED",
+            else if (code.equals("INDEX_LIMIT")) reply(exchange,413,code);
+            else if (Set.of("CANONICAL_IDENTITY_CONFLICT","CANONICAL_REVIEW_REQUIRED","LANGUAGE_SCOPE_REQUIRED",
+                    "DUPLICATE_EDITION","NAMESPACE_CONFLICT","CONFIRMATION_REQUIRED",
                     "PROTECTED_OR_ACTIVE","EXPLICIT_SELECTION","ONTOLOGY_LIMIT","DEPENDENCY_CYCLE").contains(code))
                 reply(exchange,409,code);
             else reply(exchange,503,"Ontology operation unavailable");

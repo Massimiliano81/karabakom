@@ -86,3 +86,42 @@ Example of a minimal file for the ENGLISH declaration.
 Level 2 focused verification with the Java 27 command above passed 141 tests (28 setup, 97 persistence, 16 server), zero skipped. The [administrative regression](../libraries/karabakom-server/src/test/java/org/karabakom/registration/AdministrativeHttpTest.java) covers syntax, permission, missing imports, namespace collisions, size, mixed tags, missing confirmations, changed bytes, stale writes, duplicates, preserved composition, reopen and a fully tagged successor.
 
 A disposable packaged HTTPS run counted 18 English, five untagged and two Italian labels. An unauthenticated preview returned 401. Missing confirmation and replay returned 409. Across process restart the customer source and packaged BFO were installed, Native remained active and the accepted lock stayed byte-identical. A separate offline change to the stored source literal caused reopen to fail with ONTOLOGY_SOURCE. This tests logical corruption only. Full qualification, physical failure recovery, independent review, Windows and Flutter remain outside this evidence.
+
+## D34.5 semantic preview
+
+The Local Administrator can evaluate one retained customer edition alongside the running standard graphs before activation. A request requires the same post-bootstrap HTTPS session, browser CSRF protection and current inventory revision as the other ontology routes. Choose the receipt from an installed customer row. The server verifies the immutable receipt, file hash, current lock, dependencies, inventory and composition before using the source. It holds the TDB2 reader only to copy the retained file. Neither operation creates a canonical record, changes a provider proposal, publishes a capability or changes discovery.
+
+| POST route under `/api/v1/admin/ontologies` | Flat JSON fields | Response |
+| --- | --- | --- |
+| `/semantics` | revision, receipt, offset | Start at 0. Read up to 16 evidence rows and follow nextOffset. |
+| `/match` | revision, receipt, category, query, optional description | A private English-3 decision for SCHEMA or PROPERTY. Query and optional description each accept up to 256 characters. |
+
+A query supplies identifier evidence. A separate description can corroborate or contradict it. An exact label alone does not establish a strong match. Both responses include the scope, receipt, revision, candidate composition and edition, policy, selected customer concept count and sharedLabels count. The latter counts affected evidence rows. A probe searches the combined scope, so check the proposal edition before attributing a result to the customer file. A strong proposal alone grants no permission to reuse a meaning. The 8 KiB command and 64 KiB response limits apply. Validation and preview share one slot. Index construction and matching use a two-second cooperative deadline. On 409 refresh a stale revision or investigate the named conflict. On 413 inspect the edition bounds. On 429 or 503 retry later. No partial result is returned on a limit failure.
+
+### English evidence and identity
+
+- [The reader](../libraries/karabakom-setup/src/main/java/org/karabakom/setup/ExternalOntology.java) accepts only the pinned source. Each term needs a named RDF subject, a supported explicit type and at least one usable English label, alternative or synonym. English-3 recognizes OWL and RDFS classes, SKOS concepts, OWL object and datatype properties and RDFS datatypes. For the D34.4 example, add the following assertion to the file before import to make Pump a typed candidate.
+
+```nt
+<https://factory.example/maintenance#Pump> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2002/07/owl#Class> .
+```
+
+- [The candidate index](../libraries/karabakom-engine/src/main/java/org/karabakom/engine/matching/CustomerVocabulary.java) preserves the subject IRI and pins the edition to the reviewed preview digest. A successor with the same subject retains its IRI and receives a distinct edition. Each preview selects only one receipt. English tags and variants are admitted. The edition-specific confirmation covers only untagged rdfs:label, skos:prefLabel, skos:altLabel and skos:hiddenLabel. It cannot grant other untagged annotations, including definitions and comments. Explicit other languages remain in the original file. Untyped, foreign-only and identifier-only subjects do not become customer candidates. A valid installation can yield zero concepts.
+- Each evidence row gives the source IRI, semantic types, lexical value, predicate, role, original language, normalized phrase and admission reason. Derived identifiers and initials remain internal to English-3. Shared normalized labels across different IRIs or incomplete exact postings set reviewRequired. Distinct IRIs remain distinct. A conflicting indexed IRI blocks the preview with CANONICAL_IDENTITY_CONFLICT. Customer assertions of owl:sameAs, owl:equivalentClass, owl:equivalentProperty or skos:exactMatch require separate stewardship and block the preview with CANONICAL_REVIEW_REQUIRED.
+- A Local Administrator session provides no enterprise namespace grants. Its preview scope is STANDARD_AND_SELECTED_CUSTOMER_PREVIEW. The shared index adapter preserves a supplied authorized vocabulary scope and snapshot. An administrative preview cannot clear conflicts in unseen namespaces. Existing [catalog governance](enterprise-semantic-catalog.md) retains authority over canonical reuse and resolution. Before activation, D34.6 must check the complete intended composition and authorized dependencies. The preview creates no durable approval or activation token.
+
+### D34.5 verification
+
+24 December 2026 · [Baseline](https://github.com/Massimiliano81/karabakom/tree/d279b273c0e010c5c71c21a8c985a9501f1a4e6d)
+
+Level 2 focused verification on Java 27. Use the same Maven command as D34.3, selecting the following tests.
+
+```text
+InstallationTest,LocalAdministratorTest,IdentityProviderConfigurationTest,AdministrativeHttpTest,AiProvidersTest,StoreTest,TransactionFailureTest,OfferingRecordsTest,PersistenceExecutionTest,ProviderReadBudgetTest,Tdb2TermCompatibilityTest,QualificationEvidenceCodecTest,CustomerVocabularyTest,MatchingInputTest,TechnicalMatchingInputTest,MatchingProfileTest,MatchingEligibilityTest,EnterpriseMatchingIndexTest,EnglishCatalogAssessmentTest,CanonicalResolutionTest,CapabilityUniquenessTest,CatalogRegistryTest,SemanticOntologySourceTest,HybridMatchingTest
+```
+
+217 distinct tests passed with no skips (7 engine, 28 setup, 97 persistence, 1 integration, 68 registry and 16 server). The 16 server tests were rerun successfully after adding optional description input. Coverage includes [typed English evidence, scope, overlap and prohibited identity claims](../libraries/karabakom-engine/src/test/java/org/karabakom/engine/matching/CustomerVocabularyTest.java), exact successor pins, explicit negation, stale reads and separation from the ordinary index.
+
+A disposable packaged HTTPS run used 25 typed subjects with 18 explicitly English labels, five confirmed untagged labels and two Italian labels, plus one English definition. The preview yielded 23 customer concepts and 24 evidence rows on two pages. Pump 20 alone produced AMBIGUOUS. Adding “Transfers hydraulic fluid” produced STRONG_EVIDENCE with INDEPENDENT_CORROBORATION. Both pages and decisions were identical after process restart. The lock remained unchanged and Native remained active.
+
+Full qualification, independent review, production activation, Windows and Flutter are outside this evidence.

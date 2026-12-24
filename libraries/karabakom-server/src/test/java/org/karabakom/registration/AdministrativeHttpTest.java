@@ -60,7 +60,9 @@ public final class AdministrativeHttpTest {
         String source = """
                 <https://factory.example/maintenance> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2002/07/owl#Ontology> .
                 <https://factory.example/maintenance> <http://www.w3.org/2002/07/owl#versionIRI> <https://factory.example/maintenance/1.0> .
+                <https://factory.example/maintenance#Pump> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2002/07/owl#Class> .
                 <https://factory.example/maintenance#Pump> <http://www.w3.org/2000/01/rdf-schema#label> "Pump"@en-GB .
+                <https://factory.example/maintenance#Pump> <http://www.w3.org/2004/02/skos/core#definition> "Transfers hydraulic fluid"@en .
                 <https://factory.example/maintenance#Pump> <http://www.w3.org/2004/02/skos/core#altLabel> "Water pump" .
                 <https://factory.example/maintenance#Pump> <http://www.w3.org/2000/01/rdf-schema#label> "Pompa"@it .
                 """;
@@ -147,6 +149,38 @@ public final class AdministrativeHttpTest {
             assertEquals(409,callJson(handler,"POST",review,command.toString(),token).code);
             var receipt = store.ontologyReceipts().getFirst();
             assertEquals(ExternalOntology.sourceHash(source.getBytes(StandardCharsets.UTF_8)),receipt.preview().candidate());
+            var request = new com.google.gson.JsonObject();
+            request.add("revision",command.get("revision"));
+            request.addProperty("receipt",receipt.id().toString());
+            request.addProperty("offset",0);
+            String previewPath = base+"/semantics";
+            assertEquals(401,callJson(handler,"POST",previewPath,request.toString(),null).code);
+            var view = callJson(handler,"POST",previewPath,request.toString(),token);
+            assertEquals(200,view.code,view.body());
+            var result = JsonParser.parseString(view.body()).getAsJsonObject();
+            assertEquals(1,result.get("concepts").getAsInt());
+            assertEquals(3,result.getAsJsonArray("items").size());
+            assertTrue(view.body().contains("ADMIN_CONFIRMED_ENGLISH"));
+            assertFalse(view.body().contains("Pompa"));
+            var probe = request.deepCopy();
+            probe.remove("offset");
+            probe.addProperty("category","SCHEMA");
+            probe.addProperty("query","Water pump");
+            var match = callJson(handler,"POST",base+"/match",probe.toString(),token);
+            assertEquals(200,match.code,match.body());
+            assertTrue(match.body().contains("maintenance#Pump"),match.body());
+            assertEquals(match.body(),callJson(handler,"POST",base+"/match",probe.toString(),token).body());
+            assertTrue(match.body().contains("AMBIGUOUS"));
+            probe.addProperty("description","Transfers hydraulic fluid");
+            var strong = callJson(handler,"POST",base+"/match",probe.toString(),token);
+            assertTrue(strong.body().contains("STRONG_EVIDENCE"),strong.body());
+            probe.addProperty("description","Not a water pump");
+            var denied = callJson(handler,"POST",base+"/match",probe.toString(),token);
+            assertTrue(denied.body().contains("EXPLICIT_NEGATION"),denied.body());
+            var active = new org.karabakom.engine.matching.InstalledConceptIndex(
+                    new org.karabakom.persistence.MatchingVocabularyAccess(store,iri -> true),
+                    System.nanoTime()+10_000_000_000L);
+            assertTrue(active.uniqueTerms().noneMatch(term -> term.concept().endsWith("maintenance#Pump")));
             String tagged = source.replace("maintenance/1.0","maintenance/2.0").replace("pump\" .","pump\"@en .");
             command.addProperty("source",encoded(tagged));
             command.addProperty("language","TAGGED");
@@ -161,6 +195,15 @@ public final class AdministrativeHttpTest {
             assertEquals(200,successor.code,successor.body());
             assertTrue(successor.body().contains("RIGHTS_CONFIRMED"));
             assertEquals(2,store.ontologyReceipts().size());
+            assertEquals(409,callJson(handler,"POST",previewPath,request.toString(),token).code);
+            request.add("revision",JsonParser.parseString(call(handler,"GET",base,null,token).body())
+                    .getAsJsonObject().get("revision"));
+            request.add("receipt",JsonParser.parseString(successor.body()).getAsJsonObject().get("id"));
+            var next = callJson(handler,"POST",previewPath,request.toString(),token);
+            assertEquals(200,next.code,next.body());
+            assertTrue(next.body().contains("maintenance#Pump"));
+            assertFalse(next.body().contains("ADMIN_CONFIRMED_ENGLISH"));
+            assertNotEquals(result.get("edition"),JsonParser.parseString(next.body()).getAsJsonObject().get("edition"));
             assertEquals(installation.verify(),store.current().metadata().composition());
         }
     }

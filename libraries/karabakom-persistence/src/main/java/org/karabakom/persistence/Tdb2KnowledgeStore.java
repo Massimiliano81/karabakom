@@ -28,6 +28,8 @@ import org.karabakom.engine.validation.*;
 import org.karabakom.setup.Installation;
 import org.karabakom.setup.OntologyInventory;
 import org.karabakom.setup.ExternalOntology;
+import org.karabakom.engine.matching.CustomerVocabulary;
+import org.karabakom.engine.matching.VocabularyAccess;
 
 /** Embedded single-process store. Immutable named packets and snapshot membership live
  * in the same TDB2 transaction as the current pointer. Validation runs inside the
@@ -547,6 +549,22 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             if (dataset.getNamedModel(ONTOLOGY_STAGING).size() == cached.size()) return cached;
             return receiptIndex = stagedOntologies();
         });
+    }
+
+    /** Copy one private source under the reader. Rebuild outside the transaction without exposing source bytes. */
+    public CustomerVocabulary previewCustomer(Path directory, OntologyInventory inventory, UUID id,
+            VocabularyAccess active, long end) throws IOException {
+        var receipt = ontologyReceipts().stream().filter(r -> r.id().equals(id) && r.importDecision()!=null)
+                .findFirst().orElseThrow();
+        byte[] source = transaction(false, () -> {
+            if (!metadata().composition().equals(receipt.preview().composition())
+                    || !inventory.identity().equals(receipt.inventory())) throw new ConcurrentModificationException();
+            var graph = dataset.getNamedModel(ONTOLOGY_SOURCES);
+            var subject = graph.createResource(ONTOLOGY_SOURCES+":"+id);
+            return Base64.getDecoder().decode(subject.getRequiredProperty(graph.createProperty(ONTOLOGY_SOURCES)).getString());
+        });
+        return ExternalOntology.candidate(inventory,directory,receipt.preview(),source,
+                "RIGHTS_AND_UNTAGGED_ENGLISH_CONFIRMED".equals(receipt.importDecision()),active,end);
     }
 
     /** Compare and append the validated inactive edition and its audit evidence atomically. */
