@@ -248,7 +248,9 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
         builder: (_) => RegistryResourcePicker(auth: auth, assigned: assigned),
       );
       if (!mounted || current != selectionEpoch || !auth.administrator ||
-          session != auth.sessionGeneration || additions == null) return;
+          session != auth.sessionGeneration || additions == null) {
+        return;
+      }
       final merged = exactResources({...assigned, ...additions}.join('\n'));
       setState(() {
         resources[0].text = merged.join('\n');

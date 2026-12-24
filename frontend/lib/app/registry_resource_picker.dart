@@ -87,7 +87,7 @@ class _PickerState extends State<RegistryResourcePicker> {
         'visibility': 'CURRENT',
         if (revision == null) ...{
           'pageSize': 12,
-          if (cursor != null) 'cursor': cursor,
+          'cursor': ?cursor,
           if (providers && domain != null) 'domain': domain,
           if (query.text.trim().isNotEmpty) 'query': query.text.trim(),
         } else ...{
@@ -192,7 +192,7 @@ class _PickerState extends State<RegistryResourcePicker> {
                 ),
               ),
               if (loading) const LinearProgressIndicator(),
-              if (!loading && rows.isEmpty && history.isNotEmpty) Text(s.noMatchingProviders),
+              if (!loading && rows.isEmpty && history.isNotEmpty) Text(provider == null ? s.noMatchingProviders : s.noProviderCapabilities),
               for (final row in rows)
                 ListTile(
                   selected: selection != null && selection == row['offeringRevisionIri'],

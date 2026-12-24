@@ -572,7 +572,7 @@ class _RegistryScreenState extends State<RegistryScreen> {
                             await widget.authenticationService.refreshOrdinarySession();
                             if (mounted && authorized) await _load();
                           } catch (_) {
-                            if (mounted) _discardPage('unauthorized');
+                            if (mounted) _discardPage('unavailable', refreshRequired: true);
                           }
                         },
                       ),
