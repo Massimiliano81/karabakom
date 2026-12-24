@@ -56,7 +56,7 @@ with tempfile.TemporaryDirectory(prefix="karabakom-native-confirm-") as temporar
                       SDK_CHECK_TRUST=str(trust), SDK_CHECK_CP=os.pathsep.join(map(str, [sdk, duration, gson])))
     installation = directory / "native"
     driver = HERE / "RegistryCheck.java"
-    run(driver, installation, "native-prepare")
+    run(driver, installation, "native-prepare-standalone")
     run(HERE / "RegistrationCheck.java", "--native-packaged", installation, "native")
     run(driver, installation, "native-pending")
     run(driver, installation, "native-confirm")

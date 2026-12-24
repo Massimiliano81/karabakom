@@ -27,9 +27,9 @@ public class PackagedNativeCheck {
                 .type(new JOSEObjectType("at+jwt")).keyID(key.getKeyID()).build(),
                 new JWTClaimsSet.Builder().issuer("https://identity.example.org/machines")
                         .audience("karabakom").subject("independent-reviewer")
-                        .claim("client_id","reviewer").claim("azp","reviewer")
+                        .claim("client_id","studio-review").claim("azp","studio-review")
                         .claim("gty","authorization_code")
-                        .claim("scope","registry:read registry:approve")
+                        .claim("scope","openid registry:read registry:approve")
                         .issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(600))).build());
         jwt.sign(new RSASSASigner(key));
         return jwt.serialize();
@@ -171,9 +171,18 @@ public class PackagedNativeCheck {
         var outputMeaning = new EnterpriseSemanticCatalog.Definition(NAMESPACE,"WorkReceipt",
                 EnterpriseSemanticCatalog.Kind.OWL_CLASS,"work receipt",
                 "Recorded completion of governed internal work.",null,null);
-        if (args[0].equals("prepare")) {
+        if (args[0].equals("prepare") || args[0].equals("prepare-standalone")) {
             Files.createDirectories(dir);
-            Files.writeString(dir.resolve("karabakom.yaml"),config());
+            String yaml = config();
+            if (args[0].equals("prepare-standalone")) {
+                var reviewer = yaml.lines().filter(line -> line.startsWith("        reviewer: {"))
+                        .findFirst().orElseThrow();
+                yaml = yaml.replace("jwks-file: public-keys.json}",
+                        "jwks-file: public-keys.json, desktop-public-client-id: studio-review, required-scopes: [openid]}")
+                        .replace("      consumers:\n", "      human-operators:\n"
+                        + reviewer.replace("reviewer:", "independent-reviewer:") + "\n      consumers:\n");
+            }
+            Files.writeString(dir.resolve("karabakom.yaml"),yaml);
             installation.apply();
             var key = new RSAKeyGenerator(2048).keyID("native-packaged").algorithm(JWSAlgorithm.RS256)
                     .keyUse(KeyUse.SIGNATURE).generate();
@@ -241,6 +250,7 @@ public class PackagedNativeCheck {
                                         "outputSchema","properties","workReceipt"));
             })) throw new AssertionError("Missing exact Native associations: " + evidence);
             var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            org.karabakom.registration.HumanAuthorizationBinding.bind(security,store);
             var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
             var search = security.authenticate(RegistrationCheck.token(
                     JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey(),

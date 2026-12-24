@@ -661,6 +661,25 @@ public class RegistryTest {
                 } else assertEquals(first, journal.get().qualification(receipt).orElseThrow());
                 assertTrue(journal.get().confirmation(receipt).isEmpty());
                 assertTrue(journal.get().latest(receipt).isEmpty());
+                if (!publish && !automatic && pass == 4) {
+                    var invalid = new String(bytes,StandardCharsets.UTF_8)
+                            .replaceFirst("[{]","{\"unsupportedShared\":true,");
+                    var shared = service.submitTechnical(provider,source,UUID.randomUUID(),version,
+                            "shared",invalid.getBytes(StandardCharsets.UTF_8),correlation).receipt().registrationId();
+                    assertEquals("EXCEPTION_TRIAGE",registry.qualifyTechnical(provider,shared,correlation));
+                    var blocked = service.offerings(provider,shared,null,0,correlation);
+                    int total = 0;
+                    while (true) {
+                        for (var item : blocked.items()) {
+                            assertEquals("TRIAGE",item.outcome());
+                            assertNull(item.reviewId());
+                            total++;
+                        }
+                        if (blocked.nextOffset()==null) break;
+                        blocked = service.offerings(provider,shared,blocked.generation(),blocked.nextOffset(),correlation);
+                    }
+                    assertEquals(100,total);
+                }
                 if (publish) {
                     var reviewer = service.authenticate(issueHuman(key,"reviewer","independent-reviewer",
                             "registry:read registry:approve registry:withdraw"),correlation);
@@ -1019,6 +1038,64 @@ public class RegistryTest {
         }
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"MCP", "A2A"})
+    void externalOfferingIsolation(String origin) throws Exception {
+        externalOriginPublication(origin,false,false,"isolation");
+    }
+
+    private void checkExternalIsolation(String origin, ContractSource source, RSAKey key,
+            String document, String revision, String skill, String supplement) throws Exception {
+        boolean mcp = origin.equals("MCP");
+        var root = com.google.gson.JsonParser.parseString(document).getAsJsonObject();
+        var page = mcp ? com.google.gson.JsonParser.parseString(root.get("page0").getAsString())
+                .getAsJsonObject() : root;
+        var operations = mcp ? page.getAsJsonObject("result").getAsJsonArray("tools")
+                : page.getAsJsonArray("skills");
+        var sibling = operations.get(0).getAsJsonObject().deepCopy();
+        sibling.addProperty("name","PaintGarage");
+        sibling.addProperty("description","Paint a garage.");
+        if (!mcp) sibling.addProperty("id","PaintGarage");
+        operations.add(sibling);
+        if (mcp) root.addProperty("page0",page.toString());
+        String expected = mcp ? skill : "skill-" + SemanticRegistry.digest(skill.getBytes(StandardCharsets.UTF_8));
+        try (var service = RegistrationService.open(directory)) {
+            var provider = service.authenticate(issue(key,"external",
+                    "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+            var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+            for (boolean shared : List.of(false,true)) {
+                String payload = root.toString();
+                String schema = supplement;
+                if (shared) {
+                    payload = unknownReceipt(payload);
+                    schema = unknownReceipt(schema);
+                }
+                var attempt = UUID.randomUUID();
+                var bytes = payload.getBytes(StandardCharsets.UTF_8);
+                var id = service.submitTechnical(provider,source,attempt,revision,"pair-"+shared,
+                        bytes,UUID.randomUUID()).receipt().registrationId();
+                if (!mcp) for (String name : List.of(skill,"PaintGarage"))
+                    retrySupplement(service,provider,origin,id,name,schema.replace(skill,name));
+                assertEquals(shared ? "EXCEPTION_TRIAGE" : "OFFERING_RESULTS",registry.qualifyTechnical(provider,id,UUID.randomUUID()));
+                var items = service.offerings(provider,id,null,0,UUID.randomUUID()).items();
+                assertEquals(2,items.size());
+                assertEquals(1,items.stream().filter(item -> expected.equals(item.selector())).count());
+                for (var item : items) {
+                    boolean ready = !shared && expected.equals(item.selector());
+                    assertEquals(ready ? "ACCEPTANCE" : "TRIAGE",item.outcome(),item.selector());
+                    assertEquals(ready,item.reviewId()!=null);
+                }
+                assertEquals(id,service.submitTechnical(provider,source,attempt,revision,"pair-"+shared,
+                        bytes,UUID.randomUUID()).receipt().registrationId());
+            }
+        }
+    }
+
+    private static String unknownReceipt(String schema) {
+        return schema.replace("workReceipt","garagePaint").replace("work receipt","garage paint")
+                .replace("Recorded completion of governed internal work.","Paint for a garage.");
+    }
+
     private void externalOriginPublication(String origin, boolean minimal) throws Exception {
         externalOriginPublication(origin,minimal,false);
     }
@@ -1150,6 +1227,10 @@ public class RegistryTest {
                 "skills":[{"id":"%s","name":"Orchestrate internal work","description":"%s","tags":[]}]}
                 """.formatted(skill,description);
         String revision = origin.equals("MCP") ? format.version() : "7";
+        if ("isolation".equals(change)) {
+            checkExternalIsolation(origin,source,key,document,revision,skill,supplement);
+            return;
+        }
         UUID attempt = UUID.randomUUID();
         if (assisted) {
             var alternative = document.replace(skill,wrong ? "CancelTasks" : "ArrangeTasks")
@@ -2647,6 +2728,22 @@ public class RegistryTest {
                 assertTrue(registry.nativePublicationEligible(prefix+"offer1",ref.get().current().id()));
                 assertTrue(ref.get().confirmation(id).isEmpty());
                 assertEquals("VALIDATED",ref.get().latest(id).orElseThrow().state());
+                assertTrue(ref.get().nativeOfferingRegistration(prefix+"second-offer1").isEmpty());
+                var security = configuredVerifier(directory.resolve("karabakom.yaml"));
+                var steward = security.authenticate(issue(key,"steward","registry:read registry:declaration"),
+                        UUID.randomUUID());
+                new EnterpriseSemanticCatalog(ref.get(),security).retire(steward,ref.get().current().id(),
+                        outputMeaning.iri(),UUID.randomUUID());
+                var siblings = original.replace(prefix,prefix+"third-") + "\n"
+                        + original.replace(prefix,prefix+"repair-");
+                var next = service.submit(provider,"1",composition,"shared",
+                        siblings.getBytes(StandardCharsets.UTF_8),UUID.randomUUID())
+                        .receipt().registrationId();
+                assertEquals("EXCEPTION_TRIAGE",registry.qualifyNative(provider,next,UUID.randomUUID()));
+                var blocked = service.offerings(provider,next,null,0,UUID.randomUUID()).items();
+                assertEquals(2,blocked.size());
+                assertTrue(blocked.stream().allMatch(item -> "TRIAGE".equals(item.outcome())
+                        && item.reviewId()==null));
             }
             return;
         }
