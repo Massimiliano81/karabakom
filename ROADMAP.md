@@ -1,16 +1,20 @@
 # Accepted first-public-release roadmap
 
+## D34.12 — Final maintainer acceptance
+
+**24 December 2026 · ACCEPTED WITH DOCUMENTED LIMITATIONS.** The maintainer accepted [D34 administrative ontology management](docs/analysis/d34-12-acceptance.md), including D34.3, D34.10 and D34.11.A, for the demonstrated first-release scope with production AI disabled. D34.11 remains technically NOT PASS. [Residual checks](docs/analysis/d34-12-acceptance.md#checks-retained-before-release) are deferred until before release. R1.6 Enterprise Semantic Catalog and Semantic Editor is next, pending separate authorization. No merge or release is authorized.
+
 ## D34.11.A — Configurable SHACL budget
 
-**24 December 2026.** The maintainer authorized alternative B. [Implementation and focused qualification](docs/multi-domain-packs.md#configurable-shacl-budget) submitted for review. Industrial with FHIR passed at 250,000 distinct data triples configured per validation. The default stays at 200,000. The earlier D34.11 regression and review gaps remain open. No D34.12 acceptance or release.
+**24 December 2026.** The maintainer approved alternative B and its [implementation and focused qualification](docs/multi-domain-packs.md#configurable-shacl-budget) with documented limitations. Industrial with FHIR passed at 250,000 distinct data triples configured per validation. The default stays at 200,000. The earlier D34.11 regression and review gaps remain open.
 
 ## D34.11 — Integrated qualification
 
-**24 December 2026.** [Integrated evidence and capacity finding](docs/multi-domain-packs.md#integrated-qualification) — NOT PASS. Two current-edition compositions passed. Industrial with FHIR exceeds the SHACL input budget. The prior installation survived the rejected change. Java networking prerequisites and Flutter image comparisons remain open. No release or D34.12 acceptance.
+**24 December 2026.** [Integrated evidence and capacity finding](docs/multi-domain-packs.md#integrated-qualification) — NOT PASS. Two current-edition compositions passed. Industrial with FHIR exceeds the default SHACL input budget. The prior installation survived the rejected change. Java networking prerequisites and Flutter image comparisons remain open. D34.12 preserves this technical result.
 
 ## D34.10 — Healthcare
 
-**24 December 2026.** The [FHIR R5 schema projection and isolated RF2 checker](docs/multi-domain-packs.md#healthcare) are submitted for review. The optional package keeps Native as the default. Production AI stays disabled. SNOMED CT remains customer-supplied and blocked for real use pending licensed access, vendor review and qualification. D34.11 was subsequently authorized for qualification.
+**24 December 2026.** The maintainer accepted the [FHIR R5 schema projection and isolated RF2 checker](docs/multi-domain-packs.md#healthcare) within the D34.12 limits. The optional package keeps Native as the default. Production AI stays disabled. SNOMED CT remains customer-supplied and blocked for real use pending licensed access, vendor review and qualification. D34.11 was subsequently authorized for qualification.
 
 ## D34.9 — Energy, IoT and Smart Buildings
 
@@ -40,7 +44,7 @@
 
 ## D34.3 — Local ontology administration backend
 
-**24 December 2026.** The maintainer approved D34.2 and authorized D34.3. The [backend and verification record](docs/administrative-ontologies-api.md) are ready for review. A Local Administrator can inspect packaged roots, validate a proposed edition offline and record an inactive installation. 140 focused tests passed. A packaged HTTPS restart preserved the BFO receipt and the active Native composition. Back up before the first installation because older servers cannot open the new receipt graph. D34.4 builds on this backend. Activation remains deferred to D34.6. Production AI stays disabled.
+**24 December 2026.** The maintainer approved D34.2 and authorized D34.3. The maintainer accepted the [backend and verification record](docs/administrative-ontologies-api.md) within the D34.12 limits. A Local Administrator can inspect packaged roots, validate a proposed edition offline and record an inactive installation. 140 focused tests passed. A packaged HTTPS restart preserved the BFO receipt and the active Native composition. Back up before the first installation because older servers cannot open the new receipt graph. D34.4 builds on this backend. D34.6 covers activation. Production AI stays disabled.
 
 ## D34.2 — Administration / Ontologies
 
@@ -455,7 +459,7 @@ twenty-area inventory is not a mandate for twenty screens.
 | R1.3.E Integrated Web and Desktop qualification | **PASS; formally accepted by the maintainer on 19 December 2026.** The maintainer completed personal visual and functional evaluation of the persistent Manufacturing demonstration and accepted the Studio Web and Windows Desktop implementation. R1.3.E qualification records resource safety, authorization, deadline and transaction cleanup, response bounds and the qualified Manufacturing matrix. The generalized 10,000-unit rejection is removed only for Studio Provider consultation. D46 and D47 historical evidence remains intact. Further memory allocation and TDB2 transaction optimization are future performance improvements, not acceptance conditions. |
 | R1.4 Approvals and Provider Detail | **PASS.** On 20 December 2026 the maintainer personally reviewed the deployed Manufacturing Studio and accepted the visual design and functionality as delivered. [Capabilities contains Contract and Semantic View](docs/studio-design-conventions.md#provider-detail-in-r14). Instances and History open independently at provider scope. [Projection equivalence](docs/adr/0033-studio-bounded-read-architecture.md#decision) applies permanently. Public release remains unauthorized. Assessment, prototype, [ADR 0034](docs/adr/0034-registration-decisions.md) and qualification. Independent revision-bound confirmation or rejection of the complete association, explicit provider version intent, automatic governed publication and differential review against a provider-pinned publication or rejection. |
 | R1.5 Exception Triage and Validation | **PASS WITH DOCUMENTED LIMITATIONS.** Maintainer acceptance on 21 December 2026. Implementation authorized on 20 December 2026. Assessment and qualification. Triage visual design approved. Contextual validation replaces the duplicate Tools destination. Incomplete, ambiguous or contradictory associations stay private before Approvals. Provider developers correct authoritative contracts upstream for all four origins. Human MCP supplementation is deferred. Catalog stewards create missing concepts or enrich definitions and synonyms through Semantic Editor. Repeat automatic qualification against authorized catalog and dependencies. Keep human rejection separate. No manual overrides. Preserve canonical identity, uniqueness, deterministic matching and cross-provider reuse. See [ADR 0034](docs/adr/0034-registration-decisions.md). |
-| D34 Administrative Ontology Management (before R1.6) | First-release **Administration → Ontologies** workspace, exclusively for the Local Administrator. Functional scope accepted. Dedicated technical assessment and separate implementation approval required. |
+| D34 Administrative Ontology Management (before R1.6) | First-release **Administration → Ontologies** workspace, exclusively for the Local Administrator. [Accepted with documented limitations](docs/analysis/d34-12-acceptance.md). Residual checks remain due before release. |
 | R1.6 Enterprise Semantic Catalog and Semantic Editor | Governed catalog browsing and creation through `resolve`, plus supported revision/stewardship operations with namespace, exact-head and validation controls. Detailed graphical authoring requires its own approved design. |
 | R1.7 Semantic Explorer | Separate read-only menu entry; bounded relationship exploration with graphical layout changes local to the view. Share graph presentation with Editor where justified. |
 | R1.8 Semantic Quality | Separate future semantic catalog quality increment. Expected capability coverage, readiness, reuse, duplicate findings, operational coverage and bounded private proposal grouping using existing evidence. |
@@ -541,10 +545,9 @@ activation, control upgrades and retirement, and preserve historical semantic
 references to the editions they originally used. Make activated ontologies
 available to the existing semantic engine.
 
-A dedicated technical assessment must precede implementation approval. Start
-with [Setup's local installation, import closure, provenance and composition lock](docs/domain-setup.md)
-and assess reuse of existing edition management and engine loading. The
-assessment must establish the supported import sources and dependency
+The [technical assessment](docs/analysis/d34-2-ontologies.md#backend-assessment-and-safeguards) preceded implementation. It started with [Setup's local installation, import closure, provenance and composition lock](docs/domain-setup.md)
+and assessed reuse of existing edition management and engine loading. The
+[administrative API](docs/administrative-ontologies-api.md) documents the supported import sources and dependency
 resolution, activation timing, and recovery behavior. Runtime activation,
 unrestricted remote imports, automatic dependency downloads and any specific
 rollback mechanism remain outside the approved functional decision.
@@ -647,17 +650,17 @@ dependencies and historical publication traceability.
 | D34.1.K.9 | Repeat the independent semantic benchmark comparing English-3, historical B2, Luna K.5 and integrated behavior. Measure calibration, readiness, Triage, Acceptance precision, false high confidence, correction rates, review effort, complete registration correctness, exact and broader discovery, consumption, latency and proposal variability. Compare thresholds and identify justified remediation. |
 | D34.1.K.10 | [AR.10.9.E](docs/analysis/ar-10-9-ai-qualification.md#ar109e--first-release-decision) records the first-release NO-GO for production AI. The [24 December review](docs/analysis/ar-10-9-ai-qualification.md#d341k10-release-review) records the remaining K.7–K.9 evidence and review requirements. Limited K acceptance permits D34.2. Production AI remains LOCKED. |
 | D34.2 | [Functional design](docs/analysis/d34-2-ontologies.md) and [Studio prototype](docs/analysis/d34-2-ontologies.html) approved. |
-| D34.3 | [Ontology management backend](docs/administrative-ontologies-api.md) submitted for review. |
+| D34.3 | [Ontology management backend](docs/administrative-ontologies-api.md) accepted under D34.12. |
 | D34.4 | [External ontology import, language declarations and administrator confirmation](docs/administrative-ontologies-api.md#d344-customer-imports) approved. |
 | D34.5 | [Semantic integration and canonical identity, governed English evidence admission](docs/administrative-ontologies-api.md#d345-semantic-preview) approved. |
 | D34.6 | [Lifecycle, dependencies and governance](docs/administrative-ontologies-api.md#d346-lifecycle-and-dependencies) approved with the documented usage limit. |
 | D34.7 | [Studio implementation and evidence](docs/administrative-ontologies-api.md#d347-studio-administration) approved with documented limitations. |
 | D34.8 | [Retail and E-commerce](docs/multi-domain-packs.md#retail-and-e-commerce) approved with documented limitations. |
 | D34.9 | [Energy, IoT and Smart Buildings](docs/multi-domain-packs.md#energy-iot-and-smart-buildings) approved with documented limitations. |
-| D34.10 | [Healthcare](docs/multi-domain-packs.md#healthcare) submitted for review. FHIR R5 projection tested. SNOMED CT limited to synthetic offline checks. |
+| D34.10 | [Healthcare](docs/multi-domain-packs.md#healthcare) accepted under D34.12. FHIR R5 projection tested. SNOMED CT limited to synthetic offline checks. |
 | D34.11 | [Integrated qualification](docs/multi-domain-packs.md#integrated-qualification) — NOT PASS. |
-| D34.11.A | [Configurable SHACL budget](docs/multi-domain-packs.md#configurable-shacl-budget) submitted for review. |
-| D34.12 | Final maintainer acceptance |
+| D34.11.A | [Configurable SHACL budget](docs/multi-domain-packs.md#configurable-shacl-budget) approved with documented limitations. |
+| D34.12 | [Accepted with documented limitations](docs/analysis/d34-12-acceptance.md). Residual checks due before release. |
 
 Backend gaps and unresolved design choices require reconciliation before implementation. No executable graph proof
 of concept or later screen is authorized by R1.0.
