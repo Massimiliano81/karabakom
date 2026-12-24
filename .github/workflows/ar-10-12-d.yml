@@ -1,32 +1,20 @@
-name: AR.10.12.D verification
+name: AR.10.12.D qualification
 on:
   push:
     branches: [ar-10-12-d]
 permissions:
   contents: read
 jobs:
-  studio:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
-    defaults:
-      run:
-        shell: bash
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: |
-          git clone -q --depth 1 --branch 3.44.8 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
-          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
-          cd frontend
-          flutter pub get
-          flutter gen-l10n
-          if [[ "$RUNNER_OS" == Windows ]]; then
-            flutter test --no-pub test/ux_correction_test.dart test/offering_workflow_test.dart
-          else
-            flutter test --no-pub --platform chrome test/ux_correction_test.dart
-          fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+          cache: maven
+      - run: mvn -B -ntp -pl libraries/karabakom-server -am test '-Dtest=HumanAuthorizationIntegrationTest,RegistryTest#approvalInterleavingsAndCorrectionAccess+mixedOfferingQualification+automaticOfferingApproval+independentOfferingPublication' -Dsurefire.failIfNoSpecifiedTests=false

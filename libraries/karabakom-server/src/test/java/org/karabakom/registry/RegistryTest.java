@@ -291,9 +291,17 @@ public class RegistryTest {
 
     @Test void automaticOfferingApproval() throws Exception { offeringSet(false,true); }
 
+    @Test void approvalInterleavingsAndCorrectionAccess() throws Exception {
+        offeringSet(false,true,true);
+    }
+
     private void offeringSet(boolean publish) throws Exception { offeringSet(publish,false); }
 
     private void offeringSet(boolean publish, boolean automatic) throws Exception {
+        offeringSet(publish,automatic,false);
+    }
+
+    private void offeringSet(boolean publish, boolean automatic, boolean interleave) throws Exception {
         var source = new ContractSource(UUID.randomUUID(), "local-offerings",
                 new IntegrationAdapter.Format("openapi", "application/json", "3.1.1"),
                 new IntegrationAdapter.Identity("openapi", "1"));
@@ -325,6 +333,12 @@ public class RegistryTest {
         if (automatic) config = config.replace("      operators:\n","      operators:\n"
                 + "        application-approver: {permissions: ['registry:read','registry:approve'], resources: ["
                 + "'urn:fixture:openapi:source','" + grant + "','urn:karabakom:catalog:standard-read']}\n");
+        if (interleave) {
+            var reviewer = config.lines().filter(line -> line.stripLeading().startsWith("reviewer-one:")).findFirst().orElseThrow();
+            config = config.replace(reviewer,reviewer + "\n" + reviewer.replace("reviewer-one:", "temporary-reviewer:")
+                    + "\n" + reviewer.replace("reviewer-one:", "second-reviewer:"))
+                    .replace("web-public-client-id: studio-web,", "web-public-client-id: studio-web, desktop-public-client-id: studio-desktop,");
+        }
         Files.writeString(directory.resolve("keys.json"), new JWKSet(testKey.toPublicJWK()).toString());
         Files.writeString(directory.resolve("karabakom.yaml"), config);
         var installation = new Installation(directory);
@@ -334,6 +348,10 @@ public class RegistryTest {
                 EnterpriseSemanticCatalog.Kind.CAPABILITY, "Orchestrate internal work",
                 "Coordinate a governed internal work sequence.", null, null);
         String targetEdition;
+        String otherEdition = null;
+        var receiptType = new EnterpriseSemanticCatalog.Definition(namespace,"WorkReceipt",
+                EnterpriseSemanticCatalog.Kind.OWL_CLASS,"work receipt",
+                "Recorded completion of governed internal work.",null,null);
         try (var store = Tdb2KnowledgeStore.create(installation)) {
 
             var security = configuredVerifier(directory.resolve("karabakom.yaml"));
@@ -349,6 +367,15 @@ public class RegistryTest {
                     EnterpriseSemanticCatalog.MeaningDecision.ESTABLISHED_NEW_MEANING,
                     null, null, Set.of(), "Steward confirms a distinct internal work capability.", novelty),
                     null, UUID.randomUUID()).graph();
+            if (interleave) {
+                var head = store.current().id();
+                otherEdition = catalog.resolve(steward,head,receiptType,new EnterpriseSemanticCatalog.Adjudication(
+                        EnterpriseSemanticCatalog.MeaningDecision.ESTABLISHED_NEW_MEANING,null,null,Set.of(),
+                        "Distinct work receipt meaning.",new EnterpriseSemanticCatalog.NoveltyEvidence(head,receiptType,
+                        "Represent a completed work receipt.","Return its structured outcome.",
+                        "Governed work result context.","Distinct result record meaning.",Set.of(),Set.of(),Set.of())),
+                        null,UUID.randomUUID()).graph();
+            }
         }
 
         var paths = new com.google.gson.JsonObject();
@@ -363,6 +390,7 @@ public class RegistryTest {
             paths.add("/fixture" + i, path);
         }
         var active = new HashMap<String,UUID>();
+        ApprovalChecks.Outcome race = null;
         var pendingBeforeEnable = new HashSet<UUID>();
         var confirmations = new HashMap<UUID,RegistryJournal.Confirmation>();
         var publications = new HashMap<UUID,RegistryJournal.Decision>();
@@ -401,6 +429,16 @@ public class RegistryTest {
                         bytes, correlation).receipt().registrationId();
                 var registry = (SemanticRegistry) service.attach(SemanticRegistry::new);
                 if (idle != null) registry.isolatedAssistance(idle);
+                if (interleave && pass == 2) {
+                    var grants = "registry:read registry:approve";
+                    race = ApprovalChecks.run(service,provider,receipt,definition,targetEdition,receiptType.iri(),otherEdition,
+                            issueHuman(key,"studio-web","independent-reviewer",grants),
+                            issueHuman(key,"studio-desktop","reviewer-one",grants),
+                            issueHuman(key,"studio-web","temporary-reviewer",grants),
+                            issueHuman(key,"studio-desktop","second-reviewer",grants),
+                            issue(key,"steward","registry:read registry:declaration"));
+                    break;
+                }
                 var state = registry.qualifyTechnical(provider, receipt, correlation);
                 assertEquals("OFFERING_RESULTS", state);
                 var page = service.offerings(provider, receipt, null, 0, correlation);
@@ -757,6 +795,11 @@ public class RegistryTest {
         if (automatic) {
             try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
                 RegistryJournal journal = store;
+                if (interleave) {
+                    assertNotNull(race);
+                    race.verifyReopened(journal);
+                    return;
+                }
                 assertTrue(journal.approvalPolicy().automaticApprovals());
                 pendingBeforeEnable.forEach(id -> assertPending(journal,id));
                 assertEquals(3,confirmations.size());
