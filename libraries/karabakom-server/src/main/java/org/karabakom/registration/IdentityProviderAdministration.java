@@ -45,6 +45,11 @@ final class IdentityProviderAdministration {
         JsonObject result = new JsonObject();
         result.addProperty("revision", state.revision());
         result.addProperty("bootstrap", state.bootstrap());
+        if (state.bootstrap() && !state.conflict() && !state.cleanupRequired()) {
+            var blockers = new com.google.gson.JsonArray();
+            configuration.mcpBlockers(state.pending() != null).forEach(blockers::add);
+            result.add("mcpBlockers",blockers);
+        }
         result.addProperty("readOnly", state.readOnly());
         result.addProperty("pendingActivation", state.pending() != null);
         result.addProperty("conflict", state.conflict());

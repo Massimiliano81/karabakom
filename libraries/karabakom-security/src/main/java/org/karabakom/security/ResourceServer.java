@@ -423,10 +423,20 @@ public final class ResourceServer {
         var scopes = scope.isEmpty() ? List.<String>of() : List.of(scope.split(" ", -1));
         if (scopes.stream().anyMatch(s -> !s.matches("[A-Za-z0-9:_-]+"))) throw new IllegalArgumentException();
         return new Principal((String)claims.get("sub"), (String)claims.get("client_id"),
-                human ? descriptive(claims.get("name"), 160) : null,
+                human ? profileName(claims) : null,
                 human ? descriptive(claims.get("email"), 254) : null, expires,
                 Set.copyOf(scopes), machineAudience == null && (policy.audience().equals(aud) || List.of(policy.audience()).equals(aud)),
                 human);
+    }
+
+    private static String profileName(Map<String,?> claims) {
+        String name = descriptive(claims.get("name"),160);
+        if (name != null) return name;
+        String given = descriptive(claims.get("given_name"),160);
+        String family = descriptive(claims.get("family_name"),160);
+        if (given != null && family != null && given.length()+family.length()<160)
+            return given + " " + family;
+        return descriptive(claims.get("preferred_username"),160);
     }
 
     private static String descriptive(Object claim, int limit) {

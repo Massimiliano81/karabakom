@@ -358,5 +358,14 @@
   "usersStewardDescription": "Gestione del catalogo enterprise e approvazione nel Registry.",
   "usersReviewerDescription": "Revisione indipendente delle corrispondenze. L’approvazione nel Registry è separata.",
   "usersRegistryOperatorDescription": "Consultazione e gestione del Registry senza approvazione.",
-  "usersInvalidResources": "Usa URN esatte e un JSON valido per gli ambiti di revisione."
+  "usersInvalidResources": "Usa URN esatte e un JSON valido per gli ambiti di revisione.",
+  "bootChecks": "Prerequisiti di avvio MCP",
+  "bootReady": "Runtime, discovery e TDB2 configurati. Inizializza offline un nuovo archivio prima di avviare il server.",
+  "bootMissing": "Prima dell’attivazione configura i servizi mancanti nello YAML di installazione e prepara nuovamente la configurazione.",
+  "bootStorage": "Persistenza TDB2",
+  "bootDiscovery": "Servizio di discovery",
+  "bootHost": "Test di discovery bloccato per",
+  "bootToken": "Il test dei metadati blocca gli indirizzi di loopback anche se autorizzati. Accesso e accettazione dei token restano da verificare.",
+  "bootFile": "Solo nome del file sul server, ad esempio public-keys.json. Non inserire percorsi Windows o URL.",
+  "bootPath": "Inserisci un nome come public-keys.json senza cartella o URL."
 }

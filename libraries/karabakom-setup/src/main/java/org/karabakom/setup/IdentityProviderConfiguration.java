@@ -63,6 +63,16 @@ public final class IdentityProviderConfiguration {
                 !Files.isWritable(yaml) || !Files.isWritable(directory), conflict, cleanupRequired);
     }
 
+    /** Prerequisites for the packaged MCP server, without opening or creating a store. */
+    public synchronized List<String> mcpBlockers(boolean staged) throws IOException {
+        var config = Intent.configuration(staged ? pending : yaml);
+        var blockers = new ArrayList<String>();
+        if (config.runtime().filter(RuntimePolicy::enabled).isEmpty()) blockers.add("RUNTIME_DISABLED");
+        if (config.discovery().filter(DiscoveryPolicy::enabled).isEmpty()) blockers.add("DISCOVERY_DISABLED");
+        if (config.directory().isEmpty()) blockers.add("TDB2_NOT_CONFIGURED");
+        return List.copyOf(blockers);
+    }
+
     /** Validate a proposed edit against the same authoritative YAML parser without publishing it. */
     public synchronized Fields validate(Fields fields) throws IOException {
         return Intent.configurationText(render(readYaml(yaml), fields), yaml).security()

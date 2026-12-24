@@ -4951,6 +4951,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New resources'**
   String get grantAdded;
+
+  /// No description provided for @bootChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'MCP startup prerequisites'**
+  String get bootChecks;
+
+  /// No description provided for @bootReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Runtime, discovery and TDB2 are configured. Initialize a new store offline before starting the server.'**
+  String get bootReady;
+
+  /// No description provided for @bootMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Before activation, configure the missing services in the installation YAML and stage the candidate again.'**
+  String get bootMissing;
+
+  /// No description provided for @bootStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'TDB2 persistence'**
+  String get bootStorage;
+
+  /// No description provided for @bootDiscovery.
+  ///
+  /// In en, this message translates to:
+  /// **'Discovery service'**
+  String get bootDiscovery;
+
+  /// No description provided for @bootHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Discovery test blocked for'**
+  String get bootHost;
+
+  /// No description provided for @bootToken.
+  ///
+  /// In en, this message translates to:
+  /// **'The metadata test blocks loopback addresses even on the allowlist. Sign-in and token acceptance remain unverified.'**
+  String get bootToken;
+
+  /// No description provided for @bootFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Server filename only, for example public-keys.json. Do not enter a Windows path or URL.'**
+  String get bootFile;
+
+  /// No description provided for @bootPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a filename such as public-keys.json without a folder or URL.'**
+  String get bootPath;
 }
 
 class _AppLocalizationsDelegate

@@ -153,6 +153,7 @@ void main() {
       expect(test.headers['Authorization'], 'Bearer session');
       expect(find.textContaining('not verified'), findsNWidgets(2));
       expect(find.textContaining('oidc-test-hosts'), findsWidgets);
+      expect(find.textContaining('id.example:443'), findsOneWidget);
       await tester.tap(find.text('Save Configuration'));
       await tester.pumpAndSettle();
       final save = requests.lastWhere((r) => r.url.path.endsWith('/save'));
@@ -179,6 +180,7 @@ void main() {
               'bootstrap': true,
               'readOnly': false,
               'status': 'configurationInvalid',
+              'mcpBlockers': ['RUNTIME_DISABLED', 'TDB2_NOT_CONFIGURED'],
               'verificationKeys': {
                 'status': 'failed',
                 'message': 'Missing keys',
@@ -188,11 +190,14 @@ void main() {
           );
         }
         if (request.url.path.endsWith('/keys')) {
+          if (request.body.contains('invalid')) return http.Response('{}', 400);
           return http.Response('{"status":"passed","keyIds":["key-1"]}', 200);
         }
         return http.Response('', 404);
       });
       await show(tester, service, width: 650);
+      await tester.enterText(find.byType(TextFormField).first, 'Manufacturing Identity');
+      expect(find.text('public-keys.json'), findsOneWidget);
       await tester.ensureVisible(find.text('Import public JWKS JSON'));
       await tester.tap(find.text('Import public JWKS JSON'));
       await tester.pumpAndSettle();
@@ -205,6 +210,22 @@ void main() {
         ),
         {'publicJwks': '{"keys":[]}', 'revision': 'a' * 64},
       );
+      expect(find.text('Manufacturing Identity'), findsOneWidget);
+      expect(find.text('public-keys.json'), findsOneWidget);
+      expect(find.textContaining('TDB2 persistence'), findsOneWidget);
+      for (final cancel in [true, false]) {
+        await tester.ensureVisible(find.text('Import public JWKS JSON'));
+        await tester.tap(find.text('Import public JWKS JSON'));
+        await tester.pumpAndSettle();
+        if (!cancel) {
+          await tester.enterText(find.byType(TextField).last, 'invalid');
+        }
+        await tester.tap(find.text(cancel ? 'Cancel' : 'Import'));
+        await tester.pumpAndSettle();
+        expect(find.text('Manufacturing Identity'), findsOneWidget);
+        expect(find.text('public-keys.json'), findsOneWidget);
+      }
+      expect(requests.where((r) => r.url.path.endsWith('/keys')), hasLength(2));
       expect(find.textContaining('key-1'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       service.dispose();

@@ -122,6 +122,9 @@ class _IdentityProviderScreenState extends State<IdentityProviderScreen> {
           ? value
           : '';
     }
+    if (state['bootstrap'] == true && values.isEmpty && state['readOnly'] != true && state['conflict'] != true) {
+      _fields[6].text = 'public-keys.json';
+    }
     _state = state;
     _dirty = false;
     _test = null;
@@ -285,6 +288,7 @@ class _IdentityProviderScreenState extends State<IdentityProviderScreen> {
   Future<void> _importKeys() async {
     if (_importing || _testing || _saving) return;
     final s = AppLocalizations.of(context)!;
+    final epoch = _epoch;
     var input = '';
     final jwks = await showDialog<String>(
       context: context,
@@ -315,8 +319,7 @@ class _IdentityProviderScreenState extends State<IdentityProviderScreen> {
         ],
       ),
     );
-    if (jwks == null || !mounted) return;
-    final epoch = _epoch;
+    if (jwks == null || !mounted || epoch != _epoch) return;
     setState(() {
       _importing = true;
       _error = null;
@@ -329,6 +332,8 @@ class _IdentityProviderScreenState extends State<IdentityProviderScreen> {
       });
       final state = await _request('GET', _route);
       if (!mounted || epoch != _epoch) return;
+      // Only refresh the revision and staged key metadata. Keep the form draft.
+      if (_fields[6].text.trim().isEmpty) _fields[6].text = 'public-keys.json';
       setState(() {
         _state = state;
         _candidateVersion++;
@@ -361,7 +366,7 @@ class _IdentityProviderScreenState extends State<IdentityProviderScreen> {
     } else if (i == 5 && value.isEmpty) {
       return s.idpScopesError;
     } else if (i == 6 && !RegExp(r'^[A-Za-z0-9_-]+\.json$').hasMatch(value)) {
-      return s.idpKeysError;
+      return s.bootPath;
     }
     if (value.length > 1024 || value.runes.any((r) => r < 32 || r == 127)) {
       return s.idpFieldError;
@@ -465,10 +470,12 @@ class _IdentityProviderScreenState extends State<IdentityProviderScreen> {
                   decoration: InputDecoration(
                     labelText: _label(context, i),
                     border: const OutlineInputBorder(),
+                    helperMaxLines: 4,
+                    errorMaxLines: 3,
                     helperText: i == 5
                         ? AppLocalizations.of(context)!.idpScopesHint
                         : i == 6
-                        ? AppLocalizations.of(context)!.idpKeysHint
+                        ? AppLocalizations.of(context)!.bootFile
                         : null,
                   ),
                   validator: (value) => _validate(i, value),
@@ -564,13 +571,43 @@ class _IdentityProviderScreenState extends State<IdentityProviderScreen> {
       ),
       if (_object(_test!['discovery'])?['message'] ==
           'Issuer host is not allowed for discovery testing')
-        Text(AppLocalizations.of(context)!.idpAllowlist),
+        ...[
+          Text('${AppLocalizations.of(context)!.bootHost} ${_issuerEndpoint()}'),
+          Text(AppLocalizations.of(context)!.idpAllowlist),
+          Text(AppLocalizations.of(context)!.bootToken),
+        ],
     ],
   ]);
+
+  String _issuerEndpoint() {
+    final uri = Uri.parse(_fields[1].text.trim());
+    final host = uri.host.contains(':') ? '[${uri.host}]' : uri.host;
+    return '$host:${uri.port}';
+  }
+
+  Widget _prerequisites(AppLocalizations s, List blockers) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(s.bootChecks, style: Theme.of(context).textTheme.titleSmall),
+      if (blockers.isEmpty) Text(s.bootReady) else ...[
+        Text(s.bootMissing),
+        for (final code in blockers)
+          Text('• ${switch (code) {
+            'RUNTIME_DISABLED' => 'Runtime',
+            'DISCOVERY_DISABLED' => s.bootDiscovery,
+            'TDB2_NOT_CONFIGURED' => s.bootStorage,
+            _ => s.idpInvalid,
+          }}'),
+      ],
+      const SizedBox(height: 12),
+    ],
+  );
 
   Widget _guidance(
     BuildContext context,
   ) => _section(context, AppLocalizations.of(context)!.idpGuidanceTitle, [
+    if (_state?['mcpBlockers'] case final List blockers)
+      _prerequisites(AppLocalizations.of(context)!, blockers),
     Text(
       _state?['pendingActivation'] == true
           ? AppLocalizations.of(context)!.idpPendingGuidance
@@ -582,7 +619,7 @@ class _IdentityProviderScreenState extends State<IdentityProviderScreen> {
       children: [
         Text(AppLocalizations.of(context)!.idpActivationEntry),
         const SelectableText(
-          "docker compose run --rm --no-deps --entrypoint java karabakom -cp '/opt/karabakom/lib/*' org.karabakom.registration.IdentityProviderActivation /var/lib/karabakom",
+          "docker compose run --rm --no-deps --entrypoint java karabakom -cp '/opt/karabakom/lib/*' org.karabakom.registration.IdentityProviderActivation /var/lib/karabakom --mcp",
         ),
         const SizedBox(height: 8),
         const SelectableText(

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:convert';
+import 'package:intl/intl.dart';
 
 import 'package:flutter/material.dart';
 import 'studio_theme.dart';
@@ -56,6 +57,13 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
   String _value(Map<String, dynamic> item, String key, AppLocalizations s) {
     final value = item[key];
     return value is String && value.isNotEmpty ? value : s.usersUnavailable;
+  }
+
+  String _lastLogin(Map<String, dynamic> item, AppLocalizations s) {
+    final raw = _value(item, 'lastLoginAt', s);
+    final local = DateTime.tryParse(raw)?.toLocal();
+    if (local == null) return raw;
+    return '${DateFormat.yMd(s.localeName).add_jm().format(local)} ${local.timeZoneName}';
   }
 
   String _name(Map<String, dynamic> user, AppLocalizations s) {
@@ -607,7 +615,7 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '${s.usersLastLogin}: ${_value(user, 'lastLoginAt', s)}',
+                              '${s.usersLastLogin}: ${_lastLogin(user, s)}',
                             ),
                           ],
                         ),
@@ -663,7 +671,7 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
                             DataCell(_status(user['state'] as String?, s)),
                             DataCell(
                               Text(
-                                _value(user, 'lastLoginAt', s),
+                                _lastLogin(user, s),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),

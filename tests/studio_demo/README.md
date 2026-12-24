@@ -14,7 +14,7 @@ Live population still requires provider identities, source assignments, catalog 
 
 ## Studio UX remediation
 
-AR.10.10.UX | 24 December 2026 | UX.A and UX.B implemented. Joint visual inspection deferred to UX.D. Findings from the Manufacturing demo apply across domains. Reproduce suspected defects before changing behavior.
+AR.10.10.UX | 24 December 2026 | UX.A, UX.B and UX.C implemented. Joint visual inspection deferred to UX.D. Findings from the Manufacturing demo apply across domains. Reproduce suspected defects before changing behavior.
 
 | ID | Resolution and acceptance check |
 | --- | --- |
@@ -38,6 +38,10 @@ AR.10.10.UX | 24 December 2026 | UX.A and UX.B implemented. Joint visual inspect
 **UX.B verification.** [Java 27](https://github.com/Massimiliano81/karabakom/actions/runs/51540256511) passed 14 administration, authorization and catalog tests. The [Flutter checks](https://github.com/Massimiliano81/karabakom/actions/runs/51541048739) use a simulated administrator and controlled responses. See [Registry access](../../docs/semantic-registry.md#assigning-registry-access-in-studio) for the read-only preview and account update boundaries.
 
 For UX.D, verify a current capability in each of the four origins as Local Administrator. Compare each preview with its admitted scope. Verify a non-administrator cannot obtain the preview. Exercise partial access, then compare the persisted demo reviewer set with the 66 expected identifiers. A single registration need not include all 66. Check shared sources and private registrations separately. These live checks remain open.
+
+**UX.C verification.** [Java 27](https://github.com/Massimiliano81/karabakom/actions/runs/51541939074/job/159292729128) covered administration, resource-server and human authorization tests, including rejected MCP activation before key movement. [Windows](https://github.com/Massimiliano81/karabakom/actions/runs/51542155514/job/159293435345) exercised JWKS creation, replacement and rejected input on Windows PowerShell 5.1 and PowerShell 7. [Studio checks](https://github.com/Massimiliano81/karabakom/actions/runs/51542397800) use controlled responses. See [deployment](../../docs/platform-deployment.md) for the explicit MCP activation check.
+
+For UX.D, verify display names and local timestamps in both languages. If profile claims are missing, the session menu retains its generic label and Users & Roles can show the subject. On a disposable bootstrap installation check that draft fields survive JWKS import, cancellation and rejection, and verify missing services before activation. Do not initialize a fresh store over the populated demo. A blocked OIDC metadata probe does not establish a failed login.
 
 **Regression checks.** Compare administrator and scoped SSO views on the same isolated installation. Exercise allowed and denied reads, stale editions, wrong target kinds, independent confirmation and unchanged publication until approval. Verify English and Italian on Web and Windows Desktop. Record any untested cases explicitly.
 

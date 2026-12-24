@@ -10,8 +10,8 @@
 
 1. UX.A implemented, verification open. Resolve Triage and manual corrections (UX-13–14), including edition changes and independent confirmation.
 2. UX.B implemented, verification open. Resolve effective access and resource selection (UX-07–09, UX-11–12). Verify persisted grants with the scoped Manufacturing reviewer.
-3. UX.C pending. Resolve identity display, bootstrap and Windows compatibility (UX-01–06, UX-10).
-4. UX.D pending. Repeat authenticated Web and Windows Desktop inspection in both languages, including contract provenance and duplicate labels. Retain the existing AR.10.10 qualification requirements.
+3. UX.C implemented, verification open. Resolve identity display, bootstrap and Windows compatibility (UX-01–06, UX-10).
+4. UX.D next. Repeat authenticated Web and Windows Desktop inspection in both languages, including contract provenance and duplicate labels. Retain the existing AR.10.10 qualification requirements.
 
 ## AR.10.9 — AI semantic qualification
 

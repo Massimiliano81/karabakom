@@ -100,11 +100,16 @@ class AuthenticationService extends ChangeNotifier {
           claims['sub'] != session['subject']) {
         return null;
       }
-      for (final field in ['name', 'preferred_username']) {
-        final value = claims[field];
+      for (final value in [
+        claims['name'],
+        if (claims['given_name'] is String && claims['family_name'] is String)
+          '${claims["given_name"]} ${claims["family_name"]}',
+        claims['preferred_username'],
+      ]) {
         if (value is! String) continue;
         final label = value.trim();
-        if (label.isNotEmpty &&
+        if (label.isNotEmpty && label.length <= 160 &&
+            !RegExp(r'[\x00-\x1f\x7f-\x9f]').hasMatch(label) &&
             !RegExp(
               r'^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$',
               caseSensitive: false,
