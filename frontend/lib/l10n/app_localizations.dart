@@ -1631,7 +1631,7 @@ abstract class AppLocalizations {
   /// No description provided for @usersInvalidResources.
   ///
   /// In en, this message translates to:
-  /// **'Use unique exact URNs and a valid review jurisdiction JSON object.'**
+  /// **'Use exact resource URNs and valid review jurisdiction JSON.'**
   String get usersInvalidResources;
 
   /// No description provided for @usersDenied.
@@ -1853,19 +1853,19 @@ abstract class AppLocalizations {
   /// No description provided for @usersRegistryOperatorDescription.
   ///
   /// In en, this message translates to:
-  /// **'Operational Registry inspection and management.'**
+  /// **'Registry inspection and management without approval.'**
   String get usersRegistryOperatorDescription;
 
   /// No description provided for @usersStewardDescription.
   ///
   /// In en, this message translates to:
-  /// **'Management of the enterprise semantic catalog.'**
+  /// **'Enterprise catalog management and Registry approval.'**
   String get usersStewardDescription;
 
   /// No description provided for @usersReviewerDescription.
   ///
   /// In en, this message translates to:
-  /// **'Independent semantic review and confirmation.'**
+  /// **'Independent mapping review. Registry approval is separate.'**
   String get usersReviewerDescription;
 
   /// No description provided for @usersConsumerDescription.
@@ -4873,6 +4873,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter at least two characters.'**
   String get uxTwo;
+
+  /// No description provided for @grantBrowse.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Registry resources'**
+  String get grantBrowse;
+
+  /// No description provided for @grantShared.
+  ///
+  /// In en, this message translates to:
+  /// **'This registration may cover multiple capabilities. Check the exact resources before adding them to the draft.'**
+  String get grantShared;
+
+  /// No description provided for @grantAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to draft'**
+  String get grantAdd;
+
+  /// No description provided for @grantCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Unique resources'**
+  String get grantCount;
+
+  /// No description provided for @grantVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'Save could not be verified. Reload the user and compare assignments before retrying.'**
+  String get grantVerify;
+
+  /// No description provided for @grantHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Semantic Reviewer reviews mappings. Registry approval requires registry:approve, included in Semantic Steward. Check all permissions before assigning a role.'**
+  String get grantHint;
+
+  /// No description provided for @grantPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned operations in this draft'**
+  String get grantPreview;
+
+  /// No description provided for @grantScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Actual access also depends on token scopes, account state and exact resources.'**
+  String get grantScope;
+
+  /// No description provided for @grantEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No current providers are visible to your account. Check access or ask an administrator to verify your Registry resources.'**
+  String get grantEmpty;
+
+  /// No description provided for @grantNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No assigned operations'**
+  String get grantNone;
+
+  /// No description provided for @grantRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Registry data changed or could not be verified. Reopen the selector to refresh.'**
+  String get grantRefresh;
+
+  /// No description provided for @grantDuplicates.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeated entries are counted and saved once.'**
+  String get grantDuplicates;
+
+  /// No description provided for @grantAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'New resources'**
+  String get grantAdded;
 }
 
 class _AppLocalizationsDelegate

@@ -807,7 +807,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get usersUserTab => 'Users';
 
   @override
-  String get usersRolesTab => 'Roles';
+  String get usersRolesTab => 'Ruoli';
 
   @override
   String get usersSearch => 'Search users by name, email or subject';
@@ -839,8 +839,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'Invalid assignment. Check exact resource identifiers and incompatible legacy consumer grants.';
 
   @override
-  String get usersInvalidResources =>
-      'Use unique exact URNs and a valid review jurisdiction JSON object.';
+  String get usersInvalidResources => 'Usa URN esatte e un JSON valido per gli ambiti di revisione.';
 
   @override
   String get usersDenied => 'Administrator access was denied.';
@@ -866,7 +865,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get usersDiscard => 'Discard changes';
 
   @override
-  String get usersSaved => 'Changes saved.';
+  String get usersSaved => 'Modifiche salvate.';
 
   @override
   String get usersEmpty => 'No users have been registered.';
@@ -887,7 +886,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get usersRoleDescription => 'Description';
 
   @override
-  String get usersCloseDetails => 'Close details';
+  String get usersCloseDetails => 'Chiudi dettagli';
 
   @override
   String get usersStatus => 'Stato';
@@ -930,11 +929,10 @@ class AppLocalizationsIt extends AppLocalizations {
       'ALL provides complete supported application and administrative authority, subject to mandatory governance requirements. This protected account is read only.';
 
   @override
-  String get usersAssignRoles => 'Assigned roles';
+  String get usersAssignRoles => 'Ruoli assegnati';
 
   @override
-  String get usersRolesHint =>
-      'Select one or more roles, then save changes. Roles alone do not grant access to every resource.';
+  String get usersRolesHint => 'Seleziona i ruoli e salva. Verifica anche le risorse assegnate.';
 
   @override
   String get usersRoleAll => 'TUTTI';
@@ -955,24 +953,19 @@ class AppLocalizationsIt extends AppLocalizations {
   String get usersRoleAuditor => 'Auditor';
 
   @override
-  String get usersRegistryOperatorDescription =>
-      'Operational Registry inspection and management.';
+  String get usersRegistryOperatorDescription => 'Consultazione e gestione del Registry senza approvazione.';
 
   @override
-  String get usersStewardDescription =>
-      'Management of the enterprise semantic catalog.';
+  String get usersStewardDescription => 'Gestione del catalogo enterprise e approvazione nel Registry.';
 
   @override
-  String get usersReviewerDescription =>
-      'Independent semantic review and confirmation.';
+  String get usersReviewerDescription => 'Revisione indipendente delle corrispondenze. L’approvazione nel Registry è separata.';
 
   @override
-  String get usersConsumerDescription =>
-      'Discovery and capability inspection within assigned resources.';
+  String get usersConsumerDescription => 'Discovery e consultazione delle funzionalità sulle risorse assegnate.';
 
   @override
-  String get usersAuditorDescription =>
-      'Audit read is not implemented; this is a reserved future capability.';
+  String get usersAuditorDescription => 'Consultazione degli audit riservata a una versione futura.';
 
   @override
   String usersAdminStatus(String roles, String permissions) {
@@ -980,30 +973,28 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get usersResourceAccess => 'Resource access';
+  String get usersResourceAccess => 'Accesso alle risorse';
 
   @override
-  String get usersResourceHint =>
-      'Exact managed jurisdictions. Role assignment does not grant all resources.';
+  String get usersResourceHint => 'Il ruolo e le risorse autorizzate si assegnano separatamente.';
 
   @override
-  String get usersRegistryResources => 'Registry resources';
+  String get usersRegistryResources => 'Risorse del Registry';
 
   @override
-  String get usersDiscoveryResources => 'Discovery resources';
+  String get usersDiscoveryResources => 'Risorse di discovery';
 
   @override
-  String get usersReviewRevisions => 'Review revisions';
+  String get usersReviewRevisions => 'Revisioni autorizzate';
 
   @override
-  String get usersMappingRevisions => 'Mapping review revisions';
+  String get usersMappingRevisions => 'Revisioni delle corrispondenze';
 
   @override
-  String get usersRevisionHint =>
-      'JSON map of exact revision URNs to reviewer jurisdiction objects';
+  String get usersRevisionHint => 'Mappa JSON delle revisioni e dei relativi ambiti';
 
   @override
-  String get usersUrnHint => 'One exact resource URN per line';
+  String get usersUrnHint => 'Una URN esatta per riga';
 
   @override
   String get usersLegacy => 'Legacy permissions';
@@ -1058,7 +1049,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get usersChangedBy => 'Changed by';
 
   @override
-  String get usersPermissions => 'Supported operations';
+  String get usersPermissions => 'Operazioni supportate';
 
   @override
   String get usersAssignable => 'Assignable';
@@ -2623,4 +2614,43 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get uxTwo => 'Inserisci almeno due caratteri.';
+
+  @override
+  String get grantBrowse => 'Seleziona risorse del Registry';
+
+  @override
+  String get grantShared => 'La registrazione può coprire più funzionalità. Verifica le risorse prima di aggiungerle alla bozza.';
+
+  @override
+  String get grantAdd => 'Aggiungi alla bozza';
+
+  @override
+  String get grantCount => 'Risorse univoche';
+
+  @override
+  String get grantVerify => 'Salvataggio non verificato. Ricarica l’utente e confronta le assegnazioni prima di riprovare.';
+
+  @override
+  String get grantHint => 'Semantic Reviewer verifica le corrispondenze. Per approvare nel Registry serve registry:approve, incluso in Semantic Steward. Controlla tutti i permessi prima di assegnare un ruolo.';
+
+  @override
+  String get grantPreview => 'Operazioni assegnate nella bozza';
+
+  @override
+  String get grantScope => 'L’accesso effettivo dipende anche dagli ambiti del token, dallo stato dell’account e dalle risorse esatte.';
+
+  @override
+  String get grantEmpty => 'Nessun provider corrente visibile per questo account. Controlla l’accesso o chiedi all’amministratore di verificare le risorse del Registry.';
+
+  @override
+  String get grantNone => 'Nessuna operazione assegnata';
+
+  @override
+  String get grantRefresh => 'I dati del Registry sono cambiati o non sono verificabili. Riapri il selettore per aggiornarli.';
+
+  @override
+  String get grantDuplicates => 'Le voci ripetute vengono conteggiate e salvate una sola volta.';
+
+  @override
+  String get grantAdded => 'Nuove risorse';
 }

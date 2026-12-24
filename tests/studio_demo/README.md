@@ -14,7 +14,7 @@ Live population still requires provider identities, source assignments, catalog 
 
 ## Studio UX remediation
 
-AR.10.10.UX | 24 December 2026 | Next work, pending implementation. Findings from the Manufacturing demo apply across domains. Reproduce suspected defects before changing behavior.
+AR.10.10.UX | 24 December 2026 | UX.A and UX.B implemented. Joint visual inspection deferred to UX.D. Findings from the Manufacturing demo apply across domains. Reproduce suspected defects before changing behavior.
 
 | ID | Resolution and acceptance check |
 | --- | --- |
@@ -34,6 +34,10 @@ AR.10.10.UX | 24 December 2026 | Next work, pending implementation. Findings fro
 | UX-14 | Search authorized concepts by name and description. Show the selected capability or field, current mapping and proposed replacement together. Verify the correction flow below. |
 
 **UX-14 — Searchable concept selection in Triage (confirmed).** For a manual correction, let the operator search authorized enterprise concepts by name and select “Get maintenance work order” for the maintenance capability. Show enough context to distinguish similar matches. Resolve the concept IRI and active edition IRI automatically and expose both on demand. Require no manual IRI entry. At save time, revalidate authorization, target compatibility, qualification revision and the selected edition. If the edition changed, require a fresh selection. Preserve the decision reason, audit trail and independent reviewer confirmation.
+
+**UX.B verification.** [Java 27](https://github.com/Massimiliano81/karabakom/actions/runs/51540256511) passed 14 administration, authorization and catalog tests. The [Flutter checks](https://github.com/Massimiliano81/karabakom/actions/runs/51541048739) use a simulated administrator and controlled responses. See [Registry access](../../docs/semantic-registry.md#assigning-registry-access-in-studio) for the read-only preview and account update boundaries.
+
+For UX.D, verify a current capability in each of the four origins as Local Administrator. Compare each preview with its admitted scope. Verify a non-administrator cannot obtain the preview. Exercise partial access, then compare the persisted demo reviewer set with the 66 expected identifiers. A single registration need not include all 66. Check shared sources and private registrations separately. These live checks remain open.
 
 **Regression checks.** Compare administrator and scoped SSO views on the same isolated installation. Exercise allowed and denied reads, stale editions, wrong target kinds, independent confirmation and unchanged publication until approval. Verify English and Italian on Web and Windows Desktop. Record any untested cases explicitly.
 

@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'studio_theme.dart';
+import 'registry_resource_picker.dart';
 import '../auth/auth_service.dart';
 import '../l10n/app_localizations.dart';
 
@@ -179,6 +180,7 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
   }
 
   Future<bool> _allowDiscard() async {
+    if (saving) return false;
     if (!dirty) return true;
     final s = AppLocalizations.of(context)!;
     return await showDialog<bool>(
@@ -234,19 +236,39 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
     error = null;
   }
 
-  List<String> _urns(String value) {
-    final entries = value
-        .split('\n')
-        .map((line) => line.trim())
-        .where((line) => line.isNotEmpty)
-        .toList();
-    if (entries.length != entries.toSet().length ||
-        entries.any(
-          (line) => !RegExp(r'^urn:[A-Za-z0-9:_-]{1,508}$').hasMatch(line),
-        )) {
-      throw const _UsersFailure(400);
+  Future<void> _browse() async {
+    final s = AppLocalizations.of(context)!;
+    final current = selectionEpoch;
+    final auth = widget.authenticationService;
+    final session = auth.sessionGeneration;
+    try {
+      final assigned = exactResources(resources[0].text).toSet();
+      final additions = await showDialog<Set<String>>(
+        context: context,
+        builder: (_) => RegistryResourcePicker(auth: auth, assigned: assigned),
+      );
+      if (!mounted || current != selectionEpoch || !auth.administrator ||
+          session != auth.sessionGeneration || additions == null) {
+        return;
+      }
+      final merged = exactResources({...assigned, ...additions}.join('\n'));
+      setState(() {
+        resources[0].text = merged.join('\n');
+        dirty = true;
+        error = notice = null;
+      });
+    } on FormatException {
+      if (mounted) setState(() => error = s.usersInvalidResources);
     }
-    return entries;
+  }
+
+  String _count(int index, AppLocalizations s) {
+    try {
+      final entries = exactResources(resources[index].text);
+      return '${s.grantCount} · ${entries.length}';
+    } on FormatException {
+      return s.usersInvalidResources;
+    }
   }
 
   bool _validJurisdiction(String key, Object? value) {
@@ -300,7 +322,7 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
           (1, 'discoveryResources'),
           (3, 'mappingReviewRevisions'),
         ]) {
-          final values = _urns(resources[pair.$1].text);
+          final values = exactResources(resources[pair.$1].text);
           if (values.join('|') !=
               (_strings(detail[pair.$2])..sort()).join('|')) {
             body[pair.$2] = values;
@@ -327,8 +349,12 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
         return;
       }
     }
-    if (body.length == 1) return;
+    if (body.length == 1) {
+      setState(() => _apply(detail));
+      return;
+    }
     final current = ++selectionEpoch;
+    var verifying = false;
     setState(() {
       saving = true;
       error = null;
@@ -341,15 +367,35 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
         body,
       );
       if (!mounted || current != selectionEpoch) return;
+      final changedSets = ['roles', 'registryResources', 'discoveryResources',
+        'mappingReviewRevisions'].where(body.containsKey).toList();
+      var verified = committed;
+      if (changedSets.isNotEmpty) {
+        verifying = true;
+        verified = await _request('GET', '/api/v1/admin/users/${detail['id']}');
+        if (!mounted || current != selectionEpoch) return;
+        if (verified['id'] != detail['id'] || verified['version'] != committed['version'] ||
+            changedSets.any((key) => !sameAssignment(body[key], verified[key]))) {
+          throw const FormatException();
+        }
+        verifying = false;
+      }
       setState(() {
-        _apply(committed);
+        _apply(verified);
         notice = AppLocalizations.of(context)!.usersSaved;
       });
       await _load(invalidateSelection: false);
-      if (mounted) {
+      if (mounted && current == selectionEpoch && error == null) {
         setState(() => notice = AppLocalizations.of(context)!.usersSaved);
       }
     } catch (e) {
+      if (mounted && current == selectionEpoch && verifying) {
+        setState(() {
+          error = AppLocalizations.of(context)!.grantVerify;
+          notice = null;
+        });
+        return;
+      }
       if (!mounted || current != selectionEpoch) return;
       setState(() => error = _message(e));
       if (e is _UsersFailure && e.code == 409) {
@@ -369,7 +415,7 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
         }
       }
     } finally {
-      if (mounted && current == selectionEpoch) setState(() => saving = false);
+      if (mounted) setState(() => saving = false);
     }
   }
 
@@ -684,6 +730,11 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
       );
     }
     final admin = user['kind'] == 'LOCAL_ADMINISTRATOR';
+    final operations = <String>{
+      ..._strings(user['directCompatibilityPermissions']),
+      for (final role in catalog)
+        if (roles.contains(role['id'])) ..._strings(role['permissions']),
+    }.toList()..sort();
     Widget line(String label, String key) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -743,6 +794,15 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               Text(s.usersRolesHint),
+              ExpansionTile(
+                title: Text('${s.grantPreview} · ${operations.length}'),
+                expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(s.grantHint),
+                  Text(s.grantScope),
+                  SelectableText(operations.isEmpty ? s.grantNone : operations.join(' · ')),
+                ],
+              ),
               ...catalog.where((role) => role['assignable'] == true).map((
                 role,
               ) {
@@ -753,7 +813,8 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
                   title: Text(_role(id, s)),
                   subtitle: Text(_description(id, s)),
                   value: roles.contains(id),
-                  onChanged: (value) => setState(() {
+                  onChanged: saving ? null : (value) => setState(() {
+                    notice = null;
                     value == true ? roles.add(id) : roles.remove(id);
                     dirty = true;
                   }),
@@ -763,6 +824,13 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
                 title: Text(s.usersResourceAccess),
                 subtitle: Text(s.usersResourceHint),
                 children: [
+                  if (widget.authenticationService.canReadRegistry)
+                    OutlinedButton.icon(
+                      onPressed: saving || conflicted != null ? null : _browse,
+                      icon: const Icon(Icons.manage_search),
+                      label: Text(s.grantBrowse),
+                    ),
+                  Text(s.grantDuplicates),
                   for (final pair in <(int, String)>[
                     (0, s.usersRegistryResources),
                     (1, s.usersDiscoveryResources),
@@ -773,15 +841,18 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       child: TextField(
                         controller: resources[pair.$1],
+                        enabled: !saving,
                         maxLines: pair.$1 == 2 ? 5 : 2,
+                        keyboardType: TextInputType.multiline,
                         decoration: InputDecoration(
                           labelText: pair.$2,
                           border: const OutlineInputBorder(),
                           helperText: pair.$1 == 2
                               ? s.usersRevisionHint
-                              : s.usersUrnHint,
+                              : '${s.usersUrnHint} · ${_count(pair.$1, s)}',
+                          helperMaxLines: 3,
                         ),
-                        onChanged: (_) => setState(() => dirty = true),
+                        onChanged: (_) => setState(() { dirty = true; notice = null; }),
                       ),
                     ),
                 ],

@@ -149,7 +149,8 @@ final class ProviderHttp {
                             body(exchange,selectedFields(parts[1],parts[2]),budget),
                             caller,principal,correlation,budget)
                     : parts[1].equals("capabilities-light") && parts[2].equals("describe")
-                    ? selectedCapability(parts[0],exchange,body(exchange,SELECTED_DESCRIBE,budget),
+                    ? selectedCapability(parts[0],exchange,body(exchange,principal.administrator()
+                            ? adminCapabilityFields() : SELECTED_DESCRIBE,budget),
                             principal,correlation,budget)
                     : parts[2].equals("describe")
                     ? contractDetail(exchange,parts[0],body(exchange,CONTRACT_DETAIL,budget),principal,correlation,budget)
@@ -191,6 +192,12 @@ final class ProviderHttp {
         return new SectionResponse(id,page.items(),next);
     }
 
+    private static Set<String> adminCapabilityFields() {
+        var fields = new HashSet<>(SELECTED_DESCRIBE);
+        fields.add("resourcePreview");
+        return fields;
+    }
+
     private Object selectedCapability(String id,HttpExchange exchange,Map<String,String> fields,
             Principal principal,UUID correlation,ProviderReadBudget budget) {
         String revision=requiredSelectedRevision(fields);
@@ -202,6 +209,11 @@ final class ProviderHttp {
                     var item=provider.capabilities().stream()
                             .filter(value -> revision.equals(value.offeringRevisionIri()))
                             .findFirst().orElseThrow(NoSuchElementException::new);
+                    if (fields.containsKey("resourcePreview")) {
+                        if (!"registration".equals(fields.get("resourcePreview"))) throw bad("MALFORMED_REQUEST");
+                        return Map.of("offeringRevisionIri",revision,
+                                "registryResources",metadata.registrationResources(item));
+                    }
                     return metadata.capabilityComplete(item);
                 });
         return detailItem(result);

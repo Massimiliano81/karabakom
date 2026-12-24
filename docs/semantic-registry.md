@@ -42,6 +42,16 @@ Restart activates policy changes. Approval and publication recheck the original 
 
 The application assessor's READ and VALIDATE grants permit private validation of permitted provider declarations. They do not issue governance authority. Prohibited assertions remain rejected; ordinary declaration, approval and publication retain separate live grants. Provider assertions alone do not establish trusted governance evidence.
 
+### Assigning Registry access in Studio
+
+As Local Administrator, open Users & Roles, select an account and inspect the draft permissions. Semantic Reviewer covers mapping decisions. Registry approval is a separate permission. The role list shows assigned operations. Effective access still requires the live token, account state and exact jurisdiction.
+
+In Resource access, choose Registry resources. Filter providers by installed domain when several domains exist, choose a provider, then select a current capability. Check the exact registration scope and add it to the draft. Repeat for other registrations. A shared source may cover multiple capabilities. The domain filter grants nothing. Discovery, review revisions and private registrations require their own explicit assignments.
+
+The administrator uses the existing paged provider and capability reads followed by `POST /api/v1/registry/providers/{providerId}/capabilities-light/describe` with `visibility=CURRENT`, `offeringRevisionIri`, `resourcePreview=registration` and the snapshot ETag in `If-Match`. This read-only option returns the selected offering revision and exact registryResources from its admitted registration. Ordinary callers cannot request the preview. No generated identifier is inferred from a label or domain.
+
+Save changes applies the account version check. Studio deduplicates pasted resource lists and verifies the returned account version and changed role/resource sets with a fresh read. If verification fails, reload the account and compare the stored assignment before retrying. An empty Registry view for an SSO user provides a session recheck without exposing hidden providers.
+
 ## Publication and history
 
 For technical registrations, an exact operator grant on the assigned source also covers subjects produced by the trusted publication compiler under that source's `:published:` identity boundary. The same operation permission and independent reviewer or publisher checks still apply. A consumer's exact source grant exposes only subjects recovered from confirmed, published qualification evidence for that source, through the ordinary Discovery and Describe checks. A source grant does not authorize another provider's source or an arbitrary matching URI. Qualification identity binds the submitting provider's grant and assignments, the shared application grants, policy issuer and audience, automatic rule, validator and limits. Unrelated provider and reviewer grant edits do not change that identity. Current provider, reviewer and publisher authority is rechecked at confirmation, publication and eligibility; a relevant change fails closed without rewriting historical evidence. Qualifications written with the earlier global identity remain eligible while that complete identity is unchanged. After a policy edit they require fresh qualification and independent confirmation because their digest cannot prove which grant changed.

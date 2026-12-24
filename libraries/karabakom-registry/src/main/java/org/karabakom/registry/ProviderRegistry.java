@@ -1375,6 +1375,21 @@ public final class ProviderRegistry {
         private DetailMetadata(Read read,UUID snapshot,String language) {
             this.read = read; this.snapshot = snapshot; this.language = language;
         }
+        /** Exact registration scope only. Shared source grants may cover several offerings. */
+        public List<String> registrationResources(Capability capability) {
+            if (!read.caller.administrator()) throw new SecurityException("RESOURCE_DENIED");
+            var intake = read.currentIntakes.get(capability.offeringRevisionIri());
+            if (intake == null || intake.resources().isEmpty()) throw new NoSuchElementException();
+            var resources = new TreeSet<String>();
+            for (var resource : intake.resources()) {
+                read.budget.examine();
+                if (resource.length() > 512 || !resource.matches("urn:[A-Za-z0-9:_-]+"))
+                    throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
+                resources.add(resource);
+            }
+            return List.copyOf(resources);
+        }
+
         private final AnnotationVocabulary vocabulary = AnnotationVocabulary.defaults();
         private final Map<FactKey,Set<String>> graphCache = new HashMap<>();
         private final Map<UUID,Set<String>> eventGraphCache = new HashMap<>();
