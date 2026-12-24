@@ -290,13 +290,18 @@ edition, definition, alternatives, model, pass, explanation and validation
 results. Render model text literally. Keep unresolved issues and recoverable
 technical failures private. A missing result conveys no positive evidence.
 
-In isolated review qualification, read proposal pages in order starting at
-offset zero. Pass the returned `inspection` UUID in the next request body.
-Submit the last UUID with the exact existing confirmation pins, including
-replacement pins when required. Each receipt binds issuer, client, subject,
-registration, revision, digest, semantic head and next offset. It is single
-use, expires after 15 minutes and may be evicted at 256 entries or lost at
-restart. Start again if stale. This proves traversal only. Require a deliberate
+UX-17 allows an authorized reviewer to confirm the entire pinned proposal
+after opening its first page. Additional pages are optional. Confirmation
+requires an explicit decision and the same revision, association digest and
+applicable replacement pins. The author of a correction cannot confirm it.
+
+In isolated assisted review qualification, start at offset zero. Use the
+latest returned `inspection` UUID either to confirm immediately or to fetch
+the next page. Pagination checks the next offset. Confirmation checks the
+reviewer, registration, revision, digest and semantic head regardless of
+page position. Each receipt binds issuer, client and subject, is single use,
+expires after 15 minutes and may be evicted at 256 entries or lost at restart.
+Start again if stale. Receipts do not attest reading. Require a deliberate
 independent human decision. Legacy confirmation cannot approve assisted
 proposals. Production returns `canConfirmAssisted=false` and issues no receipt.
 
