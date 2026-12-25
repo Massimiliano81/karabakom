@@ -25,7 +25,8 @@ status. It grants no rights and makes no corresponding-source offer.
 ## Restrictions to review before copying
 
 - FIBO 2026Q3 has per-document credits and licenses/FIBO.txt. Retain the
-  original statements. Reconcile upstream origins before splitting files.
+  original statements. All 156 Turtle files matched the edition archive. Keep the
+  attribution set intact for any permitted extracts.
 - Keep the BIAN derivative, graph evidence, external/bian/NOTICE, both
   license files and distribution-admission.json together. The admitted
   projection covers 18 inputs from release 14.0.0. It excludes raw YAML,
@@ -37,7 +38,29 @@ status. It grants no rights and makes no corresponding-source offer.
 - Compare licenses/alpine/packages.tsv against the final image. Keep the
   runtime legal tree, package credits and verified corresponding source
   with the distribution as applicable. A list of URLs is insufficient
-  evidence of delivery. Verify modular and standalone copies independently.
+  evidence of delivery. Verify all 15 ontology modules in each complete distribution.
 
 Record the final artifact digests, source availability, review decisions
 and remaining restrictions before any public release.
+
+## Source companion for internal review
+
+Keep the separate source directory beside the notice kit. Compare the
+source-lock.json files before use. The review inputs are identified in its
+evidence section and are deliberately absent from the source directory.
+Do not distribute the download cache. It contains material outside the
+admitted scope.
+
+- packages.tsv lists the installed Alpine package revisions. The alpine
+  map gives each package's build origin. aports-selected.tar contains the
+  corresponding main/<origin>/APKBUILD recipes, configuration and patches.
+  The distfiles beside it are named as in the recipes. Preserve the archive
+  modes and local links. No recipe was executed during verification.
+- The Temurin source archive is accompanied by its build scripts and the
+  x64 and aarch64 Alpine release bills of materials. Compare the chosen
+  architecture, JRE hash, base image digest and final image before release.
+- The four Java source JARs cover Jakarta JSON, Jakarta Servlet and Logback
+  Classic and Core. Match the names and versions to runtime.json.
+- Keep the exact Karabakom checkout and build configuration available with
+  the candidate. Verify Studio, platform-specific components, source access
+  and independent rebuilds separately. No release authorization is implied.

@@ -1,12 +1,14 @@
 # R2 — Security reporting, licenses and attribution
 
-25 December 2026 · Under review · **Public distribution on hold**
+25 December 2026 · Accepted with limitations at `1ec5c5d0e2ebbfd4b770d4d5a0d122188f6fcd29` · **Public distribution on hold**
 
 [Roadmap](../../ROADMAP.md#r2--security-reporting-licenses-and-attribution) · [Security policy](../../SECURITY.md) · [Offline attribution](../../licenses/DISTRIBUTION.md)
 
 The maintainer accepted the [integration examples](r2-integration-examples.md)
 with their remaining checks. Luna remains deferred. No release, history
 rewrite, public disclosure or change of upstream terms.
+
+See the [subsequent source review](r2-distribution-sources.md) for updated evidence.
 
 ## Scope of verification
 
@@ -44,7 +46,7 @@ python3 tests/packaging/licenses.py --payload /tmp/karabakom-review
 | OMG and ISO | 30 OMG entries. Eleven source Turtle files reference ISO 3166, 639 or 4217. References alone do not determine the rights in copied data. | Review exact extracts, country and language data and underlying terms with a qualified reviewer. Keep detached matching evidence and historical public exposure under separate review. |
 | W3C and OGC | Packaged SOSA, SSN and two SHACL entries map to [local terms](../../licenses/W3C-OGC.txt). Compare [W3C 2015](https://www.w3.org/Consortium/Legal/2015/copyright-software-and-document) and [OGC notices](https://www.ogc.org/about-ogc/policies/copyright-notice-and-disclaimers/). | Document applicability to the specific ontology copies and derivatives. Check original SHACL hashes and any required credits. |
 | Runtime and image | [Logback options](https://logback.qos.ch/license.html), [EPL 2.0](https://www.eclipse.org/legal/epl-2.0/), existing Jakarta and Logback source references and 44 Alpine package records. | Verify complete credits, retrieve matching source distributions and patches, supply the corresponding-source companion and verify access against the exact JRE and image digest. No image or source bundle was produced here. |
-| Studio and standalone | No built Web notices in this checkout. | Repeat with --studio and each desktop distribution. Test independent modular offline copies, dependencies and attribution on frozen artifacts. |
+| Studio and standalone | No built Web notices in this checkout. | Repeat with --studio and each desktop distribution. Verify the complete offline bundle, dependencies and attribution for all 15 modules on frozen artifacts. |
 | Security | Private reporting instructions include a contact-only fallback. | Verify that a maintainer receives private reports before release. Repository settings were not changed. No vulnerability scan or independent security or legal sign-off is claimed. |
 
 Any unresolved mandatory restriction blocks release. Record decisions against

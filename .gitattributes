@@ -1,5 +1,6 @@
 # Preserve the exact downloaded bytes and their recorded SHA-256 checksums.
 infrastructure/docker/*.sh text eol=lf
+infrastructure/docker/Dockerfile text eol=lf
 ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/** -text
 ontology/karabakom-ontology-omg/src/main/resources/external/omg/** -text
 ontology/karabakom-ontology-bian/src/main/resources/external/bian/** -text

@@ -1,0 +1,262 @@
+{
+  "alpine": {
+    "acl-libs": "acl",
+    "alpine-baselayout": "alpine-baselayout",
+    "alpine-baselayout-data": "alpine-baselayout",
+    "alpine-keys": "alpine-keys",
+    "alpine-release": "alpine-base",
+    "apk-tools": "apk-tools",
+    "brotli-libs": "brotli",
+    "busybox": "busybox",
+    "busybox-binsh": "busybox",
+    "ca-certificates": "ca-certificates",
+    "ca-certificates-bundle": "ca-certificates",
+    "coreutils": "coreutils",
+    "coreutils-env": "coreutils",
+    "coreutils-fmt": "coreutils",
+    "coreutils-sha512sum": "coreutils",
+    "encodings": "encodings",
+    "font-dejavu": "font-dejavu",
+    "fontconfig": "fontconfig",
+    "freetype": "freetype",
+    "libapk": "apk-tools",
+    "libattr": "attr",
+    "libbz2": "bzip2",
+    "libcrypto3": "openssl",
+    "libexpat": "expat",
+    "libffi": "libffi",
+    "libfontenc": "libfontenc",
+    "libintl": "gettext",
+    "libpng": "libpng",
+    "libssl3": "openssl",
+    "libtasn1": "libtasn1",
+    "mkfontscale": "mkfontscale",
+    "musl": "musl",
+    "musl-locales": "musl-locales",
+    "musl-locales-lang": "musl-locales",
+    "musl-utils": "musl",
+    "openssl": "openssl",
+    "p11-kit": "p11-kit",
+    "p11-kit-trust": "p11-kit",
+    "scanelf": "pax-utils",
+    "skalibs-libs": "skalibs",
+    "ssl_client": "busybox",
+    "tzdata": "tzdata",
+    "utmps-libs": "utmps",
+    "zlib": "zlib"
+  },
+  "aports-selected.tar": "84ae96fe815b7e2ddd8dad5b48e6dba6f3ca01db9c10f78a64d6e871cf3ee512",
+  "evidence": {
+    "bian.zip": {
+      "sha256": "dece0352f74c2e11be9ae579ab9664bd042a26dc2ba99b4c3a46e815ae637d2e",
+      "url": "https://codeload.github.com/bian-official/public/zip/b58bf4c2c300dd018afc084e9bb24b7adaaa3500"
+    },
+    "jena-shacl-6.3.0-sources.jar": {
+      "sha256": "918f3622ef04c9b0a5fbc2c2b01798e521a64b521e26d0250cea5d0ab34a80f2",
+      "url": "https://repo.maven.apache.org/maven2/org/apache/jena/jena-shacl/6.3.0/jena-shacl-6.3.0-sources.jar"
+    },
+    "prod.ttl.zip": {
+      "sha256": "6fa27845ca7d7f32a035226d6b06f1e9637a9bdada1c2ed9c086dd21f8273cc9",
+      "url": "https://spec.edmcouncil.org/fibo/ontology/master/2026Q3/prod.ttl.zip"
+    },
+    "sosa.ttl": {
+      "sha256": "f6f3ae96a839e0584ddf07609f7480fa7c6481601cd8a5de852c2192b082d929",
+      "url": "https://raw.githubusercontent.com/w3c/sdw/de09c8175fba1b29b7860189aa60fa2eca146d8a/ssn/integrated/sosa.ttl"
+    },
+    "ssn.ttl": {
+      "sha256": "681aae7747345bfca4c16a21e85d19e6f766cd6a434b1ddc97f912b32155ec35",
+      "url": "https://raw.githubusercontent.com/w3c/sdw/de09c8175fba1b29b7860189aa60fa2eca146d8a/ssn/integrated/ssn.ttl"
+    }
+  },
+  "infrastructure/docker/Dockerfile": "aba9e999d6dd44ea9cb4e28cd7ce2d76ac7eb750fc3a314ede41b7b0a4df9a33",
+  "licenses/alpine/packages.tsv": "d0c1241bbdc0a5cc5c4d2b6d1e5fe962046b4e2814d4f417eb63a86922883906",
+  "licenses/runtime.json": "0f3fb66408d3e83b3ecf293e610c62a27b4a14ae52b8292408b43de7d9c3818d",
+  "recipes": {
+    "aports-3.24.4.tar.gz": {
+      "sha256": "8eb4518657b09d23457ed907c8cd5e597faa8100e11de877a0f3a82f60de935e",
+      "url": "https://codeload.github.com/alpinelinux/aports/tar.gz/refs/tags/v3.24.4"
+    },
+    "aports-update.tar.gz": {
+      "origins": [
+        "libfontenc",
+        "openssl"
+      ],
+      "sha256": "0afd5c2fc2d30f39fef590c8261471f71f2a8a28e270e72f6178318a81181438",
+      "url": "https://codeload.github.com/alpinelinux/aports/tar.gz/3e53bd76bd7f05f1bc160f31a3055253e2572660"
+    }
+  },
+  "sources": {
+    "OpenJDK27U-jdk-sources_27.0.1.1_4.tar.gz": {
+      "sha256": "ac7c5686b2c3fd64ccf9a5e102371be2e950237600dbf176659ae7a66e032f12",
+      "url": "https://github.com/adoptium/temurin27-binaries/releases/download/jdk-27.0.1.1%2B4/OpenJDK27U-jdk-sources_27.0.1.1_4.tar.gz"
+    },
+    "OpenJDK27U-sbom_aarch64_alpine-linux_hotspot_27.0.1.1_4.json": {
+      "sha256": "1707a615658bfef0a976b48a96cb17832fa59051eb5b9acb9ffeea01d272e6f7",
+      "url": "https://github.com/adoptium/temurin27-binaries/releases/download/jdk-27.0.1.1%2B4/OpenJDK27U-sbom_aarch64_alpine-linux_hotspot_27.0.1.1_4.json"
+    },
+    "OpenJDK27U-sbom_x64_alpine-linux_hotspot_27.0.1.1_4.json": {
+      "sha256": "59a8dea38987208baffa951eb4e689452acb928cc384e1b524cb83833a7d894d",
+      "url": "https://github.com/adoptium/temurin27-binaries/releases/download/jdk-27.0.1.1%2B4/OpenJDK27U-sbom_x64_alpine-linux_hotspot_27.0.1.1_4.json"
+    },
+    "acl-2.3.2.tar.gz": {
+      "sha256": "5f2bdbad629707aa7d85c623f994aa8a1d2dec55a73de5205bac0bf6058a2f7c",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/acl-2.3.2.tar.gz"
+    },
+    "apk-tools-v3.0.9.tar.gz": {
+      "sha256": "0063029a3eb228fd494b6804613ac53c30372a1a79ac83e23cefa78368767726",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/apk-tools-v3.0.9.tar.gz"
+    },
+    "attr-2.5.2.tar.gz": {
+      "sha256": "39bf67452fa41d0948c2197601053f48b3d78a029389734332a6309a680c6c87",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/attr-2.5.2.tar.gz"
+    },
+    "brotli-1.2.1.tar.gz": {
+      "sha256": "98d35d11a78dc453aebb7d10c3748f3f73ff78c8267c0dc697b8631f67bf7e8f",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/brotli-1.2.1.tar.gz"
+    },
+    "busybox-1.37.0.tar.bz2": {
+      "sha256": "3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/busybox-1.37.0.tar.bz2"
+    },
+    "bzip2-1.0.8.tar.gz": {
+      "sha256": "ab5a03176ee106d3f0fa90e381da478ddae405918153cca248e682cd0c4a2269",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/bzip2-1.0.8.tar.gz"
+    },
+    "ca-certificates-20261020.tar.bz2": {
+      "sha256": "1048bc7f50fa42a6621bc2f8816173f89a0c0098f26dff072bc8fe40af714400",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/ca-certificates-20261020.tar.bz2"
+    },
+    "coreutils-9.11.tar.xz": {
+      "sha256": "394024eda0a5955217ceda9cd1201e65dc8fa3aa29c2951135a49521d57c3cc3",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/coreutils-9.11.tar.xz"
+    },
+    "dejavu-fonts-ttf-2.37.tar.bz2": {
+      "sha256": "fa9ca4d13871dd122f61258a80d01751d603b4d3ee14095d65453b4e846e17d7",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/dejavu-fonts-ttf-2.37.tar.bz2"
+    },
+    "dejavu-lgc-fonts-ttf-2.37.tar.bz2": {
+      "sha256": "f0ecb95e832a6adfde3e0cc7ec24b6b4e3471b3fc658125c8e57f981cb495689",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/dejavu-lgc-fonts-ttf-2.37.tar.bz2"
+    },
+    "encodings-1.1.0.tar.xz": {
+      "sha256": "9ff13c621756cfa12e95f32ba48a5b23839e8f577d0048beda66c67dab4de975",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/encodings-1.1.0.tar.xz"
+    },
+    "expat-2.10.0.tar.xz": {
+      "sha256": "c624ba2998fc65df1163a49641ff3f9ab73138b11641d92c86bee0fb01b1bc7f",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/expat-2.10.0.tar.xz"
+    },
+    "fontconfig-2.17.1.tar.xz": {
+      "sha256": "9f5cae93f4fffc1fbc05ae99cdfc708cd60dfd6612ffc0512827025c026fa541",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/fontconfig-2.17.1.tar.xz"
+    },
+    "freetype-2.14.3.tar.xz": {
+      "sha256": "36bc4f1cc413335368ee656c42afca65c5a3987e8768cc28cf11ba775e785a5f",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/freetype-2.14.3.tar.xz"
+    },
+    "ft2demos-2.14.3.tar.xz": {
+      "sha256": "1ac96a066c39108f2b0cc8aa805106ed2c38146c8913dc2396dc242e91e35686",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/ft2demos-2.14.3.tar.xz"
+    },
+    "gettext-1.0.tar.xz": {
+      "sha256": "71132a3fb71e68245b8f2ac4e9e97137d3e5c02f415636eb508ae607bc01add7",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/gettext-1.0.tar.xz"
+    },
+    "jakarta.json-2.0.1-sources.jar": {
+      "sha256": "4a799d3961be710c9d18481d47bb4041f44f2bc73ab0672b65f45b9aaf8a653f",
+      "url": "https://repo.maven.apache.org/maven2/org/glassfish/jakarta.json/2.0.1/jakarta.json-2.0.1-sources.jar"
+    },
+    "jakarta.servlet-api-6.1.0-sources.jar": {
+      "sha256": "6eb958543e0548bb93d2519e40224d13c8003b10cc615b5652bfd9899350bfb4",
+      "url": "https://repo.maven.apache.org/maven2/jakarta/servlet/jakarta.servlet-api/6.1.0/jakarta.servlet-api-6.1.0-sources.jar"
+    },
+    "libffi-3.5.2.tar.gz": {
+      "sha256": "f3a3082a23b37c293a4fcd1053147b371f2ff91fa7ea1b2a52e335676bac82dc",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/libffi-3.5.2.tar.gz"
+    },
+    "libfontenc-1.1.10.tar.xz": {
+      "sha256": "daa186a49e3cc2b6fc585ca09971351e6f010f618abc6a164eda82e42e4aa4d6",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/libfontenc-1.1.10.tar.xz"
+    },
+    "libpng-1.6.58-apng.patch.gz": {
+      "sha256": "eee7dea22ed502868017971c86c63c4ed1e6085de0baebfdcc3d3322f00f3eb0",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/libpng-1.6.58-apng.patch.gz"
+    },
+    "libpng-1.6.59.tar.gz": {
+      "sha256": "2540302a1844ad2b2b501977abecfa850f265f97b78f065a712ab4074a89f5b5",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/libpng-1.6.59.tar.gz"
+    },
+    "libtasn1-4.21.0.tar.gz": {
+      "sha256": "1d8a444a223cc5464240777346e125de51d8e6abf0b8bac742ac84609167dc87",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/libtasn1-4.21.0.tar.gz"
+    },
+    "logback-classic-1.6.10-sources.jar": {
+      "sha256": "2d12d021915dc33d4c781cb53855541cb0561afcec337c1bc66b43313464c392",
+      "url": "https://repo.maven.apache.org/maven2/ch/qos/logback/logback-classic/1.6.10/logback-classic-1.6.10-sources.jar"
+    },
+    "logback-core-1.6.10-sources.jar": {
+      "sha256": "436523c549ff8bbd4e2e210bd3b262d7fd349d61797beb85e3628c8fbf77430e",
+      "url": "https://repo.maven.apache.org/maven2/ch/qos/logback/logback-core/1.6.10/logback-core-1.6.10-sources.jar"
+    },
+    "mkfontscale-1.2.4.tar.xz": {
+      "sha256": "a01492a17a9b6c0ee3f92ee578850e305315b9f298da5f006a1cd4b51db01a5e",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/mkfontscale-1.2.4.tar.xz"
+    },
+    "musl-1.2.6.tar.gz": {
+      "sha256": "d585fd3b613c66151fc3249e8ed44f77020cb5e6c1e635a616d3f9f82460512a",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/musl-1.2.6.tar.gz"
+    },
+    "musl-locales-0.1.0.tar.bz2": {
+      "sha256": "92462fba981f05ecbd6cf4816645cb3b91011383a0a6b71a6b0b2718c18d017b",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/musl-locales-0.1.0.tar.bz2"
+    },
+    "openssl-3.5.9.tar.gz": {
+      "sha256": "603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/openssl-3.5.9.tar.gz"
+    },
+    "p11-kit-0.26.2.tar.xz": {
+      "sha256": "09fd9f44da4813a3141e73d5e7cf7008e5660d0405f13d56c15e1da9dcecf828",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/p11-kit-0.26.2.tar.xz"
+    },
+    "pax-utils-1.3.9.tar.xz": {
+      "sha256": "7409f246b3c59b3e2d459d2232a6f7374469637ae6cf616c115b8d5830cab840",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/pax-utils-1.3.9.tar.xz"
+    },
+    "posixtz-0.5.tar.xz": {
+      "sha256": "e0a79e0922be2da686a1888d79cd253baaf81c2f30b4378fbbcf9ff9d632aab5",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/posixtz-0.5.tar.xz"
+    },
+    "protocols-6.4": {
+      "sha256": "4959498abbadaa1e50894a266f8d0d94500101cfe5b5f09dcad82e9d5bdfab46",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/protocols-6.4"
+    },
+    "services-6.4": {
+      "sha256": "f6183055fd949f9c53d49ee620f85d0150123ea691d25ed1bba0c641b4ee2f48",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/services-6.4"
+    },
+    "skalibs-2.15.0.0.tar.gz": {
+      "sha256": "7fde96e8afb4191593a15328883e9c7726c96891cf071222146821e8c87f8007",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/skalibs-2.15.0.0.tar.gz"
+    },
+    "temurin-build.tar.gz": {
+      "sha256": "0c9489a96b3c58c463327af7b33c147f2855da79a032ccad7aca2b9f377e5eea",
+      "url": "https://codeload.github.com/adoptium/temurin-build/tar.gz/8d9fd6fa96e5066571a13823b07c2934e5958d8b"
+    },
+    "tzcode2026f.tar.gz": {
+      "sha256": "5a18da01393679ef2559214dc687563f7f3d05691f6f58b7fbc0166f3e796cd6",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/tzcode2026f.tar.gz"
+    },
+    "tzdata2026f.tar.gz": {
+      "sha256": "01b4a91cec5167ed48c11e8ab78f2048cead78ce94b0cafcad0ae8c5a3044d3d",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/tzdata2026f.tar.gz"
+    },
+    "utmps-0.1.3.3.tar.gz": {
+      "sha256": "e2212bd02fe17730424f7f5e30a4dde71d0862a52b23d8b729eed74420a349a2",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/utmps-0.1.3.3.tar.gz"
+    },
+    "zlib-1.3.2.tar.gz": {
+      "sha256": "bb329a0a2cd0274d05519d61c667c062e06990d72e125ee2dfa8de64f0119d16",
+      "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/zlib-1.3.2.tar.gz"
+    }
+  }
+}

@@ -450,3 +450,37 @@ evidence or reconstructed indexes pending rights review. A customer must
 establish and document rights for its supplied ontologies, transformations,
 visibility, backups and exports. Customer supply grants no vendor rights to
 redistribute them.
+
+### Prepare the source companion
+
+Use Python 3.11+ from the repository root. Start with the same revision
+and staged application directory used for the notice check. Keep the
+download cache private and outside the Docker build context. It includes
+upstream material beyond the approved distribution. Choose a new output
+directory whose parent already exists.
+
+```sh
+python3 tests/packaging/licenses.py --payload "$PAYLOAD"
+python3 tests/packaging/sources.py --cache "$CACHE" --fetch --stage "$OUTPUT"
+python3 tests/packaging/sources.py --verify "$OUTPUT"
+```
+
+Set PAYLOAD, CACHE and OUTPUT to distinct absolute paths first. For a Web
+build add --studio to the first command. Only --fetch uses the network.
+It requires curl, follows HTTPS redirects and checks each digest before
+acceptance. Remove --fetch for an already populated cache. Use a fresh cache
+if a digest changes and investigate the difference before changing a pin.
+
+Verify the evidence separately on the same payload. This step downloads the
+BIAN upstream archive for comparison only. Never copy it to the output.
+
+```sh
+python3 tests/packaging/sources.py --cache "$CACHE" --fetch --evidence "$PAYLOAD"
+```
+
+Keep the verified OUTPUT beside the matching notices, image and source
+revision for review. The Docker build does not publish this directory.
+Compare the source-lock.json in OUTPUT with notices/licenses/source-lock.json.
+The [review record](analysis/r2-distribution-sources.md) lists the checks
+still required before redistribution, including the actual image, architecture
+and access to matching source materials. Keep all 15 ontology modules together.

@@ -32,13 +32,17 @@ def notices():
         expected, path = line.split("  ")
         data = (ROOT / path).read_bytes()
         require(digest(data) == expected, path)
-        if RESOURCE not in path and not path.startswith("licenses/alpine/") and path != "licenses/DISTRIBUTION.md":
+        if RESOURCE not in path and not path.startswith("licenses/alpine/") and path not in (
+                "licenses/DISTRIBUTION.md", "licenses/source-lock.json"):
             shared["META-INF/" + path] = data
         key = path.split(RESOURCE)[-1]
         require(key not in kit, key)
         kit[key] = data
     require({"LICENSE", "NOTICE", "THIRD-PARTY-NOTICES"} <= kit.keys(), "project notices")
-    require(len(shared) == 10 and len(kit) == 52, "notice manifest coverage")
+    require(len(shared) == 10 and len(kit) == 53, "notice manifest coverage")
+    lock = json.loads(kit["licenses/source-lock.json"])
+    for name in ("licenses/alpine/packages.tsv", "licenses/runtime.json", "infrastructure/docker/Dockerfile"):
+        require(digest((ROOT / name).read_bytes()) == lock[name], name)
     return shared, kit
 
 
@@ -203,6 +207,7 @@ def dependencies(jars, kit, rows):
 
 def semantic_manifest(rows, kit):
     """Project the assessment onto the installed media, retaining its original path keys."""
+    sources = json.loads(kit["licenses/source-lock.json"])["evidence"]
     catalog = {}
     for path in (ROOT / "ontology").glob("*/src/main/resources/catalog/*-sources.json"):
         for source in json.loads(path.read_bytes())["sources"]:
@@ -237,8 +242,13 @@ def semantic_manifest(rows, kit):
             require(original != row["SHA256"] and original in kit["external/fhir/NOTICE.txt"].decode(), path)
         elif row["Ontology"] == "BIAN derived graphs":
             change, original = "BOM extraction, see external/bian/data/evidence.ttl", None
-        elif family in ("bian", "fibo"):
+        elif family == "bian":
             original = None
+        elif family == "fibo" or entry.startswith("std/shacl"):
+            source = sources["prod.ttl.zip" if family == "fibo" else "jena-shacl-6.3.0-sources.jar"]
+            row["Upstream source URL if catalogued locally"] = source["url"]
+            original = row["SHA256"]
+            files.append("licenses/source-lock.json")
         fields = ("Ontology", "Publisher", "Edition", "Official URL", "License", "Attribution",
                   "Upstream source URL if catalogued locally", "SHA256", "entry")
         manifest[path] = {**{k: row[k] for k in fields}, "notices": files, "change": change,

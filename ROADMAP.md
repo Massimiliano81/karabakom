@@ -1,8 +1,21 @@
 # Accepted first-public-release roadmap
 
+## R2 — Complete distribution and source companion
+
+**25 December 2026 · Under review. Public release on hold.** All 15 ontology modules remain together. [Source preparation](docs/platform-deployment.md#prepare-the-source-companion) and [verification record](docs/analysis/r2-distribution-sources.md) cover the staged Server, Alpine recipes, Temurin, Java sources and upstream semantic evidence. Complete image and Studio verification, remaining rights decisions, independent review and delivery checks. Operational recovery checks are next. Luna remains deferred.
+
+## R2 — Ontology distribution decision
+
+**25 December 2026 · Maintainer decision.** Keep all 15 current ontology
+modules together in both Docker variants and the offline distribution.
+Installations still choose which domains to activate. Native remains the
+default. Separate ontology downloads and modular distribution are out of
+scope. This supersedes the modular delivery item in D34.12. Verify rights
+for every bundled module, including inactive ones, before public release.
+
 ## R2 — Security reporting, licenses and attribution
 
-**25 December 2026 · Under review. Public distribution on hold.** [Private reporting](SECURITY.md), [offline attribution guide](licenses/DISTRIBUTION.md) and [distribution review](docs/analysis/r2-security-licenses.md). Server checks passed for the staged inputs. Next, complete source delivery and outstanding rights decisions, Studio and container checks, and operational recovery evidence. Keep release blocked until independent review and R3 verification of the frozen artifacts.
+**25 December 2026 · Accepted with limitations at `1ec5c5d0e2ebbfd4b770d4d5a0d122188f6fcd29`. Public distribution on hold.** [Private reporting](SECURITY.md), [offline attribution guide](licenses/DISTRIBUTION.md) and [distribution review](docs/analysis/r2-security-licenses.md). Server checks passed for the staged inputs. See the subsequent source companion review for remaining checks. Keep release blocked until independent review and R3 verification of the frozen artifacts.
 
 ## R2 — Integration examples and documentation
 
@@ -635,7 +648,7 @@ The maintainer accepted the D34.0 architectural assessment
 against the closed R1.5 baseline `50987ef4d7413fe91d23b3df65a3fef27fa09be2`
 and accepted the D34.1 assessment.
 Scenario B, Recommended Enterprise, preserves a minimal protected core with
-independently selectable sector packages. The proposed portfolio
+independently selectable domains within the complete distribution. The proposed portfolio
 and inventory remain
 subject to subsequent technical and licensing qualification. SNOMED CT
 requires licensed access and vendor review. The maintainer accepted
@@ -646,8 +659,8 @@ authorization. Unresolved redistribution remains prohibited.
 
 * **R2 mandatory** — Resolve OMG/ISO-derived rights, complete FIBO and W3C/OGC
   provenance and license determinations, resolve detached matching evidence,
-  supply the container corresponding-source companion and outstanding credits,
-  and qualify modular offline ontology distribution.
+  verify the [source companion](docs/analysis/r2-distribution-sources.md) against the final image, complete credits,
+  and verify the complete offline bundle with all 15 ontology modules.
 * **R3 mandatory** — Verify licensing on frozen artifacts and complete attribution
   and source delivery. Block public release while any mandatory hold remains.
 
