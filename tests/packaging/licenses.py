@@ -262,6 +262,16 @@ def semantic_manifest(rows, kit):
     return json.dumps(manifest, indent=2, sort_keys=True).encode()
 
 
+def check_web(web, original=None):
+    require(web.is_dir() and not web.is_symlink()
+            and not any(p.is_symlink() for p in web.rglob("*")), "Studio directory or symlink")
+    for filename in ("index.html", "flutter_bootstrap.js", "main.dart.js", "auth.html", "auth.js"):
+        entry = web / filename
+        require(entry.is_file() and entry.stat().st_size, filename)
+        if original:
+            require(entry.read_bytes() == (original / filename).read_bytes(), filename)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", type=Path, help="create a new offline notice directory")
@@ -277,7 +287,9 @@ def main():
     dependencies(jars, kit, rows)
     kit["semantic.json"] = semantic_manifest(rows, kit)
     if args.studio:
-        kit["Studio-NOTICES"] = (ROOT / "frontend/build/web/assets/NOTICES").read_bytes()
+        web = ROOT / "frontend/build/web"
+        check_web(web)
+        kit["Studio-NOTICES"] = (web / "assets/NOTICES").read_bytes()
         require(b"Flutter" in kit["Studio-NOTICES"], "Flutter credits")
     if args.stage:
         # Use the same artifact set as offline verification. Never merge with old builds.
@@ -287,12 +299,6 @@ def main():
         for name, source in jars.items():
             shutil.copyfile(source, lib / name)
         if args.studio:
-            web = ROOT / "frontend/build/web"
-            require(not web.is_symlink() and not any(p.is_symlink() for p in web.rglob("*")),
-                    "Studio symlink")
-            for filename in ("index.html", "flutter_bootstrap.js", "main.dart.js"):
-                entry = web / filename
-                require(entry.is_file() and entry.stat().st_size, filename)
             shutil.copytree(web, args.stage / "studio")
         args.write = args.stage / "notices"
         args.payload = args.stage
@@ -307,6 +313,7 @@ def main():
         payload = args.payload
         require((payload / "studio").exists() == args.studio, "Studio inclusion")
         if args.studio:
+            check_web(payload / "studio", web)
             require((payload / "studio/assets/NOTICES").read_bytes() == kit["Studio-NOTICES"], "Studio notices")
         actual = {p.relative_to(payload).as_posix() for p in payload.rglob("*.jar") if p.is_file()}
         expected = {"lib/" + name for name in jars}

@@ -1,8 +1,16 @@
 # Accepted first-public-release roadmap
 
+## R2 — Docker distribution checks
+
+**25 December 2026 · Partial verification under review.** [Checks and repeat instructions](docs/analysis/r2-docker-distributions.md).
+The staged Server and a Web fixture passed local HTTPS checks across process
+restart. All 15 ontology modules matched. Docker, Compose and real Flutter
+assets remain NOT_RUN. Complete both image checks and the configured Registry
+walkthrough before closing this item. R3.01 stays NOT_RUN.
+
 ## R2 consolidation and R3 preparation
 
-**25 December 2026 · Consolidation submitted for review. Release blocked.**
+**25 December 2026 · Consolidation accepted with limitations at `98eee2df461a3e1789371a55d735728cfa7ef9cd`. Release blocked.**
 All 14 R2 increments are on one development branch and accepted within
 their documented limits. The [handover](docs/analysis/r2-consolidation.md)
 maps outstanding work to the [R3 acceptance matrix](#r3-acceptance-matrix)

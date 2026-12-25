@@ -83,6 +83,8 @@ case "$*" in
         echo Flutter > build/web/assets/NOTICES
         echo Studio > build/web/index.html
         echo bootstrap > build/web/flutter_bootstrap.js
+        echo auth > build/web/auth.html
+        echo script > build/web/auth.js
         echo app > build/web/main.dart.js ;;
     *) exit 1 ;;
 esac
@@ -91,6 +93,27 @@ esac
         self.assertEqual((self.root / "image-tag").read_text(), "karabakom:studio")
         self.assertTrue((payload / "studio/index.html").is_file())
         self.assertEqual((payload / "notices/Studio-NOTICES").read_text(), "Flutter\n")
+
+        (payload / "studio/auth.js").write_text("different")
+        result = subprocess.run([sys.executable, "tests/packaging/fixture.py", "--studio",
+                                 "--payload", payload], cwd=self.root, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Licensing review required: auth.js", result.stderr)
+
+    def test_missing_or_empty_auth_files_prevent_image_creation(self):
+        self.command("flutter", """
+mkdir -p build/web/assets
+echo Flutter > build/web/assets/NOTICES
+for f in index.html flutter_bootstrap.js main.dart.js; do echo present > "build/web/$f"; done
+""")
+        web = self.root / "frontend/build/web"
+        self.build("--with-studio", success=False)
+        (web / "auth.html").write_text("auth")
+        (web / "auth.js").touch()
+        self.build("--with-studio", success=False)
+        (web / "auth.js").write_text("script")
+        (web / "auth.html").unlink()
+        self.build("--with-studio", success=False)
 
     def test_incomplete_web_build_and_link_are_rejected(self):
         self.command("flutter", "mkdir -p build/web/assets; echo Flutter > build/web/assets/NOTICES")

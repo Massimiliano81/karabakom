@@ -1,6 +1,6 @@
 # R2 consolidation and preparation for R3
 
-25 December 2026 · Submitted for review · Public release blocked
+25 December 2026 · Accepted with limitations at `98eee2df461a3e1789371a55d735728cfa7ef9cd` · Public release blocked
 
 Development baseline [d06e1252](https://github.com/Massimiliano81/karabakom/commit/d06e12528b077c93c6ef4c2707cc8475d9a4c7da).
 The maintainer accepted operational recovery with its limits. GitHub comparisons
