@@ -1668,7 +1668,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get providerNameUnavailable => 'Nome non disponibile';
 
   @override
-  String get detailCapabilityAssociation => 'Capability association';
+  String get detailCapabilityAssociation => 'Associazione della capacità';
 
   @override
   String get detailCanonicalNameUnavailable =>
@@ -2176,7 +2176,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get contractRequired => 'Required';
 
   @override
-  String get contractUnknown => 'Unknown';
+  String get contractUnknown => 'Sconosciuto';
 
   @override
   String get contractYes => 'Yes';
@@ -2227,7 +2227,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get detailSourceUnavailable => 'Source unavailable';
 
   @override
-  String get detailUnnamedResource => 'Unnamed resource';
+  String get detailUnnamedResource => 'Risorsa senza nome';
 
   @override
   String get detailEdition => 'Edizione';
@@ -2620,8 +2620,83 @@ class AppLocalizationsIt extends AppLocalizations {
       'Esamina con il provider il contratto e le verifiche registrate. Controlla identità, dipendenze e vincoli prima del reinvio.';
 
   @override
+  String get uxInitial => 'Valutazione iniziale';
+
+  @override
+  String get uxPublication => 'Pubblicazione attuale';
+
+  @override
+  String get uxPublished => 'Pubblicata';
+
+  @override
+  String get uxPending => 'Privata · In attesa di approvazione';
+
+  @override
+  String get uxPrivate => 'Privata · In Triage';
+
+  @override
+  String get uxQualified => 'Qualificazione superata';
+
+  @override
+  String get uxAttention => 'Da verificare';
+
+  @override
+  String get uxUnknownAssessment => 'Esito complessivo non disponibile';
+
+  @override
+  String get uxAssessedUnmatched =>
+      'Tutti gli elementi previsti sono stati esaminati. Almeno un significato non è stato identificato con certezza oppure la capacità non era disponibile.';
+
+  @override
+  String get uxMatchProblem =>
+      'Non è stato possibile stabilire un significato univoco oppure la capacità non era disponibile.';
+
+  @override
+  String get uxReviewIssues => 'Esamina i problemi';
+
+  @override
+  String get uxReviewProposal => 'Esamina i significati proposti';
+
+  @override
+  String get uxConfirmationMissing => 'Conferma non documentata';
+
+  @override
+  String get uxConfirmed => 'Confermato';
+
+  @override
+  String get uxProposal => 'Proposto';
+
+  @override
+  String get uxNoCorrection => 'Nessuna correzione manuale registrata';
+
+  @override
+  String get uxNoEvidence => 'Significato non disponibile';
+
+  @override
+  String get uxReadDetails => 'Vedi dettagli';
+
+  @override
+  String get uxProposalHint =>
+      'Apri un elemento per esaminare la proposta. La selezione non la conferma.';
+
+  @override
+  String get uxReadMapping =>
+      'Seleziona un elemento per vedere significato e origine. Le associazioni pubblicate sono in sola lettura.';
+
+  @override
+  String get uxMeaningStatus => 'Significato e stato';
+
+  @override
+  String get uxCandidateOnly =>
+      'Significati possibili · Nessuna conferma documentata';
+
+  @override
+  String get uxContractIssue =>
+      'Verifica gli ingressi, le uscite e le descrizioni del contratto.';
+
+  @override
   String get triageSnapshot =>
-      'Risultati storici. La copertura indica quali elementi sono stati valutati, anche se privi di corrispondenza. L’associazione richiede un significato univoco per ciascun elemento e una capacità canonica disponibile. L’assenza di un risultato non determina l’esito.';
+      'I controlli riguardano la registrazione iniziale. Un esito assente non indica né successo né errore.';
 
   @override
   String get triageAdmission => 'Ammissione della registrazione';
@@ -2772,8 +2847,7 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get reviewStatus =>
-      'Verifiche tecniche superate · In attesa di revisione';
+  String get reviewStatus => 'In attesa di revisione';
 
   @override
   String reviewNotice(int count) {

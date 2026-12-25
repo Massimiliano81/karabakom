@@ -311,7 +311,10 @@ class _ApprovalsState extends State<Approvals> {
     _ => s.approvalFirst,
   };
 
-  String _title(_Row row) {
+  int selectedPosition = 0;
+
+  String _title(_Row row, {int? position}) {
+    final selector = row['offeringSelector'] as String?;
     final origin = switch (row['origin']) {
       'OPENAPI' => s.originOpenApi,
       'MCP' => s.originMcp,
@@ -320,7 +323,11 @@ class _ApprovalsState extends State<Approvals> {
     };
     return [
       row['provider'],
-      if (row['offeringSelector'] != null) row['offeringSelector'],
+      if (selector != null)
+        if (selector.startsWith('op-') && position != null)
+          '${s.uxItem} $position'
+        else
+          selector,
       origin,
       if (row['revision'] != null) row['revision'],
     ].join(' · ');
@@ -554,17 +561,21 @@ class _ApprovalsState extends State<Approvals> {
       ),
       const SizedBox(height: StudioLayout.section),
       if (data != null && rows.isEmpty) Text(s.approvalEmpty),
-      for (final row in rows)
+      for (final (index, row) in rows.indexed)
         Card.outlined(
           child: ListTile(
             title: _columns([
-              Text(_title(row), style: Theme.of(context).textTheme.titleSmall),
+              Text(
+                _title(row, position: cursors.length * size + index + 1),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
               _source(_aggregate(row)),
               Text(_date(row)),
               Text(_effect(row)),
             ], minimum: 760),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
+              selectedPosition = cursors.length * size + index + 1;
               selected = row;
               section = 'proposal';
               offset = 0;
@@ -698,7 +709,11 @@ class _ApprovalsState extends State<Approvals> {
     if (p == null) return s.reviewCapability;
     final type = p['dataType'];
     return [
-      c['direction'] == 'OUTPUT' ? s.contractOutput : s.contractInput,
+      mappingDirection(
+        s,
+        c['direction'] ?? c['category'],
+        (c['selector'] as List).cast<String>(),
+      ),
       if (type != null)
         type.toString().toLowerCase() == 'number'
             ? s.reviewNumber
@@ -917,7 +932,17 @@ class _ApprovalsState extends State<Approvals> {
                       ),
                     ],
                   ),
-                  Text(current['label'] ?? s.reviewUnavailable),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(current['label'] ?? s.uxNoEvidence),
+                      if (current['label'] != null)
+                        Text(
+                          s.uxProposal,
+                          style: Theme.of(context).textTheme.labelSmall,
+                        ),
+                    ],
+                  ),
                   _source(current['matchingSource']),
                 ],
           labels: labels,
@@ -935,10 +960,20 @@ class _ApprovalsState extends State<Approvals> {
     );
   }
 
+  void _selectSection(String key) {
+    if (section == key) return;
+    section = key;
+    offset = 0;
+    _load();
+  }
+
   Widget _review(_Row proposal, List<_Row> rows) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(_title(proposal), style: Theme.of(context).textTheme.titleLarge),
+      Text(
+        _title(proposal, position: selectedPosition),
+        style: Theme.of(context).textTheme.titleLarge,
+      ),
       Text('${s.reviewDate} · ${_date(proposal)}'),
       const SizedBox(height: 12),
       Text(s.approvalEffect, style: Theme.of(context).textTheme.titleMedium),
@@ -994,19 +1029,19 @@ class _ApprovalsState extends State<Approvals> {
               visualDensity: VisualDensity.standard,
               label: Text(label),
               selected: section == key,
-              onSelected: (_) {
-                if (section == key) return;
-                section = key;
-                offset = 0;
-                _load();
-              },
+              onSelected: (_) => _selectSection(key),
             ),
         ],
       ),
       if (section == 'validation') ...[
         Text(s.reviewScope),
-        ValidationResults(proposal['checks']),
+        ValidationResults(
+          proposal['checks'],
+          publication: s.uxPending,
+          review: (s.uxReviewProposal, () => _selectSection('proposal')),
+        ),
       ],
+      if (section == 'proposal' && rows.isNotEmpty) Text(s.uxProposalHint),
       if (rows.isNotEmpty)
         LayoutBuilder(
           builder: (context, box) => box.maxWidth < 700
@@ -1046,6 +1081,7 @@ class _ApprovalsState extends State<Approvals> {
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final (label, value) in [
+            (s.uxItem, proposal['offeringSelector']),
             (s.reviewRevision, proposal['qualificationRevision']),
             (s.reviewDigest, proposal['associationDigest']),
             (s.reviewPolicy, evidence?['matchingPolicy']),

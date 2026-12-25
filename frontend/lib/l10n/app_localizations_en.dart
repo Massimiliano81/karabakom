@@ -2604,8 +2604,82 @@ class AppLocalizationsEn extends AppLocalizations {
       'Review the retained contract and validation evidence with the provider. Check the governed identity, dependencies and applicable constraints before resubmitting.';
 
   @override
+  String get uxInitial => 'Initial assessment';
+
+  @override
+  String get uxPublication => 'Current publication';
+
+  @override
+  String get uxPublished => 'Published';
+
+  @override
+  String get uxPending => 'Private · Awaiting approval';
+
+  @override
+  String get uxPrivate => 'Private · In Triage';
+
+  @override
+  String get uxQualified => 'Qualification passed';
+
+  @override
+  String get uxAttention => 'Needs attention';
+
+  @override
+  String get uxUnknownAssessment => 'Overall result unavailable';
+
+  @override
+  String get uxAssessedUnmatched =>
+      'All expected items were assessed. At least one meaning could not be established or its capability was unavailable.';
+
+  @override
+  String get uxMatchProblem =>
+      'A meaning could not be established or its capability was unavailable.';
+
+  @override
+  String get uxReviewIssues => 'Review issues';
+
+  @override
+  String get uxReviewProposal => 'Review proposed meanings';
+
+  @override
+  String get uxConfirmationMissing => 'Confirmation not documented';
+
+  @override
+  String get uxConfirmed => 'Confirmed';
+
+  @override
+  String get uxProposal => 'Proposed';
+
+  @override
+  String get uxNoCorrection => 'No manual correction recorded';
+
+  @override
+  String get uxNoEvidence => 'Meaning unavailable';
+
+  @override
+  String get uxReadDetails => 'View details';
+
+  @override
+  String get uxProposalHint =>
+      'Open a field to review the proposal. This does not confirm it.';
+
+  @override
+  String get uxReadMapping =>
+      'Select an item to see its meaning and source. Published mappings are read-only.';
+
+  @override
+  String get uxMeaningStatus => 'Meaning and status';
+
+  @override
+  String get uxCandidateOnly => 'Possible meanings · No confirmed match shown';
+
+  @override
+  String get uxContractIssue =>
+      'Check the declared inputs, outputs and descriptions.';
+
+  @override
   String get triageSnapshot =>
-      'Historical results only. Coverage checks whether each expected target was assessed. Even an unmatched property counts as assessed. Matching requires one supported meaning per target and an available canonical capability. A missing result gives no evidence of success or failure.';
+      'These checks describe the original registration. A missing result proves neither success nor failure.';
 
   @override
   String get triageAdmission => 'Registration admission';
@@ -2755,7 +2829,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get reviewStatus => 'Technical checks passed · Awaiting review';
+  String get reviewStatus => 'Awaiting review';
 
   @override
   String reviewNotice(int count) {

@@ -199,25 +199,30 @@ void main() {
       workspace.approval = (request) {
         final fields = jsonDecode(request.body) as Map<String, dynamic>;
         calls.add(fields);
-        if (fields['section'] == 'validation') return http.Response('', 403);
+        if (fields['section'] == 'validation' && calls.length > 3) {
+          return http.Response('', 403);
+        }
         return http.Response(
           jsonEncode({
             'head': 'h',
             'more': false,
             if (fields.containsKey('registration')) ...{
               ...row,
-              'items': [
-                {
-                  'category': 'INPUT',
-                  'path': ['plant'],
-                  'code': 'AMBIGUOUS',
-                  'contract': 'production',
-                  'meanings': [
-                    ['Site', 'Production facility'],
-                    ['Factory', 'Processing facility'],
-                  ],
-                },
-              ],
+              if (fields['section'] == 'validation')
+                'checks': {'matching': 'FAILED'}
+              else
+                'items': [
+                  {
+                    'category': 'INPUT',
+                    'path': ['plant'],
+                    'code': 'AMBIGUOUS',
+                    'contract': 'production',
+                    'meanings': [
+                      ['Site', 'Production facility'],
+                      ['Factory', 'Processing facility'],
+                    ],
+                  },
+                ],
             } else
               'items': [row],
           }),
@@ -241,6 +246,21 @@ void main() {
       await tester.tap(find.text('Validation results'));
       await tester.pumpAndSettle();
       expect(calls.length, 3);
+      expect(find.text('Private · In Triage'), findsOneWidget);
+      expect(find.text('Production facility'), findsNothing);
+      await tester.ensureVisible(find.text('Review issues'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Review issues'));
+      await tester.pumpAndSettle();
+      expect(calls.last['section'], 'issues');
+      expect(calls.last['qualificationRevision'], 'q');
+      expect(find.text('Production facility'), findsOneWidget);
+      await tester.ensureVisible(find.text('Validation results'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Validation results'));
+      await tester.pumpAndSettle();
+      expect(calls.length, 5);
+      expect(find.text('Private · In Triage'), findsNothing);
       expect(find.text('Precision Works'), findsNothing);
       expect(find.text('Production facility'), findsNothing);
       await workspace.close();
@@ -642,6 +662,8 @@ void main() {
       await tester.tap(find.text('Validation results'));
       await tester.pumpAndSettle();
       expect(requests.last['section'], 'validation');
+      expect(find.text('Private · Awaiting approval'), findsOneWidget);
+      expect(find.text('Review proposed meanings'), findsOneWidget);
       expect(
         requests.last['qualificationRevision'],
         row['qualificationRevision'],
@@ -1332,6 +1354,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Passed'), findsOneWidget);
       expect(find.text('No result recorded'), findsNWidgets(9));
+      expect(find.text('Overall result unavailable'), findsOneWidget);
+      expect(find.text('Published'), findsWidgets);
       await tester.tap(find.text('Validation results'));
       await tester.pumpAndSettle();
       expect(find.text('Passed'), findsNothing);
@@ -1506,7 +1530,7 @@ void main() {
     Map<String, Object?> mapped(String target, String key) => {
       'targetIri': target,
       'matchSource': target == 'first-field' ? 'AUTOMATIC' : 'ASSISTED',
-      'humanConfirmed': true,
+      'humanConfirmed': target == 'second-field',
       'edition': 'urn:test:edition',
       'category': 'PARAMETER',
       'offeringRevisionIri': 'urn:test:offering:r1',
@@ -1538,6 +1562,8 @@ void main() {
     expect(find.text('Input'), findsNWidgets(2));
     expect(find.text('Automatic match'), findsOneWidget);
     expect(find.text('AI-assisted match'), findsOneWidget);
+    expect(find.text('Confirmation not documented'), findsOneWidget);
+    expect(find.text('Confirmed'), findsOneWidget);
     expect(find.text('Shared label · 1'), findsOneWidget);
     expect(find.text('Shared label · 2'), findsOneWidget);
     await tester.tap(find.text('second-field'));

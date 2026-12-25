@@ -4880,10 +4880,148 @@ abstract class AppLocalizations {
   /// **'Review the retained contract and validation evidence with the provider. Check the governed identity, dependencies and applicable constraints before resubmitting.'**
   String get triageReview;
 
+  /// No description provided for @uxInitial.
+  ///
+  /// In en, this message translates to:
+  /// **'Initial assessment'**
+  String get uxInitial;
+
+  /// No description provided for @uxPublication.
+  ///
+  /// In en, this message translates to:
+  /// **'Current publication'**
+  String get uxPublication;
+
+  /// No description provided for @uxPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get uxPublished;
+
+  /// No description provided for @uxPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Private · Awaiting approval'**
+  String get uxPending;
+
+  /// No description provided for @uxPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private · In Triage'**
+  String get uxPrivate;
+
+  /// No description provided for @uxQualified.
+  ///
+  /// In en, this message translates to:
+  /// **'Qualification passed'**
+  String get uxQualified;
+
+  /// No description provided for @uxAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get uxAttention;
+
+  /// No description provided for @uxUnknownAssessment.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall result unavailable'**
+  String get uxUnknownAssessment;
+
+  /// No description provided for @uxAssessedUnmatched.
+  ///
+  /// In en, this message translates to:
+  /// **'All expected items were assessed. At least one meaning could not be established or its capability was unavailable.'**
+  String get uxAssessedUnmatched;
+
+  /// No description provided for @uxMatchProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'A meaning could not be established or its capability was unavailable.'**
+  String get uxMatchProblem;
+
+  /// No description provided for @uxReviewIssues.
+  ///
+  /// In en, this message translates to:
+  /// **'Review issues'**
+  String get uxReviewIssues;
+
+  /// No description provided for @uxReviewProposal.
+  ///
+  /// In en, this message translates to:
+  /// **'Review proposed meanings'**
+  String get uxReviewProposal;
+
+  /// No description provided for @uxConfirmationMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmation not documented'**
+  String get uxConfirmationMissing;
+
+  /// No description provided for @uxConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get uxConfirmed;
+
+  /// No description provided for @uxProposal.
+  ///
+  /// In en, this message translates to:
+  /// **'Proposed'**
+  String get uxProposal;
+
+  /// No description provided for @uxNoCorrection.
+  ///
+  /// In en, this message translates to:
+  /// **'No manual correction recorded'**
+  String get uxNoCorrection;
+
+  /// No description provided for @uxNoEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Meaning unavailable'**
+  String get uxNoEvidence;
+
+  /// No description provided for @uxReadDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'View details'**
+  String get uxReadDetails;
+
+  /// No description provided for @uxProposalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a field to review the proposal. This does not confirm it.'**
+  String get uxProposalHint;
+
+  /// No description provided for @uxReadMapping.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an item to see its meaning and source. Published mappings are read-only.'**
+  String get uxReadMapping;
+
+  /// No description provided for @uxMeaningStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Meaning and status'**
+  String get uxMeaningStatus;
+
+  /// No description provided for @uxCandidateOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Possible meanings · No confirmed match shown'**
+  String get uxCandidateOnly;
+
+  /// No description provided for @uxContractIssue.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the declared inputs, outputs and descriptions.'**
+  String get uxContractIssue;
+
   /// No description provided for @triageSnapshot.
   ///
   /// In en, this message translates to:
-  /// **'Historical results only. Coverage checks whether each expected target was assessed. Even an unmatched property counts as assessed. Matching requires one supported meaning per target and an available canonical capability. A missing result gives no evidence of success or failure.'**
+  /// **'These checks describe the original registration. A missing result proves neither success nor failure.'**
   String get triageSnapshot;
 
   /// No description provided for @triageAdmission.
@@ -5153,7 +5291,7 @@ abstract class AppLocalizations {
   /// No description provided for @reviewStatus.
   ///
   /// In en, this message translates to:
-  /// **'Technical checks passed · Awaiting review'**
+  /// **'Awaiting review'**
   String get reviewStatus;
 
   /// No description provided for @reviewNotice.

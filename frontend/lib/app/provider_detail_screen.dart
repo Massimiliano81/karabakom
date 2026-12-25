@@ -1267,78 +1267,84 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
     final selected = conceptIndex == null ? null : rows[conceptIndex!];
     String concept(DetailRow row) =>
         _businessName(row.cells[1], s.detailUnnamedResource);
-    String direction(DetailRow row) {
-      // A generic parameter alone does not establish direction. These paths
-      // identify the declared request or input schema of the selected operation.
-      final path = row.references
+    String direction(DetailRow row) => mappingDirection(
+      s,
+      row.cells[3],
+      row.references
           .where((r) => r.$1 == DetailField.selector)
           .map((r) => r.$2)
-          .toList();
-      return switch (row.cells[3]) {
-        'CAPABILITY' => s.detailCapabilityAssociation,
-        'INPUT' => s.contractInput,
-        'OUTPUT' => s.contractOutput,
-        'PARAMETER'
-            when path.length > 3 &&
-                path.first == 'operations' &&
-                const {
-                  'requestBody',
-                  'inputSchema',
-                  'parameters',
-                }.contains(path[2]) =>
-          s.contractInput,
-        _ => s.contractUnknown,
-      };
-    }
+          .toList(),
+    );
 
+    final labels = [s.reviewDeclaration, s.uxMeaningStatus, s.reviewSource];
     Widget line(
       List<String> cells, {
-      bool header = false,
       String? kind,
+      String? status,
       Color? sourceColor,
-    }) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: StudioLayout.gap),
-      child: Row(
-        children: [
+    }) => LayoutBuilder(
+      builder: (context, box) {
+        final narrow =
+            box.maxWidth < MediaQuery.textScalerOf(context).scale(540);
+        final header = kind == null;
+        if (header && narrow) return const SizedBox.shrink();
+        final style = Theme.of(context).textTheme;
+        final fields = [
           for (final (i, value) in cells.indexed)
-            Expanded(
-              flex: i == 2 ? 2 : 3,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: i == 0 && kind != null
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            kind,
-                            style: Theme.of(context).textTheme.labelSmall,
-                          ),
-                          if (value.isNotEmpty) Text(value),
-                        ],
-                      )
-                    : Text(
-                        value,
-                        style: header
-                            ? Theme.of(context).textTheme.labelLarge
-                            : i == 2
-                            ? TextStyle(color: sourceColor)
-                            : null,
-                      ),
+            Padding(
+              padding: const EdgeInsets.all(6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (i == 0 && kind != null)
+                    Text(kind, style: style.labelSmall)
+                  else if (narrow)
+                    Text(labels[i], style: style.labelSmall),
+                  if (value.isNotEmpty)
+                    Text(
+                      value,
+                      style: header
+                          ? style.labelLarge
+                          : i == 2
+                          ? TextStyle(color: sourceColor)
+                          : null,
+                    ),
+                  if (i == 1 && status != null)
+                    Text(status, style: style.labelMedium),
+                ],
               ),
             ),
-        ],
-      ),
+        ];
+        return Row(
+          children: [
+            if (narrow)
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: fields,
+                ),
+              )
+            else
+              for (final (i, field) in fields.indexed)
+                Expanded(flex: i == 2 ? 2 : 3, child: field),
+            if (header)
+              const SizedBox(width: 24)
+            else
+              Tooltip(
+                message: s.uxReadDetails,
+                child: const Icon(Icons.chevron_right),
+              ),
+          ],
+        );
+      },
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Text(s.uxReadMapping),
         ColoredBox(
           color: Theme.of(context).colorScheme.surfaceContainer,
-          child: line([
-            s.reviewDeclaration,
-            s.publishedMeaning,
-            s.reviewSource,
-          ], header: true),
+          child: line(labels),
         ),
         for (final (index, row) in rows.indexed) ...[
           Material(
@@ -1388,6 +1394,9 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
                     },
                   ],
                   kind: direction(row),
+                  status: row.humanConfirmed
+                      ? s.uxConfirmed
+                      : s.uxConfirmationMissing,
                   sourceColor: switch (row.matchSource) {
                     'AUTOMATIC' => const Color(0xff12665f),
                     'ASSISTED' => const Color(0xff634286),
@@ -1644,8 +1653,26 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
             ),
           ),
         if (checkingPublication) const LinearProgressIndicator(),
-        if (validationChecks != null && errorStatus == null)
-          ValidationResults(validationChecks!),
+        if (validationChecks != null && errorStatus == null) ...[
+          if (selectedCapability case final row?
+              when selectedPublication != null &&
+                  row.referenceFor(DetailField.publicationId) ==
+                      selectedPublication)
+            Text(
+              _businessName(
+                row.cells[2],
+                _businessName(row.cells[0], s.detailUnnamedResource),
+              ),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          Text(s.reviewScope),
+          ValidationResults(
+            validationChecks!,
+            publication: widget.visibility == PublicationVisibility.current
+                ? s.uxPublished
+                : s.publicationWithdrawn,
+          ),
+        ],
         if (sections.isNotEmpty) ...[
           const SizedBox(height: StudioLayout.section),
           DefaultTabController(

@@ -1,14 +1,16 @@
 # Accepted first-public-release roadmap
 
-## UX-15 and UX-16 — Studio readability prototype
+## UX-15 and UX-16 — Studio readability
 
-**25 December 2026 · Awaiting design approval.** [Open the offline prototype](docs/analysis/ux-15-16-studio.html)
-and [review the scope and access rules](docs/analysis/ux-15-16-studio.md).
-The proposal keeps results in Registry, separates historical assessment
-from current publication and explains each available association in context.
-No Flutter change or new permission. Implementation, the [final walkthrough](#final-studio-readability-review-before-release)
-and R3 qualification are pending. Distribution rights and local Docker and
-hardware checks remain open.
+**25 December 2026 · Design approved at `20415a82a7d5f2b468f6dab980abbb12dd968453`. Flutter implementation in review.**
+The [approved prototype](docs/analysis/ux-15-16-studio.html) and
+[implementation checks](docs/analysis/ux-15-16-studio.md#flutter-implementation)
+cover historical assessments, publication status and inspection of meanings
+within Registry. Permissions and decision controls are unchanged.
+Complete the [authenticated walkthrough](#final-studio-readability-review-before-release)
+and resolve the outstanding visual checks before freezing a candidate.
+R3 remains unstarted. Distribution rights and local Docker and hardware
+checks remain open.
 
 ## R2 — Redistribution review
 
@@ -221,7 +223,7 @@ Include optional registration enrichment in R2 and qualify both modes in R3 befo
 3. UX.C covers identity display, bootstrap and Windows compatibility (UX-01–06, UX-10).
 4. [UX.D](tests/studio_demo/README.md#uxd--integrated-web-and-windows-inspection) covers joint Web and Windows inspection. Maintainer acceptance does not certify every deployment or release gate.
 5. [UX.E](docs/semantic-registry.md#assigning-registry-access-in-studio) applies each human role's Registry operations across the entire Registry. Review existing roles before upgrading.
-6. UX-17 allows explicit confirmation from the first proposal page. Preserve independent review, pinned revisions and the production AI lock. [UX-15 and UX-16](#final-studio-readability-review-before-release) remain deferred.
+6. UX-17 allows explicit confirmation from the first proposal page. Preserve independent review, pinned revisions and the production AI lock. [UX-15 and UX-16](#final-studio-readability-review-before-release) await the final walkthrough.
 
 ## AR.10.9 — AI semantic qualification
 
@@ -262,7 +264,7 @@ AR.10.9.C used isolated Luna testing with synthetic data on the private workstat
 | AR.10.8 | Approved. Offering-scoped resubmission, governed synonym preview and revision, independent review of manual corrections and reconciliation. See the evidence for limits. |
 | AR.10.9 | First-release decision complete. Production AI excluded. Retain K.7–K.9 evidence gaps and require a new explicit activation decision before enabling assistance. |
 | AR.10.10 | Integrated. Studio and SDK projections, Acceptance, Triage, administration and history. Production AI stays locked. Retain the documented verification limits. |
-| AR.10.10.UX | UX.A–E accepted. UX-17 integrated. UX-15 and UX-16 remain scheduled for the final pre-release Studio review. |
+| AR.10.10.UX | UX.A–E accepted. UX-17 integrated. UX-15 and UX-16 implemented for review. Authenticated walkthrough pending. |
 | AR.10.11 | Implemented. [Retirement decisions and checks](docs/analysis/ar-10-11-cleanup.md). Historical evidence preserved. |
 | AR.10.12 | Integrated four-origin qualification, policy races, recovery, performance, discovery and maintainer demo. Return to the remaining first-release obligations. |
 
@@ -486,7 +488,7 @@ Each SDK includes a versioned distributable package, installation instructions, 
 
 ### Final Studio readability review before release
 
-Schedule this as the last Studio change after functional work, immediately before the R3 candidate freeze. UX-15 and UX-16 are deferred from AR.10.10 and do not block AR.10.11. UX-17 remains a separate functional change.
+Review the implemented UX-15 and UX-16 changes immediately before the R3 candidate freeze. UX-17 remains a separate functional change.
 
 Review what to keep, remove or reorganize across Studio using the completed workflows. Verify both languages on Web and Windows Desktop.
 

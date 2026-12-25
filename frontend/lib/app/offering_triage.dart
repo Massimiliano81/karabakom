@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import '../auth/auth_service.dart';
 import '../l10n/app_localizations.dart';
+import 'validation_results.dart';
 
 typedef _Row = Map<String, dynamic>;
 
@@ -197,11 +198,20 @@ class _OfferingTriageState extends State<OfferingTriage> {
 
   String category(_Row entry) => switch (entry['category']) {
     'CAPABILITY' => s.uxCapability,
-    'PARAMETER' => s.uxParameter,
-    'INPUT' => 'Input',
-    'OUTPUT' => 'Output',
+    'PARAMETER' || 'INPUT' || 'OUTPUT' => mappingDirection(
+      s,
+      entry['category'],
+      (entry['path'] as List).cast<String>(),
+    ),
     _ => s.uxField,
   };
+
+  String correctionStatus(_Row entry) {
+    final correction = targets!['corrections'][entry['selector']];
+    if (correction == null) return s.uxNoCorrection;
+    if (correction['retired'] == true) return s.offRetired;
+    return '${s.uxCurrent} · ${readableConcept(correction["concept"])}';
+  }
 
   String name(_Row entry) {
     final path = (entry['path'] as List).cast<String>();
@@ -320,7 +330,11 @@ class _OfferingTriageState extends State<OfferingTriage> {
             ListTile(
               selected: entry == target,
               title: Text(name(entry)),
-              subtitle: Text(category(entry)),
+              subtitle: Text('${category(entry)} · ${correctionStatus(entry)}'),
+              trailing: Tooltip(
+                message: s.uxReadDetails,
+                child: const Icon(Icons.chevron_right),
+              ),
               onTap: busy
                   ? null
                   : () => setState(() {

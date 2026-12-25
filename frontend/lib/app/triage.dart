@@ -390,8 +390,10 @@ class _TriageState extends State<Triage> {
     final path = (issue['path'] as List).cast<String>();
     final operation = issue['operation'] as String?;
     final direction = switch (issue['category']) {
-      'INPUT' || 'PARAMETER' => s.contractInput,
-      'OUTPUT' => s.contractOutput,
+      'INPUT' ||
+      'PARAMETER' ||
+      'OUTPUT' ||
+      'CAPABILITY' => mappingDirection(s, issue['category'], path),
       _ => null,
     };
     final targets = [
@@ -473,6 +475,9 @@ class _TriageState extends State<Triage> {
         if (code == 'INCOMPLETE_TECHNICAL_CONTRACT') Text(s.triageStructure),
         if (semantic && code != 'UNRESOLVED_SEMANTIC_TARGET')
           Text(s.triageExplain),
+        if (meanings.isNotEmpty) Text(s.uxCandidateOnly),
+        if (semantic && meanings.isEmpty && code != 'UNMATCHED')
+          Text(s.uxNoEvidence),
         if (meanings.isNotEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: StudioLayout.gap),
@@ -532,6 +537,12 @@ class _TriageState extends State<Triage> {
     );
   }
 
+  void _showSection(_Row row, bool results) {
+    validation = results;
+    offset = 0;
+    load(item: row);
+  }
+
   Widget panel(_Row row) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
@@ -565,17 +576,13 @@ class _TriageState extends State<Triage> {
           ),
       ],
       DefaultTabController(
-        key: ValueKey(row['registration']),
+        key: ValueKey((row['registration'], validation)),
         length: 2,
         initialIndex: validation ? 1 : 0,
         child: TabBar(
           isScrollable: true,
           tabAlignment: TabAlignment.start,
-          onTap: (i) {
-            validation = i == 1;
-            offset = 0;
-            load(item: row);
-          },
+          onTap: (i) => _showSection(row, i == 1),
           tabs: [
             Tab(
               height: StudioLayout.tabHeight(context),
@@ -589,7 +596,13 @@ class _TriageState extends State<Triage> {
       ),
       if (detail != null)
         if (validation)
-          ValidationResults(detail!['checks'])
+          ValidationResults(
+            detail!['checks'],
+            publication: s.uxPrivate,
+            review: status(row) == null
+                ? (s.uxReviewIssues, () => _showSection(row, false))
+                : null,
+          )
         else if (status(row) != null) ...[
           Text(status(row)!, style: Theme.of(context).textTheme.titleMedium),
           if (group(row) == 'PROGRESS')
