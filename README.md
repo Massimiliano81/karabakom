@@ -7,6 +7,8 @@ before copying packages or evidence.
 
 ## Container deployment preview
 
+For a new local installation, build the image below and supply a trusted localhost certificate. Then use `python3 infrastructure/docker/local.py init` followed by `python3 infrastructure/docker/local.py secret` in a private terminal. See [first local start](docs/platform-deployment.md#first-local-start) for the required files, domain options and restricted administration mode.
+
 Build Server and Studio together from the repository root with `sh infrastructure/docker/build.sh --with-studio` on Linux or macOS, or `./infrastructure/docker/build.ps1 -WithStudio` on Windows. Omit the Studio option for Server alone. Follow the [Compose guide](docs/platform-deployment.md#build-and-start-server-and-studio) to prepare the installation, supply TLS files and enable Studio. The local image is under qualification. Keycloak is optional for the demo.
 
 **Enterprise Semantic Registry for agentic AI**

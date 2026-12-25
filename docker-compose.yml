@@ -72,6 +72,7 @@ services:
         max-size: "10m"
         max-file: "5"
 volumes:
+  karabakom-installation:
   karabakom-logs:
   karabakom-demo-installation:
   karabakom-demo-tls:

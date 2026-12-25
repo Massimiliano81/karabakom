@@ -1,6 +1,6 @@
 # R2.3 — Server readiness
 
-25 December 2026 · Under review · [Roadmap](../../ROADMAP.md#r23--server-readiness) · [Operator guide](../platform-deployment.md#server-health)
+25 December 2026 · Accepted with limitations at `189d2135d6f0cec0d62a42b13f930f9bf7563f79`. Outstanding release checks remain required. · [Roadmap](../../ROADMAP.md#r23--server-readiness) · [Operator guide](../platform-deployment.md#server-health)
 
 The maintainer accepted [R2.2 with limitations](r2-2-application-logging.md) at `87735142998514225a01b65874a511f606035ec7`. Prior checks remain open. No UI, external service, new dependency or change to semantic decisions was added.
 

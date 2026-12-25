@@ -122,6 +122,16 @@
                 <directory>${project.basedir}/../../docs</directory>
                 <includes><include>discovery-v1.yaml</include><include>exploration-v1.yaml</include></includes>
             </resource>
+            <resource>
+                <directory>${project.basedir}/../../config</directory>
+                <targetPath>first-start</targetPath>
+                <includes>
+                    <include>karabakom.example.yaml</include>
+                    <include>banking.yaml</include>
+                    <include>insurance.yaml</include>
+                    <include>manufacturing.yaml</include>
+                </includes>
+            </resource>
         </resources>
         <plugins>
             <plugin>

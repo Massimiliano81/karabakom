@@ -47,6 +47,27 @@ custody requirements.
 
 The root `docker-compose.yml` runs one Java 27 Server with TDB2 and an optional Keycloak 26.4.7 `demo` profile. This is a deployment foundation under qualification, not an official production distribution. It has no mandatory database, proxy or frontend service. Its `KARABAKOM_IMAGE` reference may later name a published image. `infrastructure/docker/build.ps1` clean-packages the Maven reactor and copies the Server runtime dependencies and supported ontology distribution JARs into a Java 27 JRE image. Pass `-WithStudio` to build Flutter Web at `/studio/`; otherwise the image is backend only. Flutter is absent from the runtime image. The image starts the existing combined `McpApplication`; its MCP listener activates only when enabled in YAML. Normal startup never creates an absent TDB2 store.
 
+### First local start
+
+Use a local Docker engine with Compose v2 supporting `COMPOSE_DISABLE_ENV_FILE`, Python 3.10+ and a freshly [built image](#build-and-start-server-and-studio) with Studio. Reserve loopback ports 8443 and 8553. Use the same Docker context throughout.
+
+Prepare a dedicated private folder `~/.karabakom/tls` outside the repository. Supply `server.p12` with one valid server key and a certificate whose DNS names include `localhost`, plus `password` containing the PKCS12 password in UTF-8. Use a certificate trusted by your browser. The folder is mounted read-only and must be readable by container user 10001. Keep the files private. If the host cannot preserve access restrictions, use the protected volume procedure below. The helper does not create certificates or change trust settings.
+
+From the repository root, run these separately. On Windows use `py -3` in place of `python3`.
+
+```sh
+python3 infrastructure/docker/local.py init
+python3 infrastructure/docker/local.py secret
+```
+
+1. The first command prepares an empty volume, validates the configuration and launches administration. Optional arguments include `--domain banking`, `--domain insurance` or `--domain manufacturing` (default `native`), `--tls /absolute/private/path`, `--image local-tag:version` and `--headless` for Server alone.
+2. Run the second command in a private, unrecorded terminal once the container is running. Save the password in a password manager. It can be displayed only once. Do not pipe or redirect it.
+3. Open [Studio](https://localhost:8443/studio/) and choose Local Administrator. For Server alone use the administrative API. During this step [readiness](#server-health) returns 503 and Docker may show **unhealthy**. Only administration is available. Discovery and AI are disabled.
+
+Use `status`, `stop` or `start` instead of `init` for an existing container. The helper uses project `karabakom-local`, volume key `karabakom-installation`, local images and the repository Compose file. It ignores inherited Karabakom and Compose settings. No existing installation is reset. A failure after writing files can leave a partial installation. Preserve the volume and inspect it offline before recovery. Never remove the volume to clear a readiness error.
+
+For manual Compose operations on this installation, use `docker compose -p karabakom-local -f docker-compose.yml` from the repository root in a clean environment with `COMPOSE_DISABLE_ENV_FILE=1`, `KARABAKOM_INSTALLATION_TYPE=volume`, `KARABAKOM_INSTALLATION_DIR=karabakom-installation`, `KARABAKOM_TLS_DIR` set to the original absolute directory and the same image and Studio settings as below. If initialization completed and only launch failed, correct the cause and use `up -d --no-deps --no-recreate --pull never karabakom`. To enable normal operation, stop the container and follow the external identity, grants and offline store steps below. Skip initial setup and administrator creation.
+
 ### Build and start Server and Studio
 
 Set `JAVA_HOME` to a Java 27 JDK. Put Maven, Python 3.10+, Docker with Compose and, for Studio, Flutter 3.44.8 on `PATH`. Run one command from the repository root.
