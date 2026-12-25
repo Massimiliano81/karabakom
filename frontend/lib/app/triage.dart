@@ -368,7 +368,11 @@ class _TriageState extends State<Triage> {
       if (rows.isEmpty && active == null && error == null)
         Padding(
           padding: const EdgeInsets.all(StudioLayout.section),
-          child: Text(s.triageEmpty),
+          child: Text(
+            widget.authentication.administrator
+                ? s.triageAdminEmpty
+                : s.triageEmpty,
+          ),
         ),
       for (final key in groups.keys)
         if (rows.any((r) => group(r) == key))
@@ -544,9 +548,9 @@ class _TriageState extends State<Triage> {
   }
 
   String _received(_Row row) => studioTimeText(
-    DateFormat.yMMMd(s.localeName)
-        .add_jm()
-        .format(DateTime.parse(row['received']).toLocal()),
+    DateFormat.yMMMd(
+      s.localeName,
+    ).add_jm().format(DateTime.parse(row['received']).toLocal()),
   );
 
   Widget panel(_Row row) => Column(
@@ -565,9 +569,7 @@ class _TriageState extends State<Triage> {
           Chip(label: Text(s.triagePrivate)),
         ],
       ),
-      Text(
-        '${source(row)} · ${_received(row)}',
-      ),
+      Text('${source(row)} · ${_received(row)}'),
       if (detail?['triageCount'] != null) ...[
         Text(
           '${s.offReceipt} · ${detail!["acceptanceCount"]} ${s.offReady} · ${detail!["triageCount"]} ${s.triage}',

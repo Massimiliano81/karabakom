@@ -9,6 +9,44 @@ import 'package:karabakom_studio/l10n/app_localizations_en.dart';
 import 'package:karabakom_studio/l10n/app_localizations_it.dart';
 
 void main() {
+  test('OpenAPI field names preserve the selector and real schema properties', () {
+    DetailRow field(String category, List<String> path) => DetailRow.parse(
+      ProviderSection.mapping,
+      {
+        'offeringRevisionIri': 'urn:test:revision',
+        'evidenceId': 'urn:test:evidence',
+        'targetIri': 'urn:test:asset',
+        'edition': 'urn:test:edition',
+        'category': category,
+        'targetSelector': path,
+      },
+    );
+    for (final operation in ['get', 'update']) {
+      final path = ['operations', operation, 'parameters', 'workOrderId', 'schema'];
+      final row = field('PARAMETER', path);
+      expect(row.cells.first, 'workOrderId');
+      expect(
+        row.references.where((r) => r.$1 == DetailField.selector).map((r) => r.$2),
+        path,
+      );
+    }
+    final input = ['operations', 'create', 'requestBody', 'content', 'application/json', 'schema'];
+    final output = ['operations', 'get', 'responses', '200', 'content', 'application/json', 'schema'];
+    expect(field('INPUT', input).cells.first, isNull);
+    expect(field('OUTPUT', output).cells.first, isNull);
+    expect(field('INPUT', [...input, 'properties', 'schema']).cells.first, 'schema');
+    expect(field('OUTPUT', [...output, 'properties', 'workOrderId']).cells.first, 'workOrderId');
+    expect(field('PARAMETER', ['operations', 'get', 'parameters', 'schema', 'schema']).cells.first, 'schema');
+  });
+
+  test('Italian counts use singular and plural', () {
+    final s = AppLocalizationsIt();
+    expect(s.reviewAutoCount(1), '1 automatica');
+    expect(s.reviewAiCount(1), '1 assistita da IA');
+    expect(s.reviewAutoCount(2), '2 automatiche');
+    expect(s.reviewAiCount(0), '0 assistite da IA');
+  });
+
   test('healthcare follows the interface language', () {
     expect(domainLabel(AppLocalizationsEn(), 'HEALTHCARE'), 'Healthcare');
     expect(domainLabel(AppLocalizationsIt(), 'HEALTHCARE'), 'Sanità');

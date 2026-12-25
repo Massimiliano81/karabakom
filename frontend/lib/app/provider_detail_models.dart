@@ -359,7 +359,17 @@ class DetailRow {
       case ProviderSection.mapping:
         final target = reference(DetailField.target, 'targetIri');
         final selector = values('targetSelector').toList();
-        final sourceField = selector.isEmpty ? null : selector.last;
+        // In a normalized OpenAPI parameter the trailing schema is structural.
+        final sourceField = switch (selector) {
+          ['operations', _, 'parameters', final name, 'schema']
+              when required('category') == 'PARAMETER' ||
+                  required('category') == 'INPUT' =>
+            name,
+          ['operations', _, 'requestBody', 'content', _, 'schema'] ||
+          ['operations', _, 'responses', _, 'content', _, 'schema'] => null,
+          [] => null,
+          _ => selector.last,
+        };
         final edition = required('edition');
         meaningIsDefinition = display('definition') != null;
         cells = [

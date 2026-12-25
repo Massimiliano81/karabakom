@@ -1224,5 +1224,6 @@
   "domainHealthcare": "Healthcare",
   "domainEnergy": "Energy",
   "domainIoT": "Internet of Things",
-  "domainSmartBuildings": "Smart Buildings"
+  "domainSmartBuildings": "Smart Buildings",
+  "triageAdminEmpty": "The local administrator cannot review private exceptions. Sign in with an authorized reviewer account to check them."
 }

@@ -12,109 +12,108 @@ class AppLocalizationsIt extends AppLocalizations {
   String get appTitle => 'Karabakom Studio';
 
   @override
-  String get loginDiscovery => 'Semantic Discovery';
+  String get loginDiscovery => 'Ricerca semantica';
 
   @override
-  String get loginFor => 'for';
+  String get loginFor => 'per';
 
   @override
-  String get loginAccent => 'agentic AI';
+  String get loginAccent => 'agenti IA';
 
   @override
   String get loginAdministrator => 'Amministratore locale';
 
   @override
-  String get loginRetry => 'Retry';
+  String get loginRetry => 'Riprova';
 
   @override
-  String get signInHeading => 'Sign in';
+  String get signInHeading => 'Accedi';
 
   @override
-  String get signInExplanation => 'Choose how to access Karabakom.';
+  String get signInExplanation => 'Scegli come accedere a Karabakom.';
 
   @override
-  String get ssoButton => 'Sign in with SSO';
+  String get ssoButton => 'Accedi con SSO';
 
   @override
   String get localAdministrator => 'Amministratore locale';
 
   @override
   String get administratorExplanation =>
-      'Enter the local administrator secret for installation configuration and recovery.';
+      'Inserisci il segreto dell’amministratore locale per configurare o ripristinare l’installazione.';
 
   @override
   String get bootstrapExplanation =>
-      'This installation requires initial Identity Provider configuration. Sign in as the Local Administrator to continue.';
+      'Configura il gestore di identità per il primo accesso. Accedi come amministratore locale per continuare.';
 
   @override
-  String get administratorSecret => 'Administrator secret';
+  String get administratorSecret => 'Segreto dell’amministratore';
 
   @override
-  String get showSecret => 'Show secret';
+  String get showSecret => 'Mostra segreto';
 
   @override
-  String get hideSecret => 'Hide secret';
+  String get hideSecret => 'Nascondi segreto';
 
   @override
-  String get signIn => 'Sign in';
+  String get signIn => 'Accedi';
 
   @override
-  String get serverHeading => 'Connect to a Karabakom server';
+  String get serverHeading => 'Connettiti a un server Karabakom';
 
   @override
   String get serverExplanation =>
-      'Enter the HTTPS address of your Karabakom server.';
+      'Inserisci l’indirizzo HTTPS del server Karabakom.';
 
   @override
-  String get serverAddress => 'Server HTTPS address';
+  String get serverAddress => 'Indirizzo HTTPS del server';
 
   @override
-  String get connect => 'Connect';
+  String get connect => 'Connetti';
 
   @override
-  String get changeServer => 'Change server';
+  String get changeServer => 'Cambia server';
 
   @override
-  String get signingIn => 'Signing in…';
+  String get signingIn => 'Accesso in corso…';
 
   @override
-  String get checkingServer => 'Checking server…';
+  String get checkingServer => 'Verifica del server…';
 
   @override
-  String get authenticationCancelled =>
-      'Authentication was cancelled. Try again.';
+  String get authenticationCancelled => 'Accesso annullato. Riprova.';
 
   @override
   String get browserReturnMessage =>
-      'Sign-in received. You may return to Karabakom Studio.';
+      'Richiesta di accesso ricevuta. Puoi tornare a Karabakom Studio.';
 
   @override
-  String get invalidSecret => 'The administrator secret is invalid.';
+  String get invalidSecret => 'Il segreto dell’amministratore non è valido.';
 
   @override
-  String get sessionExpired => 'Your session expired. Sign in again.';
+  String get sessionExpired => 'Sessione scaduta. Accedi di nuovo.';
 
   @override
   String get providerUnavailable =>
-      'The Identity Provider is unavailable. Try again later.';
+      'Gestore di identità non disponibile. Riprova più tardi.';
 
   @override
   String get providerNotConfigured =>
-      'SSO is not configured for this installation.';
+      'SSO non configurato per questa installazione.';
 
   @override
-  String get serverUnavailable => 'The server is unavailable or incompatible.';
+  String get serverUnavailable => 'Server non disponibile o incompatibile.';
 
   @override
   String get tlsFailure =>
-      'The server certificate could not be trusted, or the secure connection failed.';
+      'Certificato del server non attendibile o connessione sicura non riuscita.';
 
   @override
-  String get insufficientAuthorization =>
-      'You do not have sufficient authorization.';
+  String get insufficientAuthorization => 'Non hai i permessi necessari.';
 
   @override
-  String get invalidServer => 'Enter a valid HTTPS server address.';
+  String get invalidServer =>
+      'Inserisci un indirizzo HTTPS valido per il server.';
 
   @override
   String get logout => 'Esci';
@@ -751,355 +750,358 @@ class AppLocalizationsIt extends AppLocalizations {
   String get systemHealth => 'Stato del sistema';
 
   @override
-  String get aiAddConfiguration => '+ New configuration';
+  String get aiAddConfiguration => '+ Nuova configurazione';
 
   @override
   String get aiAWSBedrockConfigurationOnlyNative =>
-      'AWS Bedrock · Configuration only. Native authentication, diagnostics and activation are unavailable.';
+      'AWS Bedrock · Solo configurazione. Autenticazione nativa, diagnostica e attivazione non disponibili.';
 
   @override
   String get aiAccessDeniedCheckTheSession =>
-      'Access denied. Check the session and credential intent.';
+      'Accesso negato. Verifica la sessione e l’uso previsto delle credenziali.';
 
   @override
-  String get aiActivate => 'Activate';
+  String get aiActivate => 'Attiva';
 
   @override
-  String get aiActive => 'Active';
+  String get aiActive => 'Attiva';
 
   @override
-  String get aiAdvancedSettings => 'Advanced settings';
+  String get aiAdvancedSettings => 'Impostazioni avanzate';
 
   @override
-  String get aiAllConfigurations => 'All configurations';
+  String get aiAllConfigurations => 'Tutte le configurazioni';
 
   @override
-  String get aiAuditHistory => 'Audit history';
+  String get aiAuditHistory => 'Registro delle attività';
 
   @override
-  String get aiAuthentication => 'Authentication';
+  String get aiAuthentication => 'Autenticazione';
 
   @override
-  String get aiAuthenticationFailed => 'Authentication failed';
+  String get aiAuthenticationFailed => 'Autenticazione non riuscita';
 
   @override
-  String get aiAvailableModels => 'Available models';
+  String get aiAvailableModels => 'Modelli disponibili';
 
   @override
-  String get aiBackToConfiguration => 'Back to configuration';
+  String get aiBackToConfiguration => 'Torna alla configurazione';
 
   @override
-  String get aiAllowHttp => 'Allow insecure HTTP';
+  String get aiAllowHttp => 'Consenti HTTP non sicuro';
 
   @override
   String get aiHttpWarning =>
-      'HTTP (unencrypted). This connection does not verify the provider’s identity. Someone with network access may intercept or change information sent to this provider and its responses.';
+      'HTTP senza cifratura. La connessione non verifica l’identità del provider. Chi ha accesso alla rete potrebbe intercettare o modificare le informazioni inviate e le risposte.';
 
   @override
   String get aiNoneDiagnostics =>
-      'No credentials will be sent. Activation requires a separate semantic grant and successful test inference.';
+      'Non verranno inviate credenziali. Per attivare il servizio servono un’autorizzazione semantica separata e una prova di inferenza riuscita.';
 
   @override
   String get aiBadEndpoint =>
-      'Invalid Base URL. Use a lowercase host without credentials, query, fragment or trailing slash.';
+      'URL di base non valido. Usa un host in minuscolo senza credenziali, parametri, frammento o barra finale.';
 
   @override
-  String get aiPublicHttps => 'HTTPS required for public providers.';
+  String get aiPublicHttps => 'Per i provider pubblici è obbligatorio HTTPS.';
 
   @override
   String get aiHttpRequired =>
-      'Private HTTP authorization required. Confirm Allow insecure HTTP.';
+      'Per usare HTTP su rete privata serve un’autorizzazione. Conferma «Consenti HTTP non sicuro».';
 
   @override
   String get aiDenied =>
-      'Destination not authorized. Check the host, port and network range with the operator.';
+      'Destinazione non autorizzata. Verifica host, porta e intervallo di rete con l’operatore.';
 
   @override
   String get aiMissingPolicy =>
-      'Private network policy missing. Ask the operator to configure a grant.';
+      'Manca una regola per la rete privata. Chiedi all’operatore di configurare un’autorizzazione.';
 
   @override
   String get aiHttpCredentials =>
-      'Credentials prohibited over HTTP. Select None.';
+      'Credenziali vietate su HTTP. Seleziona «Nessuna».';
 
   @override
   String get aiBadModel =>
-      'Enter a model identifier of 1–128 characters starting with a letter or digit. Only ASCII letters, digits and _ . : / - are allowed. Avoid repeated dots.';
+      'Usa da 1 a 128 caratteri per il modello, iniziando con una lettera o una cifra. Sono ammessi solo lettere ASCII, cifre e i simboli _ . : / - senza punti consecutivi.';
 
   @override
   String get aiBadName =>
-      'Invalid configuration name. Start with a letter or digit. Use up to 80 ASCII letters, digits, internal spaces, dots, underscores or hyphens.';
+      'Nome non valido. Inizia con una lettera o cifra. Usa fino a 80 caratteri ASCII tra lettere, cifre, spazi interni, punti, trattini bassi e trattini.';
 
   @override
   String get aiBadAuth =>
-      'Unsupported authentication mode. Check the adapter, deployment and grant.';
+      'Autenticazione non supportata. Verifica adattatore, distribuzione e autorizzazione.';
 
   @override
   String get aiBadDescription =>
-      'Use up to 240 characters without control characters.';
+      'Usa al massimo 240 caratteri senza caratteri di controllo.';
 
   @override
-  String get aiCompatible => 'OpenAI Compatible';
+  String get aiCompatible => 'Compatibile con OpenAI';
 
   @override
   String get aiReviewPolicy =>
-      'Review the installation grant, then confirm and save the destination again.';
+      'Verifica l’autorizzazione dell’installazione, conferma e salva di nuovo la destinazione.';
 
   @override
-  String get aiBaseURL => 'Base URL';
+  String get aiBaseURL => 'URL di base';
 
   @override
-  String get aiBearerOrAPIKeyOperator => 'Bearer or API key (operator grant)';
+  String get aiBearerOrAPIKeyOperator =>
+      'Token Bearer o chiave API (autorizzazione dell’operatore)';
 
   @override
-  String get aiCancel => 'Cancel';
+  String get aiCancel => 'Annulla';
 
   @override
-  String get aiClientIdentityPassword => 'Client identity password';
+  String get aiClientIdentityPassword => 'Password dell’identità client';
 
   @override
-  String get aiConfigurationChanged => 'Configuration changed';
+  String get aiConfigurationChanged => 'Configurazione modificata';
 
   @override
-  String get aiReconfirm => 'Configuration changed. Reload and reconfirm.';
+  String get aiReconfirm =>
+      'Configurazione modificata. Ricarica e conferma di nuovo.';
 
   @override
-  String get aiConfigurationName => 'Configuration name';
+  String get aiConfigurationName => 'Nome configurazione';
 
   @override
-  String get aiConfigureCredentials => 'Configure credentials';
+  String get aiConfigureCredentials => 'Configura credenziali';
 
   @override
-  String get aiConfirm => 'Confirm';
+  String get aiConfirm => 'Conferma';
 
   @override
-  String get aiConfirmAction => 'Confirm action';
+  String get aiConfirmAction => 'Conferma azione';
 
   @override
-  String get aiConfirmReplacement => 'Confirm replacement';
+  String get aiConfirmReplacement => 'Conferma sostituzione';
 
   @override
   String get aiConflictCheckNameInstallationKeys =>
-      'Conflict. Check name, installation keys and exact network grant.';
+      'Conflitto. Verifica nome, chiavi dell’installazione e autorizzazione per la rete specifica.';
 
   @override
-  String get aiConnection => 'Connection';
+  String get aiConnection => 'Connessione';
 
   @override
-  String get aiCredentialConfigured => 'Credential configured';
+  String get aiCredentialConfigured => 'Credenziale configurata';
 
   @override
-  String get aiCustom => 'Custom';
+  String get aiCustom => 'Personalizzata';
 
   @override
-  String get aiDeactivate => 'Deactivate';
+  String get aiDeactivate => 'Disattiva';
 
   @override
   String get aiDeactivateToEditOrRotate =>
-      'Deactivate to edit or rotate credentials, or duplicate to prepare a replacement.';
+      'Disattiva per modificare o sostituire le credenziali, oppure duplica per preparare una sostituzione.';
 
   @override
-  String get aiDelete => 'Delete';
+  String get aiDelete => 'Elimina';
 
   @override
-  String get aiDeployment => 'Deployment';
+  String get aiDeployment => 'Distribuzione';
 
   @override
-  String get aiDeploymentName => 'Deployment name';
+  String get aiDeploymentName => 'Nome distribuzione';
 
   @override
-  String get aiDescriptionOptional => 'Description (optional)';
+  String get aiDescriptionOptional => 'Descrizione facoltativa';
 
   @override
-  String get aiDiagnosticCapacityReached => 'Diagnostic capacity reached';
+  String get aiDiagnosticCapacityReached => 'Limite diagnostico raggiunto';
 
   @override
-  String get aiDiagnostics => 'Diagnostics';
+  String get aiDiagnostics => 'Diagnostica';
 
   @override
-  String get aiDiscardChanges => 'Discard changes';
+  String get aiDiscardChanges => 'Scarta modifiche';
 
   @override
-  String get aiDiscardPrompt => 'Discard unsaved changes?';
+  String get aiDiscardPrompt => 'Scartare le modifiche non salvate?';
 
   @override
-  String get aiDuplicate => 'Duplicate';
+  String get aiDuplicate => 'Duplica';
 
   @override
-  String get aiDuplicateWithoutCredentials => 'Duplicate without credentials';
+  String get aiDuplicateWithoutCredentials => 'Duplica senza credenziali';
 
   @override
-  String get aiGeneral => 'General';
+  String get aiGeneral => 'Generale';
 
   @override
-  String get aiHosted => 'Hosted';
+  String get aiHosted => 'Gestita dal provider';
 
   @override
-  String get aiInactive => 'Inactive';
+  String get aiInactive => 'Inattiva';
 
   @override
-  String get aiInferenceVerified => 'Inference verified';
+  String get aiInferenceVerified => 'Inferenza verificata';
 
   @override
-  String get aiInstallation => 'Installation';
+  String get aiInstallation => 'Installazione';
 
   @override
-  String get aiInvalidResponse => 'Invalid Studio API response';
+  String get aiInvalidResponse => 'Risposta API di Studio non valida';
 
   @override
   String get aiProviderProtocol =>
-      'Unexpected provider response. Check the HTTP format, content type and selected protocol.';
+      'Risposta inattesa del provider. Verifica formato HTTP, tipo di contenuto e protocollo selezionato.';
 
   @override
   String get aiInvalidCatalog =>
-      'Invalid model catalog. Check the JSON data array and model IDs.';
+      'Catalogo modelli non valido. Verifica l’elenco dei dati JSON e gli ID dei modelli.';
 
   @override
   String get aiInvalidSettingsCheckTheName =>
-      'Request rejected. Check adapter requirements and reload the current configuration.';
+      'Richiesta rifiutata. Verifica i requisiti dell’adattatore e ricarica la configurazione corrente.';
 
   @override
   String get aiLastDiagnosticThisSessionNot =>
-      'Last diagnostic this session · Not tested';
+      'Ultima verifica della sessione · Nessuna prova';
 
   @override
-  String get aiModel => 'Model';
+  String get aiModel => 'Modello';
 
   @override
   String get aiModelDiscoveryUnsupportedConnectionChecks =>
-      'Model discovery unsupported. Connection checks TLS only.';
+      'Ricerca dei modelli non supportata. La connessione verifica solo TLS.';
 
   @override
-  String get aiModelIdentifier => 'Model identifier';
+  String get aiModelIdentifier => 'Identificativo modello';
 
   @override
   String get aiNetworkOrProviderUnavailable =>
-      'Network or provider unavailable';
+      'Rete o provider non disponibile';
 
   @override
   String get aiNetworkPolicyBlockedReviewThe =>
-      'Policy changed. Review the grant, save the configuration again and retest.';
+      'Regole modificate. Verifica l’autorizzazione, salva di nuovo la configurazione e ripeti la prova.';
 
   @override
   String get aiNetworkPolicyRejectedTheDestination =>
-      'Policy blocked this test. Check the destination grant and explicit inference authorization.';
+      'Prova bloccata dalle regole. Verifica le autorizzazioni per la destinazione e per l’inferenza.';
 
   @override
-  String get aiNewConfiguration => 'New configuration';
+  String get aiNewConfiguration => 'Nuova configurazione';
 
   @override
-  String get aiNewConfigurationName => 'New configuration name';
+  String get aiNewConfigurationName => 'Nome della nuova configurazione';
 
   @override
-  String get aiNewSecret => 'New secret';
+  String get aiNewSecret => 'Nuovo segreto';
 
   @override
-  String get aiNext => 'Next';
+  String get aiNext => 'Avanti';
 
   @override
-  String get aiNoCredential => 'No credential';
+  String get aiNoCredential => 'Nessuna credenziale';
 
   @override
-  String get aiNoMatchingEventsInThis => 'No matching events in this window.';
+  String get aiNoMatchingEventsInThis =>
+      'Nessun evento corrispondente in questo intervallo.';
 
   @override
-  String get aiNoSavedConfigurations => 'No saved configurations.';
+  String get aiNoSavedConfigurations => 'Nessuna configurazione salvata.';
 
   @override
-  String get aiNone => 'None';
+  String get aiNone => 'Nessuna';
 
   @override
-  String get aiNotVerified => 'Not verified';
+  String get aiNotVerified => 'Non verificata';
 
   @override
-  String get aiPrevious => 'Previous destination';
+  String get aiPrevious => 'Destinazione precedente';
 
   @override
-  String get aiProviderRejectedRequest => 'Provider rejected request';
+  String get aiProviderRejectedRequest => 'Richiesta rifiutata dal provider';
 
   @override
-  String get aiProviderType => 'Provider type';
+  String get aiProviderType => 'Tipo di provider';
 
   @override
-  String get aiRateLimit => 'Rate limit';
+  String get aiRateLimit => 'Limite di frequenza';
 
   @override
-  String get aiReload => 'Reload';
+  String get aiReload => 'Ricarica';
 
   @override
-  String get aiReplaceCredentials => 'Replace credentials';
+  String get aiReplaceCredentials => 'Sostituisci credenziali';
 
   @override
-  String get aiRevokeCredentials => 'Revoke credentials';
+  String get aiRevokeCredentials => 'Revoca credenziali';
 
   @override
-  String get aiSaveConfiguration => 'Save configuration';
+  String get aiSaveConfiguration => 'Salva configurazione';
 
   @override
   String get aiSaveEditsAndRemoveThe =>
-      'Save edits and remove the saved credentials?';
+      'Salvare le modifiche e rimuovere le credenziali memorizzate?';
 
   @override
   String get aiSaveConfigureCredentialsAndPass =>
-      'Save, configure credentials and pass diagnostic inference before activation.';
+      'Salva, configura le credenziali e supera la prova di inferenza prima dell’attivazione.';
 
   @override
-  String get aiSavedConfiguration => 'Saved configuration';
+  String get aiSavedConfiguration => 'Configurazione salvata';
 
   @override
   String get aiSavingEditsClearsCredentialsAuthorize =>
-      'Saving edits clears credentials. Authorize the exact destination and model before enrollment.';
+      'Il salvataggio elimina le credenziali. Autorizza la destinazione e il modello esatti prima di inserirle.';
 
   @override
-  String get aiSecurityAndGovernance => 'Security and governance';
+  String get aiSecurityAndGovernance => 'Sicurezza e gestione';
 
   @override
-  String get aiSelectedOnly => 'Selected only';
+  String get aiSelectedOnly => 'Solo selezione';
 
   @override
-  String get aiSelfHosted => 'Self-hosted';
+  String get aiSelfHosted => 'Gestita in proprio';
 
   @override
-  String get aiServiceUnavailable => 'Service unavailable';
+  String get aiServiceUnavailable => 'Servizio non disponibile';
 
   @override
-  String get aiSubmitCredential => 'Submit credential';
+  String get aiSubmitCredential => 'Invia credenziale';
 
   @override
   String get aiSubmitOnlyANewCredential =>
-      'Submit only a new credential for this saved destination. Stored values cannot be read.';
+      'Invia solo una nuova credenziale per questa destinazione salvata. I valori memorizzati non sono leggibili.';
 
   @override
-  String get aiSuccessful => 'Successful';
+  String get aiSuccessful => 'Operazione riuscita';
 
   @override
   String get aiSyntheticDiagnosticsOnlySemanticTransmission =>
-      'Diagnostics use synthetic data. Registration assistance requires separate approval in Usage. Ask the operator to authorize the exact endpoint, model, zone and network scope. Check TLS settings for HTTPS. Inference requires explicit permission. Public services may charge for requests. Never place secrets in settings.';
+      'Le prove usano dati sintetici. L’assistenza alla registrazione richiede un’approvazione separata in Utilizzo. Chiedi all’operatore di autorizzare indirizzo, modello, zona e rete specifici. Per HTTPS verifica le impostazioni TLS. L’inferenza richiede un permesso esplicito. I servizi pubblici possono addebitare costi per le richieste. Non inserire mai segreti nelle impostazioni.';
 
   @override
-  String get aiTLSFailure => 'TLS failure';
+  String get aiTLSFailure => 'Errore TLS';
 
   @override
-  String get aiTLSReachableOnly => 'TLS reachable only';
+  String get aiTLSReachableOnly => 'Verificata solo la raggiungibilità TLS';
 
   @override
-  String get aiTestConnection => 'Test connection';
+  String get aiTestConnection => 'Prova connessione';
 
   @override
-  String get aiTestInference => 'Test inference';
+  String get aiTestInference => 'Prova inferenza';
 
   @override
   String get aiTimeout =>
-      'Timed out. Check provider availability and latency before retrying.';
+      'Tempo scaduto. Verifica disponibilità e tempi di risposta del provider prima di riprovare.';
 
   @override
-  String get aiUnexpectedResponse => 'Unexpected response';
+  String get aiUnexpectedResponse => 'Risposta inattesa';
 
   @override
-  String get aiUnsupportedOperation => 'Unsupported operation';
+  String get aiUnsupportedOperation => 'Operazione non supportata';
 
   @override
-  String get aiProviders => 'AI Providers';
+  String get aiProviders => 'Provider IA';
 
   @override
   String get administration => 'Amministrazione';
@@ -1109,286 +1111,288 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get idpDescription =>
-      'Configure the external OIDC identity provider used for user authentication (SSO).';
+      'Configura il gestore di identità OIDC esterno per autenticare gli utenti tramite SSO.';
 
   @override
-  String get idpConfigTitle => 'OIDC Configuration';
+  String get idpConfigTitle => 'Configurazione OIDC';
 
   @override
-  String get idpTestTitle => 'Configuration Test';
+  String get idpTestTitle => 'Verifica configurazione';
 
   @override
-  String get idpGuidanceTitle => 'Activation and operation';
+  String get idpGuidanceTitle => 'Attivazione e funzionamento';
 
   @override
-  String get idpTestAction => 'Test Configuration';
+  String get idpTestAction => 'Prova configurazione';
 
   @override
-  String get idpSaveAction => 'Save Configuration';
+  String get idpSaveAction => 'Salva configurazione';
 
   @override
-  String get idpRefresh => 'Refresh configuration';
+  String get idpRefresh => 'Aggiorna configurazione';
 
   @override
-  String get idpProviderName => 'Provider name';
+  String get idpProviderName => 'Nome provider';
 
   @override
-  String get idpIssuerUrl => 'Issuer URL';
+  String get idpIssuerUrl => 'URL dell’emittente';
 
   @override
-  String get idpAudience => 'Audience';
+  String get idpAudience => 'Destinatario (audience)';
 
   @override
-  String get idpWebClient => 'Web Client ID';
+  String get idpWebClient => 'ID client Web';
 
   @override
-  String get idpDesktopClient => 'Desktop Client ID';
+  String get idpDesktopClient => 'ID client desktop';
 
   @override
-  String get idpScopes => 'Required scopes';
+  String get idpScopes => 'Ambiti richiesti';
 
   @override
-  String get idpKeysFile => 'Public verification keys (local filename)';
+  String get idpKeysFile =>
+      'Chiavi pubbliche di verifica (nome del file locale)';
 
   @override
-  String get idpImportKeys => 'Import public JWKS JSON';
+  String get idpImportKeys => 'Importa JWKS pubblico in JSON';
 
   @override
-  String get idpImportTitle => 'Import public verification keys';
+  String get idpImportTitle => 'Importa chiavi pubbliche di verifica';
 
   @override
-  String get idpImportInput => 'Public-only JWKS JSON';
+  String get idpImportInput => 'JWKS in JSON con sole chiavi pubbliche';
 
   @override
-  String get idpImportPrivate => 'Private keys are rejected by the server.';
+  String get idpImportPrivate => 'Il server rifiuta le chiavi private.';
 
   @override
-  String get idpImportAction => 'Import';
+  String get idpImportAction => 'Importa';
 
   @override
   String get idpCancel => 'Annulla';
 
   @override
-  String get idpRetry => 'Retry';
+  String get idpRetry => 'Riprova';
 
   @override
-  String get idpTesting => 'Testing…';
+  String get idpTesting => 'Verifica in corso…';
 
   @override
-  String get idpSaving => 'Saving…';
+  String get idpSaving => 'Salvataggio…';
 
   @override
-  String get idpImporting => 'Importing…';
+  String get idpImporting => 'Importazione…';
 
   @override
-  String get idpNoTest => 'No test result for the current candidate.';
+  String get idpNoTest => 'Nessun risultato per la configurazione proposta.';
 
   @override
-  String get idpUnsaved => 'Unsaved form changes';
+  String get idpUnsaved => 'Modifiche non salvate';
 
   @override
   String get idpExistingRotation =>
-      'Existing installation key rotation follows the controlled operator procedure.';
+      'Per sostituire le chiavi esistenti segui la procedura controllata dell’operatore.';
 
   @override
   String get idpIdentityMigration =>
-      'Issuer and audience replacement requires a separate migration and governance requalification.';
+      'Per sostituire emittente e destinatario servono una migrazione separata e una nuova verifica delle regole.';
 
   @override
-  String get idpScopesHint => 'Space-separated scopes';
+  String get idpScopesHint => 'Ambiti separati da spazi';
 
   @override
-  String get idpIssuerError => 'Enter an HTTPS issuer URL.';
+  String get idpIssuerError => 'Inserisci l’URL HTTPS dell’emittente.';
 
   @override
-  String get idpAudienceError => 'Audience is required.';
+  String get idpAudienceError => 'Il destinatario è obbligatorio.';
 
   @override
-  String get idpScopesError => 'Enter at least one scope.';
+  String get idpScopesError => 'Inserisci almeno un ambito.';
 
   @override
-  String get idpFieldError => 'Invalid field value.';
+  String get idpFieldError => 'Valore non valido.';
 
   @override
   String get idpConfigured =>
-      'Active runtime configuration is present. Reachability has not been tested here.';
+      'Configurazione attiva. La raggiungibilità non è stata verificata qui.';
 
   @override
   String get idpNotConfigured =>
-      'No active Identity Provider configuration. Complete the bootstrap form.';
+      'Nessun gestore di identità attivo. Completa la configurazione iniziale.';
 
   @override
   String get idpPending =>
-      'Pending activation. The running authentication policy remains unchanged.';
+      'In attesa di attivazione. Le regole di autenticazione in uso restano invariate.';
 
   @override
   String get idpRestart =>
-      'Persisted configuration differs from the running policy. Restart required.';
+      'La configurazione salvata differisce da quella in uso. Riavvio necessario.';
 
   @override
   String get idpReadOnly =>
-      'Read-only installation. Configuration changes are unavailable.';
+      'Installazione in sola lettura. Non puoi modificare la configurazione.';
 
   @override
   String get idpInvalid =>
-      'Configuration is invalid or conflicted. Resolve it with the operator procedure.';
+      'Configurazione non valida o in conflitto. Segui la procedura dell’operatore.';
 
   @override
   String get idpPendingGuidance =>
-      'A saved candidate is pending activation. The running authentication policy remains unchanged. Test results do not prove sign-in, PKCE, or token acceptance.';
+      'Una configurazione salvata attende l’attivazione. Le regole in uso restano invariate. Le prove non garantiscono accesso, PKCE o accettazione dei token.';
 
   @override
   String get idpSavingGuidance =>
-      'Saving stages a candidate for offline activation. Test results do not prove sign-in, PKCE, or token acceptance.';
+      'Il salvataggio prepara la configurazione per l’attivazione offline. Le prove non garantiscono accesso, PKCE o accettazione dei token.';
 
   @override
   String get idpOperatorSteps =>
-      '1. Stop Karabakom Server.\n2. Back up the entire installation.\n3. Run offline IdentityProviderActivation against the installation directory.\n4. Run StoreInitialization only when required for a new installation.\n5. Start Karabakom Server.';
+      '1. Arresta Karabakom Server.\n2. Esegui il backup completo dell’installazione.\n3. Esegui IdentityProviderActivation offline sulla cartella di installazione.\n4. Esegui StoreInitialization solo se richiesto per una nuova installazione.\n5. Avvia Karabakom Server.';
 
   @override
   String get idpActivationEntry =>
-      'Activation entry point (use the Server runtime classpath):';
+      'Comando di attivazione (usa il classpath del server)';
 
   @override
   String get idpCleanup =>
-      'Cleanup required: verify the stale pending file equals active YAML, then remove only that file while stopped.';
+      'Verifica che il file in sospeso obsoleto coincida con lo YAML attivo, poi elimina solo quel file a server fermo.';
 
   @override
   String get idpAllowlist =>
-      'An operator must add the exact issuer host and port to administration.oidc-test-hosts in installation YAML, then activate it offline.';
+      'L’operatore deve aggiungere l’host e la porta esatti dell’emittente a administration.oidc-test-hosts nello YAML di installazione e attivare la modifica offline.';
 
   @override
-  String get idpLoadError => 'Unable to load configuration.';
+  String get idpLoadError => 'Impossibile caricare la configurazione.';
 
   @override
-  String get idpSessionError =>
-      'Administrative session is no longer available.';
+  String get idpSessionError => 'Sessione amministrativa non più disponibile.';
 
   @override
   String get idpNetworkError =>
-      'The server is unavailable. Check the connection and try again.';
+      'Server non disponibile. Verifica la connessione e riprova.';
 
   @override
   String get idpConflictError =>
-      'Configuration conflict. Refresh and review the current server state.';
+      'Configurazione in conflitto. Aggiorna e verifica lo stato del server.';
 
   @override
   String get idpReadOnlyError =>
-      'This installation is read-only or this operation is unavailable.';
+      'Installazione in sola lettura o operazione non disponibile.';
 
   @override
-  String get idpInvalidResponse => 'The server returned an invalid response.';
+  String get idpInvalidResponse =>
+      'Il server ha restituito una risposta non valida.';
 
   @override
-  String get idpRequestFailed => 'Server request failed';
+  String get idpRequestFailed => 'Richiesta al server non riuscita';
 
   @override
-  String get idpSourceLabel => 'Form source';
+  String get idpSourceLabel => 'Origine dei dati';
 
   @override
-  String get idpSourcePending => 'pending candidate';
+  String get idpSourcePending => 'proposta in attesa';
 
   @override
-  String get idpSourcePersisted => 'persisted YAML';
+  String get idpSourcePersisted => 'YAML salvato';
 
   @override
-  String get idpSourceRuntime => 'runtime';
+  String get idpSourceRuntime => 'in uso';
 
   @override
-  String get idpSourceEmpty => 'empty form';
+  String get idpSourceEmpty => 'modulo vuoto';
 
   @override
-  String get idpRuntimeLabel => 'Runtime';
+  String get idpRuntimeLabel => 'In uso';
 
   @override
-  String get idpPersistedLabel => 'Persisted YAML';
+  String get idpPersistedLabel => 'YAML salvato';
 
   @override
-  String get idpConfiguredWord => 'configured';
+  String get idpConfiguredWord => 'configurato';
 
   @override
-  String get idpNotConfiguredWord => 'not configured';
+  String get idpNotConfiguredWord => 'non configurato';
 
   @override
   String get idpPendingConflict =>
-      'A pending configuration conflicts with authoritative YAML. Resolve it offline.';
+      'Una configurazione in attesa è in conflitto con lo YAML di riferimento. Risolvi offline.';
 
   @override
-  String get idpInstallationReadOnly => 'Installation is read-only.';
+  String get idpInstallationReadOnly => 'Installazione in sola lettura.';
 
   @override
-  String get idpCleanupShort => 'Stale pending file cleanup is required.';
+  String get idpCleanupShort =>
+      'Occorre eliminare il file in sospeso obsoleto.';
 
   @override
-  String get idpStagedKeyIds => 'Staged key IDs';
+  String get idpStagedKeyIds => 'ID delle chiavi predisposte';
 
   @override
-  String get idpLocalKeys => 'Local keys';
+  String get idpLocalKeys => 'Chiavi locali';
 
   @override
-  String get idpKeyIds => 'Key IDs';
+  String get idpKeyIds => 'ID chiavi';
 
   @override
-  String get idpConfigurationCheck => 'Configuration';
+  String get idpConfigurationCheck => 'Configurazione';
 
   @override
-  String get idpVerificationKeysCheck => 'Verification keys';
+  String get idpVerificationKeysCheck => 'Chiavi di verifica';
 
   @override
-  String get idpDiscoveryCheck => 'OIDC discovery';
+  String get idpDiscoveryCheck => 'Rilevamento OIDC';
 
   @override
-  String get idpTokenProfileCheck => 'Token profile';
+  String get idpTokenProfileCheck => 'Profilo token';
 
   @override
-  String get idpClientRegistrationCheck => 'Client registration';
+  String get idpClientRegistrationCheck => 'Registrazione client';
 
   @override
-  String get idpDisposition => 'Disposition';
+  String get idpDisposition => 'Esito';
 
   @override
-  String get idpPassed => 'passed';
+  String get idpPassed => 'superata';
 
   @override
-  String get idpFailed => 'failed';
+  String get idpFailed => 'non superata';
 
   @override
-  String get idpNotVerified => 'not verified';
+  String get idpNotVerified => 'non verificata';
 
   @override
-  String get idpDiscardTitle => 'Discard unsaved changes?';
+  String get idpDiscardTitle => 'Scartare le modifiche non salvate?';
 
   @override
   String get idpDiscardPrompt =>
-      'Refreshing will replace the current form with the latest server configuration.';
+      'L’aggiornamento sostituirà i dati del modulo con l’ultima configurazione del server.';
 
   @override
-  String get idpDiscardAction => 'Discard and refresh';
+  String get idpDiscardAction => 'Scarta e aggiorna';
 
   @override
   String get usersAndRoles => 'Utenti e ruoli';
 
   @override
-  String get usersSubtitle => 'Manage user access and application permissions.';
+  String get usersSubtitle => 'Gestisci accessi e permessi degli utenti.';
 
   @override
-  String get usersUserTab => 'Users';
+  String get usersUserTab => 'Utenti';
 
   @override
   String get usersRolesTab => 'Ruoli';
 
   @override
-  String get usersSearch => 'Search users by name, email or subject';
+  String get usersSearch => 'Cerca utenti per nome, email o identificativo';
 
   @override
-  String get usersAllStates => 'All states';
+  String get usersAllStates => 'Tutti gli stati';
 
   @override
-  String get usersRefresh => 'Refresh users';
+  String get usersRefresh => 'Aggiorna utenti';
 
   @override
   String usersTotal(String count) {
-    return '$count matching users';
+    return 'Utenti trovati: $count';
   }
 
   @override
@@ -1396,7 +1400,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get usersUnavailableService =>
-      'The user service is unavailable. Try again later.';
+      'Servizio utenti non disponibile. Riprova più tardi.';
 
   @override
   String get usersRequestFailed =>
@@ -1404,55 +1408,54 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get usersInvalidAssignment =>
-      'Invalid assignment. Check exact resource identifiers and incompatible legacy consumer grants.';
+      'Assegnazione non valida. Verifica gli identificativi esatti delle risorse e i vecchi permessi incompatibili dei consumatori.';
 
   @override
   String get usersInvalidResources =>
       'Usa URN esatte e un JSON valido per gli ambiti di revisione.';
 
   @override
-  String get usersDenied => 'Administrator access was denied.';
+  String get usersDenied => 'Accesso amministrativo negato.';
 
   @override
-  String get usersMissing => 'This account no longer exists.';
+  String get usersMissing => 'Questo account non esiste più.';
 
   @override
   String get usersConflict =>
-      'This account changed. Load and review current details before saving again. Your draft remains visible until then.';
+      'Account modificato. Carica e verifica i dati aggiornati prima di salvare di nuovo. La bozza resta visibile fino ad allora.';
 
   @override
-  String get usersLoadCurrent => 'Load current account';
+  String get usersLoadCurrent => 'Carica account aggiornato';
 
   @override
-  String get usersDiscardTitle => 'Discard unsaved changes?';
+  String get usersDiscardTitle => 'Scartare le modifiche non salvate?';
 
   @override
-  String get usersDiscardPrompt =>
-      'This action will discard the current role and resource edits.';
+  String get usersDiscardPrompt => 'Perderai le modifiche a ruoli e risorse.';
 
   @override
-  String get usersDiscard => 'Discard changes';
+  String get usersDiscard => 'Scarta modifiche';
 
   @override
   String get usersSaved => 'Modifiche salvate.';
 
   @override
-  String get usersEmpty => 'No users have been registered.';
+  String get usersEmpty => 'Nessun utente registrato.';
 
   @override
-  String get usersNoResults => 'No users match these filters.';
+  String get usersNoResults => 'Nessun utente corrisponde ai filtri.';
 
   @override
-  String get usersUser => 'User';
+  String get usersUser => 'Utente';
 
   @override
   String get usersEmail => 'Email';
 
   @override
-  String get usersRoles => 'Roles';
+  String get usersRoles => 'Ruoli';
 
   @override
-  String get usersRoleDescription => 'Description';
+  String get usersRoleDescription => 'Descrizione';
 
   @override
   String get usersCloseDetails => 'Chiudi dettagli';
@@ -1461,13 +1464,13 @@ class AppLocalizationsIt extends AppLocalizations {
   String get usersStatus => 'Stato';
 
   @override
-  String get usersLastLogin => 'Last login';
+  String get usersLastLogin => 'Ultimo accesso';
 
   @override
-  String get usersActions => 'Actions';
+  String get usersActions => 'Azioni';
 
   @override
-  String get usersOpenDetails => 'Open user details';
+  String get usersOpenDetails => 'Apri dettagli utente';
 
   @override
   String get usersPrevious => 'Pagina precedente';
@@ -1476,7 +1479,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get usersNext => 'Pagina successiva';
 
   @override
-  String get usersSelect => 'Select a user to view details.';
+  String get usersSelect => 'Seleziona un utente per vedere i dettagli.';
 
   @override
   String get usersActive => 'Attivo';
@@ -1488,14 +1491,14 @@ class AppLocalizationsIt extends AppLocalizations {
   String get usersDisabled => 'Disabilitato';
 
   @override
-  String get usersProtected => 'Protected administrator';
+  String get usersProtected => 'Amministratore protetto';
 
   @override
-  String get usersInstallationOwned => 'Installation-owned identity';
+  String get usersInstallationOwned => 'Identità dell’installazione';
 
   @override
   String get usersAllExplanation =>
-      'ALL provides complete supported application and administrative authority, subject to mandatory governance requirements. This protected account is read only.';
+      'ALL concede tutti i permessi applicativi e amministrativi supportati nel rispetto delle regole obbligatorie. Questo account protetto è in sola lettura.';
 
   @override
   String get usersAssignRoles => 'Ruoli assegnati';
@@ -1508,19 +1511,19 @@ class AppLocalizationsIt extends AppLocalizations {
   String get usersRoleAll => 'TUTTI';
 
   @override
-  String get usersRoleRegistryOperator => 'Registry Operator';
+  String get usersRoleRegistryOperator => 'Operatore del registro';
 
   @override
-  String get usersRoleSemanticSteward => 'Semantic Steward';
+  String get usersRoleSemanticSteward => 'Responsabile semantico';
 
   @override
-  String get usersRoleSemanticReviewer => 'Semantic Reviewer';
+  String get usersRoleSemanticReviewer => 'Revisore semantico';
 
   @override
-  String get usersRoleSemanticConsumer => 'Semantic Consumer';
+  String get usersRoleSemanticConsumer => 'Consumatore semantico';
 
   @override
-  String get usersRoleAuditor => 'Auditor';
+  String get usersRoleAuditor => 'Revisore delle attività';
 
   @override
   String get usersRegistryOperatorDescription =>
@@ -1575,65 +1578,65 @@ class AppLocalizationsIt extends AppLocalizations {
   String get usersUrnHint => 'Una URN esatta per riga';
 
   @override
-  String get usersLegacy => 'Legacy permissions';
+  String get usersLegacy => 'Permessi precedenti';
 
   @override
   String get usersLegacyHint =>
-      'Migrated direct grants and their original jurisdictions; these cannot be added.';
+      'Permessi diretti migrati con i relativi ambiti originari. Non è possibile aggiungerne altri.';
 
   @override
-  String get usersRevoke => 'Revoke permission';
+  String get usersRevoke => 'Revoca permesso';
 
   @override
   String get usersRevokePrompt =>
-      'Revoke this migrated direct permission? This cannot be undone here.';
+      'Revocare questo permesso diretto migrato? Non potrai annullare la revoca da qui.';
 
   @override
   String get usersSave => 'Salva modifiche';
 
   @override
-  String get usersEnable => 'Enable account';
+  String get usersEnable => 'Abilita account';
 
   @override
-  String get usersDisable => 'Disable account';
+  String get usersDisable => 'Disabilita account';
 
   @override
   String get usersEnablePrompt =>
-      'Enable this account with its existing assignments?';
+      'Abilitare l’account con le assegnazioni esistenti?';
 
   @override
   String get usersDisablePrompt =>
-      'Disable this account? Protected application access will stop immediately.';
+      'Disabilitare l’account? L’accesso alle funzioni protette verrà interrotto subito.';
 
   @override
-  String get usersConfirm => 'Confirm';
+  String get usersConfirm => 'Conferma';
 
   @override
-  String get usersTechnicalDetails => 'Identity and change details';
+  String get usersTechnicalDetails => 'Identità e modifiche';
 
   @override
-  String get usersIssuer => 'Verified issuer';
+  String get usersIssuer => 'Emittente verificato';
 
   @override
-  String get usersSubject => 'Subject';
+  String get usersSubject => 'Identificativo utente';
 
   @override
-  String get usersRegistered => 'Registered';
+  String get usersRegistered => 'Registrazione';
 
   @override
-  String get usersChangedAt => 'Last changed';
+  String get usersChangedAt => 'Ultima modifica';
 
   @override
-  String get usersChangedBy => 'Changed by';
+  String get usersChangedBy => 'Modificato da';
 
   @override
   String get usersPermissions => 'Operazioni supportate';
 
   @override
-  String get usersAssignable => 'Assignable';
+  String get usersAssignable => 'Assegnabile';
 
   @override
-  String get usersReserved => 'Reserved';
+  String get usersReserved => 'Riservato';
 
   @override
   String get usersPendingMessage =>
@@ -1658,7 +1661,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String versionLabel(String version) {
-    return 'Version $version';
+    return 'Versione $version';
   }
 
   @override
@@ -1672,33 +1675,33 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get detailCanonicalNameUnavailable =>
-      'Canonical name not available in this row';
+      'Nome canonico non disponibile in questa riga';
 
   @override
   String get detailFieldAssociationDirectionUnavailable =>
-      'Field association (direction unavailable)';
+      'Associazione del campo (direzione non disponibile)';
 
   @override
-  String get detailInputAssociation => 'Input field association';
+  String get detailInputAssociation => 'Associazione del campo di ingresso';
 
   @override
   String get detailAssociationRationaleUnavailable =>
-      'Why this association was chosen: not established by this view.';
+      'Questa vista non indica il motivo della scelta.';
 
   @override
   String get detailAssociationCompletenessUnavailable =>
-      'Whole-capability completeness: not established by this view.';
+      'Questa vista non indica se la capacità è completa.';
 
   @override
   String get detailAssociationActionUnavailable =>
-      'Required human action: not established by this view.';
+      'Questa vista non indica quale intervento sia richiesto.';
 
   @override
   String get runtimeLeaseNotHealth =>
-      'An active asset lease shows registered presence. Only live registrations with eligible offering pins indicate capability availability. Expired registrations are retained for reference. Endpoint health is not measured.';
+      'Una registrazione attiva della risorsa ne indica la presenza. La capacità è disponibile solo con registrazioni valide collegate a offerte idonee. Le registrazioni scadute restano consultabili. Lo stato di salute del servizio non viene misurato.';
 
   @override
-  String get detailOutputAssociation => 'Output field association';
+  String get detailOutputAssociation => 'Associazione del campo di uscita';
 
   @override
   String providerReference(String id) {
@@ -1706,7 +1709,7 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get columnPublication => 'Publication';
+  String get columnPublication => 'Pubblicazione';
 
   @override
   String get approvals => 'Approvazioni';
@@ -1715,7 +1718,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get triage => 'Triage';
 
   @override
-  String get backToProviders => 'Back to Providers';
+  String get backToProviders => 'Torna ai provider';
 
   @override
   String get publicationCurrent => 'Attuale';
@@ -1751,58 +1754,61 @@ class AppLocalizationsIt extends AppLocalizations {
   String get detailDefinition => 'Definizione';
 
   @override
-  String get detailAgentDescription => 'Agent description';
+  String get detailAgentDescription => 'Descrizione agente';
 
   @override
-  String get detailHistoricalName => 'Historical resource name';
+  String get detailHistoricalName => 'Nome storico della risorsa';
 
   @override
-  String get detailMetadataRole => 'Source field or predicate';
+  String get detailMetadataRole => 'Campo o predicato di origine';
 
   @override
-  String get detailMetadataSource => 'Metadata source';
+  String get detailMetadataSource => 'Origine dei metadati';
 
   @override
-  String get detailMetadataSourceRevision => 'Metadata source revision';
+  String get detailMetadataSourceRevision =>
+      'Revisione della fonte dei metadati';
 
   @override
-  String get detailMetadataLanguage => 'Language';
+  String get detailMetadataLanguage => 'Lingua';
 
   @override
-  String get detailMetadataPredicate => 'Annotation predicate';
+  String get detailMetadataPredicate => 'Predicato dell’annotazione';
 
   @override
-  String get detailMetadataGraph => 'Annotation graph';
+  String get detailMetadataGraph => 'Grafo dell’annotazione';
 
   @override
-  String get detailOntologyNotDeclared => 'Ontology identity not declared';
+  String get detailOntologyNotDeclared =>
+      'Identità dell’ontologia non dichiarata';
 
   @override
-  String get detailMetadataOntology => 'Ontology identity';
+  String get detailMetadataOntology => 'Identità dell’ontologia';
 
   @override
-  String get detailMetadataEdition => 'Ontology edition';
+  String get detailMetadataEdition => 'Edizione dell’ontologia';
 
   @override
   String get detailShowTechnicalDetails => 'Mostra dettagli tecnici';
 
   @override
-  String get detailSelectRow => 'Select a row to inspect its declared meaning.';
+  String get detailSelectRow =>
+      'Seleziona una riga per esaminare il significato dichiarato.';
 
   @override
-  String get detailConceptDefinition => 'Concept definition';
+  String get detailConceptDefinition => 'Definizione del concetto';
 
   @override
-  String get detailProviderName => 'Provider name';
+  String get detailProviderName => 'Nome provider';
 
   @override
   String detailMappingSentence(String level, String source, String target) {
-    return 'This $level associates $source with $target.';
+    return '$level · $source è associato a $target.';
   }
 
   @override
   String detailCapabilityMappingSentence(String target) {
-    return 'This capability is associated with $target.';
+    return 'Questa capacità è associata a $target.';
   }
 
   @override
@@ -1906,35 +1912,35 @@ class AppLocalizationsIt extends AppLocalizations {
   String get detailVersionUnavailable => 'Versione non disponibile';
 
   @override
-  String get detailApiVersion => 'API version';
+  String get detailApiVersion => 'Versione API';
 
   @override
-  String get detailContractVersion => 'Contract version';
+  String get detailContractVersion => 'Versione contratto';
 
   @override
-  String get detailAssetOnly => 'Asset only';
+  String get detailAssetOnly => 'Solo risorsa';
 
   @override
-  String get detailOfferingRegistered => 'Offering registered';
+  String get detailOfferingRegistered => 'Offerta registrata';
 
   @override
-  String get detailLeaseScope => 'Registration scope';
+  String get detailLeaseScope => 'Ambito di registrazione';
 
   @override
-  String get detailFilterOffering => 'Only this offering';
+  String get detailFilterOffering => 'Solo questa offerta';
 
   @override
-  String get detailFilterCapability => 'Only this capability';
+  String get detailFilterCapability => 'Solo questa capacità';
 
   @override
   String get detailNoMatches =>
-      'No matching runtime registrations for this offering.';
+      'Nessuna registrazione in esecuzione corrisponde a questa offerta.';
 
   @override
-  String get detailRegistrationLease => 'Provider lease';
+  String get detailRegistrationLease => 'Validità del provider';
 
   @override
-  String get detailCurrentScope => 'Selected offering';
+  String get detailCurrentScope => 'Offerta selezionata';
 
   @override
   String get approvalAdded => 'Aggiunta';
@@ -1956,12 +1962,24 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String reviewAutoCount(int count) {
-    return '$count automatiche';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count automatiche',
+      one: '1 automatica',
+    );
+    return '$_temp0';
   }
 
   @override
   String reviewAiCount(int count) {
-    return '$count assistite da IA';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count assistite da IA',
+      one: '1 assistita da IA',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2003,15 +2021,15 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get detailCapabilitiesIntro =>
-      'Canonical capability meaning and the provider offering are shown separately.';
+      'Il significato canonico della capacità e l’offerta del provider sono mostrati separatamente.';
 
   @override
   String get detailContractsIntro =>
-      'Select an interaction contract to inspect declared inputs and outputs.';
+      'Seleziona un contratto di interazione per esaminare ingressi e uscite dichiarati.';
 
   @override
   String get detailMappingIntro =>
-      'Associations express only the granularity supported by the selected evidence.';
+      'Il dettaglio delle associazioni dipende dalle informazioni disponibili nella fonte selezionata.';
 
   @override
   String get detailHistoryIntro =>
@@ -2024,16 +2042,18 @@ class AppLocalizationsIt extends AppLocalizations {
   String get detailDescription => 'Descrizione';
 
   @override
-  String get detailAgent => 'Agent';
+  String get detailAgent => 'Agente';
 
   @override
-  String get detailTechnicalName => 'Source operation or tool name';
+  String get detailTechnicalName =>
+      'Nome originale dell’operazione o dello strumento';
 
   @override
-  String get detailProviderDescription => 'Provider description';
+  String get detailProviderDescription => 'Descrizione provider';
 
   @override
-  String get detailOfferingDescription => 'Provider offering description';
+  String get detailOfferingDescription =>
+      'Descrizione dell’offerta del provider';
 
   @override
   String get detailVersion => 'Versione';
@@ -2048,50 +2068,50 @@ class AppLocalizationsIt extends AppLocalizations {
   String get detailOfferingRevision => 'Revisione dell’offerta';
 
   @override
-  String get detailAssetRevision => 'Asset revision';
+  String get detailAssetRevision => 'Revisione della risorsa';
 
   @override
-  String get searchCapabilities => 'Search capabilities';
+  String get searchCapabilities => 'Cerca capacità';
 
   @override
   String get clearSearch => 'Cancella ricerca';
 
   @override
-  String get backToCapabilities => 'Back to capabilities';
+  String get backToCapabilities => 'Torna alle capacità';
 
   @override
-  String get semanticView => 'Semantic View';
+  String get semanticView => 'Vista semantica';
 
   @override
-  String get direction => 'Direction';
+  String get direction => 'Direzione';
 
   @override
-  String get providerProperty => 'Provider property';
+  String get providerProperty => 'Proprietà del provider';
 
   @override
-  String get semanticSource => 'Semantic source';
+  String get semanticSource => 'Fonte semantica';
 
   @override
   String get legacyProviderScope =>
-      'Provider-wide results. This source does not establish offering scope.';
+      'Risultati dell’intero provider. Questa fonte non specifica l’offerta.';
 
   @override
-  String get contractFormat => 'Format';
+  String get contractFormat => 'Formato';
 
   @override
-  String get contractNullable => 'Nullable';
+  String get contractNullable => 'Ammette valori nulli';
 
   @override
-  String get contractItems => 'Array items';
+  String get contractItems => 'Elementi dell’elenco';
 
   @override
-  String get contractCardinality => 'Cardinality';
+  String get contractCardinality => 'Cardinalità';
 
   @override
   String get detailContract => 'Contratto';
 
   @override
-  String get detailContractRevision => 'Contract revision';
+  String get detailContractRevision => 'Revisione del contratto';
 
   @override
   String get detailTechnicalReferencesAndProvenance =>
@@ -2099,16 +2119,16 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get contractMembersUnavailable =>
-      'No published contract members are available.';
+      'Nessun elemento pubblicato del contratto disponibile.';
 
   @override
-  String get contractOperations => 'Operations';
+  String get contractOperations => 'Operazioni';
 
   @override
-  String get contractTools => 'Tools';
+  String get contractTools => 'Strumenti';
 
   @override
-  String get contractSkills => 'Skills';
+  String get contractSkills => 'Competenze';
 
   @override
   String get contractInput => 'Ingresso';
@@ -2117,114 +2137,114 @@ class AppLocalizationsIt extends AppLocalizations {
   String get contractOutput => 'Uscita';
 
   @override
-  String get contractMetadata => 'Metadata';
+  String get contractMetadata => 'Metadati';
 
   @override
-  String get contractMethod => 'Method';
+  String get contractMethod => 'Metodo';
 
   @override
-  String get contractPath => 'API path';
+  String get contractPath => 'Percorso API';
 
   @override
-  String get contractOperationId => 'Operation ID';
+  String get contractOperationId => 'ID operazione';
 
   @override
-  String get contractToolName => 'Tool name';
+  String get contractToolName => 'Nome strumento';
 
   @override
-  String get contractSkillId => 'Skill identifier';
+  String get contractSkillId => 'Identificativo competenza';
 
   @override
-  String get contractAgentVersion => 'Agent version';
+  String get contractAgentVersion => 'Versione agente';
 
   @override
-  String get contractProtocolVersion => 'Protocol version';
+  String get contractProtocolVersion => 'Versione protocollo';
 
   @override
-  String get contractInteractionMode => 'Interaction mode';
+  String get contractInteractionMode => 'Modalità di interazione';
 
   @override
-  String get contractTransport => 'Transport';
+  String get contractTransport => 'Trasporto';
 
   @override
-  String get contractInputModes => 'Input modes';
+  String get contractInputModes => 'Modalità di ingresso';
 
   @override
-  String get contractOutputModes => 'Output modes';
+  String get contractOutputModes => 'Modalità di uscita';
 
   @override
-  String get contractProtocol => 'Protocol';
+  String get contractProtocol => 'Protocollo';
 
   @override
-  String get contractNoFields => 'No fields declared.';
+  String get contractNoFields => 'Nessun campo dichiarato.';
 
   @override
   String get contractSchemaUnavailable =>
-      'Structured fields are not declared or available from this source.';
+      'Campi strutturati non dichiarati o non disponibili da questa fonte.';
 
   @override
   String get contractPartialSchema =>
-      'Only supported declared fields are shown.';
+      'Sono mostrati solo i campi dichiarati supportati.';
 
   @override
-  String get contractFieldName => 'Name';
+  String get contractFieldName => 'Nome';
 
   @override
-  String get contractDataType => 'Data type';
+  String get contractDataType => 'Tipo di dato';
 
   @override
-  String get contractRequired => 'Required';
+  String get contractRequired => 'Obbligatorio';
 
   @override
   String get contractUnknown => 'Sconosciuto';
 
   @override
-  String get contractYes => 'Yes';
+  String get contractYes => 'Sì';
 
   @override
   String get contractNo => 'No';
 
   @override
-  String get contractAllowedValues => 'Allowed values';
+  String get contractAllowedValues => 'Valori consentiti';
 
   @override
-  String get contractParameter => 'Parameter';
+  String get contractParameter => 'Parametro';
 
   @override
-  String get contractRequestBody => 'Request body';
+  String get contractRequestBody => 'Corpo della richiesta';
 
   @override
-  String get contractResponseBody => 'Response body';
+  String get contractResponseBody => 'Corpo della risposta';
 
   @override
-  String get contractDeclaredSchema => 'Declared schema';
+  String get contractDeclaredSchema => 'Schema dichiarato';
 
   @override
-  String get detailSourceId => 'Source ID';
+  String get detailSourceId => 'ID origine';
 
   @override
   String get detailSourceRevision => 'Revisione di origine';
 
   @override
-  String get detailBindingRevision => 'Binding revision';
+  String get detailBindingRevision => 'Revisione del collegamento';
 
   @override
-  String get detailTarget => 'Business concept';
+  String get detailTarget => 'Concetto aziendale';
 
   @override
-  String get detailProviderField => 'Provider field or capability';
+  String get detailProviderField => 'Campo o capacità del provider';
 
   @override
-  String get detailBusinessSource => 'Business source';
+  String get detailBusinessSource => 'Fonte aziendale';
 
   @override
-  String get detailEnterpriseCatalog => 'Enterprise Catalog';
+  String get detailEnterpriseCatalog => 'Catalogo aziendale';
 
   @override
-  String get detailKarabakomNative => 'Karabakom Native';
+  String get detailKarabakomNative => 'Karabakom nativo';
 
   @override
-  String get detailSourceUnavailable => 'Source unavailable';
+  String get detailSourceUnavailable => 'Fonte non disponibile';
 
   @override
   String get detailUnnamedResource => 'Risorsa senza nome';
@@ -2236,7 +2256,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get detailOntology => 'Ontologia';
 
   @override
-  String get detailCategory => 'Category';
+  String get detailCategory => 'Categoria';
 
   @override
   String get detailEvidence => 'Evidenze';
@@ -2245,24 +2265,24 @@ class AppLocalizationsIt extends AppLocalizations {
   String get detailSelector => 'Selettore';
 
   @override
-  String get detailInstance => 'Instance';
+  String get detailInstance => 'Istanza';
 
   @override
   String detailInstanceReference(String reference) {
-    return 'Instance · ref $reference';
+    return 'Istanza · rif. $reference';
   }
 
   @override
-  String get detailAuthorizedCapabilities => 'Authorized capabilities';
+  String get detailAuthorizedCapabilities => 'Capacità autorizzate';
 
   @override
-  String get detailLastHeartbeat => 'Last heartbeat';
+  String get detailLastHeartbeat => 'Ultimo segnale';
 
   @override
   String get detailEventSupersession => 'Sostituzione';
 
   @override
-  String get detailExpiration => 'Expires at';
+  String get detailExpiration => 'Scadenza';
 
   @override
   String get detailEvent => 'Evento';
@@ -2274,7 +2294,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get detailEventId => 'ID evento';
 
   @override
-  String get detailAffectedResource => 'Affected resource';
+  String get detailAffectedResource => 'Risorsa interessata';
 
   @override
   String get detailAffectedRevision => 'Revisione interessata';
@@ -2292,7 +2312,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get detailEventWithdrawal => 'Ritiro';
 
   @override
-  String get loadingProviderDetail => 'Loading provider details';
+  String get loadingProviderDetail => 'Caricamento dettagli provider';
 
   @override
   String get providerUnavailableInView =>
@@ -2304,31 +2324,33 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get noProviderSections =>
-      'No provider sections are available in this view.';
+      'Nessuna sezione del provider disponibile in questa vista.';
 
   @override
-  String get noProviderCapabilities => 'No visible capabilities in this view.';
+  String get noProviderCapabilities =>
+      'Nessuna capacità visibile in questa vista.';
 
   @override
-  String get noProviderContracts => 'No visible contracts in this view.';
+  String get noProviderContracts =>
+      'Nessun contratto visibile in questa vista.';
 
   @override
   String get noProviderMappings =>
-      'No published semantic mapping evidence in this view.';
+      'Nessuna associazione semantica pubblicata visibile in questa vista.';
 
   @override
-  String get noVisibleInstances => 'No visible instances observed.';
+  String get noVisibleInstances => 'Nessuna istanza visibile rilevata.';
 
   @override
   String get runtimeObservationUnavailable =>
-      'Runtime observation unavailable.';
+      'Osservazione in esecuzione non disponibile.';
 
   @override
   String get noProviderHistory =>
       'Nessuna pubblicazione visibile in questa vista.';
 
   @override
-  String get technicalReferenceCopied => 'Technical reference copied.';
+  String get technicalReferenceCopied => 'Riferimento tecnico copiato.';
 
   @override
   String providerLastUpdated(String time) {
@@ -2337,12 +2359,12 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String runtimeObservedAt(String time) {
-    return 'Observed $time';
+    return 'Rilevato alle $time';
   }
 
   @override
   String runtimeObservationAttempted(String time) {
-    return 'Observation attempted $time';
+    return 'Tentativo di rilevamento alle $time';
   }
 
   @override
@@ -2362,7 +2384,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String copyTechnicalReference(String field) {
-    return 'Copy $field';
+    return 'Copia $field';
   }
 
   @override
@@ -2372,13 +2394,13 @@ class AppLocalizationsIt extends AppLocalizations {
   String get allOrigins => 'Tutte le origini';
 
   @override
-  String get allDomains => 'All domains';
+  String get allDomains => 'Tutti i domini';
 
   @override
-  String get allStatuses => 'All statuses';
+  String get allStatuses => 'Tutti gli stati';
 
   @override
-  String get visibility => 'Visibility';
+  String get visibility => 'Visibilità';
 
   @override
   String get currentProviders => 'Provider attuali';
@@ -2390,7 +2412,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get refresh => 'Aggiorna';
 
   @override
-  String get columnLease => 'Lease';
+  String get columnLease => 'Validità';
 
   @override
   String get columnProvider => 'Provider';
@@ -2399,10 +2421,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get columnOrigin => 'Origine';
 
   @override
-  String get columnDomain => 'Domain';
+  String get columnDomain => 'Dominio';
 
   @override
-  String get columnLastUpdated => 'Last updated';
+  String get columnLastUpdated => 'Ultimo aggiornamento';
 
   @override
   String get originNative => 'Nativa';
@@ -2417,16 +2439,16 @@ class AppLocalizationsIt extends AppLocalizations {
   String get originA2a => 'A2A';
 
   @override
-  String get domainBanking => 'Banking';
+  String get domainBanking => 'Banche';
 
   @override
-  String get domainInsurance => 'Insurance';
+  String get domainInsurance => 'Assicurazioni';
 
   @override
-  String get domainManufacturing => 'Manufacturing';
+  String get domainManufacturing => 'Industria';
 
   @override
-  String get domainUnclassified => 'Unclassified';
+  String get domainUnclassified => 'Non classificato';
 
   @override
   String get leaseActive => 'Attiva';
@@ -2458,27 +2480,27 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get registryUnavailable =>
-      'Unable to load providers. Check the connection and refresh.';
+      'Impossibile caricare i provider. Verifica la connessione e aggiorna.';
 
   @override
   String get leaseRefreshUnavailable =>
-      'Lease status could not be refreshed. Use Refresh to reload the page.';
+      'Impossibile aggiornare la validità. Premi Aggiorna per ricaricare la pagina.';
 
   @override
-  String get emptyProviders => 'No current providers are published.';
+  String get emptyProviders => 'Nessun provider attualmente pubblicato.';
 
   @override
   String get noMatchingProviders => 'Nessun provider corrisponde ai filtri.';
 
   @override
   String get selectCapabilityForSection =>
-      'Select a capability to view this section.';
+      'Seleziona una capacità per vedere questa sezione.';
 
   @override
-  String get loadingProviders => 'Loading providers';
+  String get loadingProviders => 'Caricamento provider';
 
   @override
-  String get pageSize => 'Page size';
+  String get pageSize => 'Righe per pagina';
 
   @override
   String pageNumber(int number) {
@@ -2959,163 +2981,164 @@ class AppLocalizationsIt extends AppLocalizations {
   String get aiAdministration => 'Intelligenza artificiale';
 
   @override
-  String get aiProvidersTab => 'Providers';
+  String get aiProvidersTab => 'Provider';
 
   @override
-  String get aiUsageTab => 'Usage';
+  String get aiUsageTab => 'Utilizzo';
 
   @override
   String get aiActivationNote =>
-      'Activation selects a provider. Approve registration data sharing separately in Usage.';
+      'L’attivazione seleziona un provider. Approva separatamente la condivisione dei dati di registrazione in Utilizzo.';
 
   @override
-  String get aiAssistance => 'AI assistance';
+  String get aiAssistance => 'Assistenza IA';
 
   @override
-  String get aiMatching => 'Assist with registration';
+  String get aiMatching => 'Assistenza alla registrazione';
 
   @override
   String get aiMatchingHelp =>
-      'Karabakom matches automatically first. With approval, AI can help with unresolved business meanings.';
+      'Karabakom cerca prima una corrispondenza automatica. Con la tua approvazione, l’IA può aiutare a chiarire i significati aziendali irrisolti.';
 
   @override
-  String get aiSharing => 'Data sharing';
+  String get aiSharing => 'Condivisione dei dati';
 
   @override
-  String get aiPermission => 'Allow sharing with this provider';
+  String get aiPermission => 'Consenti la condivisione con questo provider';
 
   @override
   String get aiProjection =>
-      'Semantic metadata v2 includes operation names, summaries and descriptions, field names, titles, descriptions, types, formats, parent names, roles, scalar output flags and eligible shortlisted definitions from standard ontologies and the Enterprise Catalog. Candidates may include names, labels, synonyms, business definitions, capability and property descriptions and semantic types. Credentials, examples, schemas, runtime values, internal IDs, full catalogs, graphs and complete payloads are excluded.';
+      'I metadati semantici v2 includono nomi, sintesi e descrizioni delle operazioni, nomi, titoli, descrizioni e tipi dei campi, formati, nomi degli elementi superiori, ruoli, indicatori di uscita scalare e definizioni idonee preselezionate dalle ontologie standard e dal catalogo aziendale. Le proposte possono includere nomi, etichette, sinonimi, definizioni aziendali, descrizioni di capacità e proprietà e tipi semantici. Sono esclusi credenziali, esempi, schemi, valori in esecuzione, ID interni, cataloghi completi, grafi e messaggi integrali.';
 
   @override
   String get aiFuture =>
-      'Allow automatic sharing with this provider and model for future eligible registrations from all installed sources, including eligible Enterprise Catalog definitions. Switching or deactivating the provider clears permission.';
+      'Consenti la condivisione automatica con questo provider e modello per le future registrazioni idonee da tutte le fonti installate, comprese le definizioni idonee del catalogo aziendale. Il cambio o la disattivazione del provider revoca il permesso.';
 
   @override
   String get aiExcluded =>
-      'Text checks can miss confidential information. Revoking permission cannot recall data already sent.';
+      'I controlli sul testo potrebbero non rilevare informazioni riservate. La revoca non recupera i dati già inviati.';
 
   @override
   String get aiResponsibility =>
-      'Confirm that eligible registration text may leave this installation and that the recipient account, retention, training, residency and subprocessors are acceptable. Revoke permission if these change.';
+      'Conferma che i testi idonei possano uscire dall’installazione e che siano accettabili l’account destinatario, la conservazione, l’uso per addestramento, la localizzazione dei dati e i subfornitori. Revoca il permesso in caso di variazioni.';
 
   @override
-  String get aiWhatShared => 'What data is shared?';
+  String get aiWhatShared => 'Quali dati vengono condivisi?';
 
   @override
   String get aiTransportLimit =>
-      'Transport connections · 10 maximum across the server';
+      'Connessioni di trasporto · Massimo 10 per l’intero server';
 
   @override
-  String get aiConfirmSharing => 'Allow future sharing?';
+  String get aiConfirmSharing => 'Consentire la condivisione futura?';
 
   @override
-  String get aiAgree => 'I agree';
+  String get aiAgree => 'Accetto';
 
   @override
   String get triageRestricted =>
       'Condivisione bloccata. Verifica nomi, descrizioni e idoneità del catalogo oppure risolvi localmente.';
 
   @override
-  String get aiLimits => 'Processing limits';
+  String get aiLimits => 'Limiti di elaborazione';
 
   @override
-  String get aiConcurrency => 'Concurrent AI requests';
+  String get aiConcurrency => 'Richieste IA simultanee';
 
   @override
-  String get aiQueue => 'Pending jobs';
+  String get aiQueue => 'Attività in attesa';
 
   @override
-  String get aiAdvanced => 'Advanced settings';
+  String get aiAdvanced => 'Impostazioni avanzate';
 
   @override
-  String get aiDeadline => 'Whole job including wait (seconds)';
+  String get aiDeadline => 'Durata totale inclusa l’attesa (secondi)';
 
   @override
-  String get aiShortlist => 'Candidates per target';
+  String get aiShortlist => 'Proposte per elemento';
 
   @override
-  String get aiTokens => 'Output tokens per call';
+  String get aiTokens => 'Token in uscita per chiamata';
 
   @override
-  String get aiRetries => 'Local capacity retries';
+  String get aiRetries => 'Nuovi tentativi per limiti di capacità locale';
 
   @override
-  String get aiDisabledStatus => 'Disabled';
+  String get aiDisabledStatus => 'Disabilitata';
 
   @override
-  String get aiMissingProvider => 'No active provider';
+  String get aiMissingProvider => 'Nessun provider attivo';
 
   @override
-  String get aiApprovalNeeded => 'Data sharing approval required';
+  String get aiApprovalNeeded => 'Serve l’approvazione per condividere i dati';
 
   @override
-  String get aiIncomplete => 'Configuration incomplete';
+  String get aiIncomplete => 'Configurazione incompleta';
 
   @override
-  String get aiReadyStatus => 'Ready';
+  String get aiReadyStatus => 'Pronta';
 
   @override
-  String get aiUnavailableStatus => 'Production assistance locked';
+  String get aiUnavailableStatus => 'Assistenza bloccata in produzione';
 
   @override
   String get aiLockedStatus =>
-      'Saved settings cannot start AI requests while production is locked.';
+      'Finché il blocco in produzione è attivo, le impostazioni salvate non possono avviare richieste IA.';
 
   @override
-  String get aiSelectProvider => 'Activate a configuration in Providers.';
+  String get aiSelectProvider => 'Attiva una configurazione in Provider.';
 
   @override
   String get aiBlockedProvider =>
-      'Check the active configuration and its network permissions in Providers.';
+      'Verifica la configurazione attiva e i permessi di rete in Provider.';
 
   @override
   String get aiNeedConsent =>
-      'Review the destination and approve sharing separately.';
+      'Verifica la destinazione e approva separatamente la condivisione.';
 
   @override
-  String get aiSavedStatus => 'Saved status';
+  String get aiSavedStatus => 'Stato salvato';
 
   @override
-  String get aiSavedUsage => 'Usage settings saved.';
+  String get aiSavedUsage => 'Impostazioni di utilizzo salvate.';
 
   @override
   String get aiStaleUsage =>
-      'Configuration changed. Your draft was not applied. Reload to review the latest provider and settings before deciding again.';
+      'Configurazione modificata. La bozza non è stata applicata. Ricarica e verifica provider e impostazioni aggiornati prima di decidere di nuovo.';
 
   @override
   String get aiUnknownUsage =>
-      'Save outcome uncertain. Reload and verify the saved settings before trying again.';
+      'Esito del salvataggio incerto. Ricarica e verifica le impostazioni salvate prima di riprovare.';
 
   @override
-  String get aiRetryUsage => 'Could not load settings. Reload to try again.';
+  String get aiRetryUsage =>
+      'Impossibile caricare le impostazioni. Ricarica per riprovare.';
 
   @override
   String get aiInvalidUsage =>
-      'Settings rejected. Check the limits and sharing permission.';
+      'Impostazioni rifiutate. Verifica limiti e permesso di condivisione.';
 
   @override
-  String get aiSaveUsage => 'Save';
+  String get aiSaveUsage => 'Salva';
 
   @override
-  String get aiDraftUsage => 'Unsaved changes';
+  String get aiDraftUsage => 'Modifiche non salvate';
 
   @override
-  String get aiRangeError => 'Outside the allowed range';
+  String get aiRangeError => 'Valore fuori dai limiti';
 
   @override
-  String get aiCurrentDestination => 'Active destination';
+  String get aiCurrentDestination => 'Destinazione attiva';
 
   @override
-  String get aiChanges => 'Changed since last load';
+  String get aiChanges => 'Modificata dall’ultimo caricamento';
 
   @override
-  String get aiLastKnown => 'Last known status';
+  String get aiLastKnown => 'Ultimo stato noto';
 
   @override
   String get aiUpdatedUsage =>
-      'Latest settings loaded. Review before making changes.';
+      'Impostazioni aggiornate caricate. Verificale prima di modificarle.';
 
   @override
   String get offManual => 'Correzione manuale';
@@ -3707,4 +3730,8 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get domainSmartBuildings => 'Edifici intelligenti';
+
+  @override
+  String get triageAdminEmpty =>
+      'L’amministratore locale non può esaminare le eccezioni private. Per verificarle, accedi con un account autorizzato alla revisione.';
 }

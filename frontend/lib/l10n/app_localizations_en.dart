@@ -3684,4 +3684,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get domainSmartBuildings => 'Smart Buildings';
+
+  @override
+  String get triageAdminEmpty =>
+      'The local administrator cannot review private exceptions. Sign in with an authorized reviewer account to check them.';
 }

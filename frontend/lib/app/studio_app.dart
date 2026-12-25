@@ -61,6 +61,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool local = false, showSecret = false, checking = false;
   AuthFailure? failure;
   String version = '';
+  Locale loginLanguage = const Locale('en');
 
   @override
   void initState() {
@@ -84,7 +85,7 @@ class _LoginScreenState extends State<LoginScreen> {
   void _refresh() {
     if (!mounted) return;
     if (!auth.authenticated) {
-      widget.onLanguage?.call(const Locale('en'));
+      widget.onLanguage?.call(loginLanguage);
       // Menus and confirmation routes can outlive the authenticated home.
       Navigator.of(context).popUntil((route) => route.isFirst);
     }
@@ -393,11 +394,20 @@ class _LoginScreenState extends State<LoginScreen> {
                                     initialValue: Localizations.localeOf(
                                       context,
                                     ).languageCode,
+                                    onSelected: (value) {
+                                      loginLanguage = Locale(value);
+                                      widget.onLanguage?.call(loginLanguage);
+                                    },
                                     itemBuilder: (_) => [
                                       PopupMenuItem(
                                         value: 'en',
                                         child: Text(strings.englishLanguage),
                                       ),
+                                      if (widget.onLanguage != null)
+                                        const PopupMenuItem(
+                                          value: 'it',
+                                          child: Text('Italiano'),
+                                        ),
                                     ],
                                     child: ConstrainedBox(
                                       constraints: const BoxConstraints(
@@ -414,7 +424,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                           const SizedBox(width: 8),
                                           Flexible(
                                             child: Text(
-                                              strings.englishLanguage,
+                                              strings.localeName == 'it'
+                                                  ? 'Italiano'
+                                                  : strings.englishLanguage,
                                               style: const TextStyle(
                                                 color: ink,
                                                 fontWeight: FontWeight.w500,

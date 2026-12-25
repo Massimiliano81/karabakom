@@ -10,6 +10,23 @@ import 'package:karabakom_studio/app/studio_app.dart';
 import 'package:karabakom_studio/auth/auth_service.dart';
 
 void main() {
+  testWidgets('empty administrator Triage explains private review access', (
+    tester,
+  ) async {
+    final workspace = await _Workspace.open(tester);
+    workspace.searches.single.reply(_page('First'));
+    await tester.pumpAndSettle();
+    workspace.approval = (_) => http.Response(
+      '{"head":"h","more":false,"items":[]}',
+      200,
+    );
+    await tester.tap(find.text('Triage'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('cannot review private exceptions'), findsOneWidget);
+    expect(find.text('No matching registrations.'), findsNothing);
+    await workspace.close();
+  });
+
   testWidgets('Triage filters the full group and avoids inferred causes', (tester) async {
     final workspace = await _Workspace.open(tester);
     workspace.searches.single.reply(_page('First'));

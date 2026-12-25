@@ -196,3 +196,52 @@ allowed a fresh complete traversal. Counts below cover completed runs.
 
 Keep the remaining labels, Triage explanation and visual review open.
 R3 and external distribution remain on hold.
+
+## Language and declaration follow-up
+
+25 December 2026. Findings 3 and 4 and the Triage part of finding 5 are
+implemented for review. The earlier observations describe the baseline.
+
+- The [mapping row](../../frontend/lib/app/provider_detail_models.dart)
+  takes the name from the exact OpenAPI parameter path produced by the
+  [contract adapter](../../libraries/karabakom-integration/src/main/java/org/karabakom/integration/MatchingSelectorAdapter.java).
+  A whole request or response schema has no declared property name and
+  uses the existing localized fallback. A property literally called
+  `schema` keeps its name. Full selector components remain in details.
+  No lookup by label, cross-contract join or change to semantic evidence.
+- The [login selector](../../frontend/lib/app/studio_app.dart) offers both
+  languages. English remains the initial default. Sign-out restores the
+  language chosen at login. A language change inside a signed-in session
+  stays scoped to that session. There is no new browser storage.
+- The 445 missing Italian entries were supplied. All 1,130 English message
+  keys now have Italian entries. Provider text, catalog data, IDs and
+  technical values retain their original language. One automatic or
+  AI-assisted association uses the singular.
+- [Triage](../../frontend/lib/app/triage.dart) explains the private review
+  restriction to a Local Administrator after a successful empty result.
+  The text neither asserts that exceptions exist nor supplies counts.
+  Other users retain the ordinary empty result. Errors and populated
+  queues retain their existing handling. No permissions changed.
+
+### Checks for these fixes
+
+Static analysis passed. All 69 targeted Flutter tests passed across
+[login](../../frontend/test/login_test.dart), [models](../../frontend/test/registry_models_test.dart)
+and [Registry](../../frontend/test/registry_screen_test.dart). Cases include
+two operations sharing a parameter name, input and output properties,
+unnamed bodies, Italian counts, switching languages before login, a session
+reset and the administrator's empty Triage.
+
+The Web release build passed with local assets and the existing CupertinoIcons
+warning. In Chromium at 1440 × 900 the built login page switched from English
+to Italian with a simulated public sign-in configuration. The heading, SSO
+and Local Administrator controls were readable. No external requests or
+browser errors were recorded. No live sign-in was attempted in this check.
+
+The full Flutter run remains NOT PASS. 205 tests passed and the same four
+visual tests failed. All 11 actual failure images were byte-identical to
+the earlier Linux captures. References were not regenerated. Resource
+coverage does not prove that every translated label fits every screen.
+Keep the paired authenticated Web and Windows walkthrough, a real reviewer
+session and independent review open. Navigation and role layout remain
+proposals pending maintainer review.

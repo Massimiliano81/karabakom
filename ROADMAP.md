@@ -1,5 +1,17 @@
 # Accepted first-public-release roadmap
 
+## Studio language and declaration fixes before R3
+
+**25 December 2026 · In review.** [Studio checks](docs/analysis/studio-pre-r3-readability.md#language-and-declaration-follow-up)
+cover OpenAPI field names, English and Italian login, message coverage
+and the explanation for Local Administrators when Triage is empty.
+Permissions, matching and publication are unchanged.
+
+Next review the proposed menu and permission display with the maintainer.
+Keep the paired human Web and Windows walkthrough, authorized reviewer
+session, visual comparisons, independent review, local Docker and hardware
+checks and redistribution decisions open. R3 has not started.
+
 ## Studio review before R3
 
 **25 December 2026 · Offline text and approval pagination fixes in review.**
@@ -9,8 +21,7 @@ record a fresh Web login without external fonts and two complete traversals
 of the 97 pending reviews, in English and Italian. No timeout or access
 policy changed. This is a local Manufacturing result.
 
-Next address the input label that reads `schema`, incomplete Italian controls
-and the role-specific Triage explanation. The menu proposals await approval.
+The follow-up above addresses field labels, Italian messages and Triage. The menu proposals await approval.
 Keep the visual comparisons and paired Web and Windows walkthrough open.
 Local Docker and hardware checks, redistribution rights and independent
 review are pending. R3 has not started. No candidate freeze or release.
@@ -659,7 +670,7 @@ The approved first-release navigation follows this order.
 
 Preserve the [approved login and Enterprise Compact header](docs/studio-design-conventions.md),
 original logo, pagination and green/orange/red/gray lease indicators. Keep the
-language menu with English as the only supported locale. Validation results
+language menu available in English and Italian, including before sign-in. Validation results
 belong to the selected publication, proposal or private exception.
 One screen has one clear responsibility. Use shared visual
 components, consistent terminology and progressive disclosure. Separate

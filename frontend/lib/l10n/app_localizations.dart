@@ -6871,6 +6871,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Smart Buildings'**
   String get domainSmartBuildings;
+
+  /// No description provided for @triageAdminEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The local administrator cannot review private exceptions. Sign in with an authorized reviewer account to check them.'**
+  String get triageAdminEmpty;
 }
 
 class _AppLocalizationsDelegate

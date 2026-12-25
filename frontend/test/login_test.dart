@@ -10,6 +10,28 @@ import 'package:karabakom_studio/app/studio_app.dart';
 import 'package:karabakom_studio/auth/auth_service.dart';
 
 void main() {
+  testWidgets('Italian can be selected before login and survives a reset', (
+    tester,
+  ) async {
+    final service = AuthenticationService();
+    addTearDown(service.dispose);
+    await tester.pumpWidget(StudioApp(authenticationService: service));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Interface language'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Italiano').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Connettiti a un server Karabakom'), findsOneWidget);
+    service.clear();
+    await tester.pumpAndSettle();
+    expect(find.text('Connetti'), findsOneWidget);
+    await tester.tap(find.byTooltip('Lingua dell’interfaccia'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Connect'), findsOneWidget);
+  });
+
   testWidgets('Studio bundles the default font for offline login', (_) async {
     final manifest =
         jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;
