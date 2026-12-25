@@ -135,13 +135,36 @@ def stage(cache, output, lock):
         folder.rename(output)
 
 
+def check_entries(lib, rows):
+    """Recheck the resources themselves before comparing with private sources."""
+    grouped = {}
+    for row in rows.values():
+        name, entry = row["entry"].split("!", 1)
+        require(Path(name).name == name and name.endswith(".jar"), name)
+        entries = grouped.setdefault(name, {})
+        require(entry not in entries, entry)
+        entries[entry] = row["SHA256"]
+    for name, entries in grouped.items():
+        path = lib / name
+        require(not path.is_symlink() and path.is_file(), name)
+        with ZipFile(path) as jar:
+            require(len(jar.namelist()) == len(set(jar.namelist())), name)
+            for entry, expected in entries.items():
+                require(digest(jar.read(entry)) == expected, entry)
+
+
 def evidence(cache, lock, payload):
     for name, item in lock["evidence"].items():
         check(cache / name, item["sha256"])
     notices = payload / "notices"
     require((notices / "licenses/source-lock.json").read_bytes() == LOCK.read_bytes(), "payload lock")
     rows = json.loads((notices / "semantic.json").read_bytes())
+    require(len(rows) == 247, "semantic manifest coverage")
+    check_entries(payload / "lib", rows)
     decision = json.loads((notices / "external/bian/distribution-admission.json").read_bytes())
+    require(decision == json.loads((ROOT / "ontology/karabakom-ontology-bian/src/main/resources"
+                                    / "external/bian/distribution-admission.json").read_bytes()),
+            "BIAN admission")
     with ZipFile(cache / "bian.zip") as bian:
         prefix = "public-" + decision["revision"] + "/"
         for source in decision["sources"]:

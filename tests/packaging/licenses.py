@@ -46,6 +46,21 @@ def notices():
     return shared, kit
 
 
+def review_metadata(data, omg=False):
+    """Literal references guide human review. They do not prove data extraction."""
+    numbers = re.findall(rb"\bISO[ /_-]*(\d{3,5})\b", data, re.I)
+    result = {"isoReferences": sorted({int(n) for n in numbers})}
+    if omg:
+        versions = re.findall(rb"owl:versionIRI\s*<([^>]+)>", data)
+        require(len(versions) == 1 and versions[0].startswith(b"https://www.omg.org/spec/"),
+                "OMG version")
+        require(b"Copyright (c)" in data and
+                (b"opensource.org/licenses/MIT" in data or b"Permission is hereby granted" in data),
+                "OMG attribution")
+        result["versionIRI"] = versions[0].decode()
+    return result
+
+
 def inventory():
     with (LICENSES / "ontology-inventory.csv").open(encoding="utf-8-sig", newline="") as stream:
         rows = [r for r in csv.DictReader(stream) if not r["Artifact or download"].startswith("http")]
@@ -62,6 +77,7 @@ def inventory():
         else:
             data = (ROOT / path).read_bytes()
         require(digest(data) == row["SHA256"] and len(data) == int(row["Bytes"]), path)
+        row.update(review_metadata(data, "/external/omg/" in path))
         if row["License"] in ("Unknown", "") or row["Distribution classification"] == "LEGAL REVIEW REQUIRED":
             print("HOLD detached redistribution:", path)
             require(row["Ontology"] == "Matching evidence", path)
@@ -98,6 +114,7 @@ def verify_bian(archive, kit):
 
 def verify_jars(shared, kit, rows):
     modules = ontology_modules(ROOT)
+    require(len(modules) == len(set(modules)) == 15, "all 15 ontology modules required")
     projects = library_artifacts(ROOT)
     jars = {p.name: p for p in projects if p.name.startswith("karabakom-server-")}
     covered = set()
@@ -234,7 +251,10 @@ def semantic_manifest(rows, kit):
             require(item["sha256"] == row["SHA256"], path)
         original = item.get("originalSha256", row["SHA256"] if family else None)
         change = "as packaged from source"
-        if "originalLocation" in item:
+        if family == "omg":
+            # Official document metadata was checked. Raw upstream bytes were unavailable.
+            original = None
+        elif "originalLocation" in item:
             change = "RDF/XML to Turtle"
             require(rows[path.split(RESOURCE)[0] + RESOURCE + item["originalLocation"]]["SHA256"] == original, path)
         elif family == "fhir":
@@ -244,18 +264,25 @@ def semantic_manifest(rows, kit):
             change, original = "BOM extraction, see external/bian/data/evidence.ttl", None
         elif family == "bian":
             original = None
+        elif family == "ssn":
+            source = sources[Path(entry).name]
+            require(source["sha256"] == row["SHA256"], entry)
+            row["Upstream source URL if catalogued locally"] = source["url"]
+            files.append("licenses/source-lock.json")
         elif family == "fibo" or entry.startswith("std/shacl"):
             source = sources["prod.ttl.zip" if family == "fibo" else "jena-shacl-6.3.0-sources.jar"]
             row["Upstream source URL if catalogued locally"] = source["url"]
             original = row["SHA256"]
             files.append("licenses/source-lock.json")
         fields = ("Ontology", "Publisher", "Edition", "Official URL", "License", "Attribution",
-                  "Upstream source URL if catalogued locally", "SHA256", "entry")
+                  "Upstream source URL if catalogued locally", "SHA256", "entry", "isoReferences")
         manifest[path] = {**{k: row[k] for k in fields}, "notices": files, "change": change,
                           "originalSha256": original, "distribution": "bundled, bytes verified",
                           "moduleDependencies": {"fibo": ["omg"], "iof": ["bfo"],
                                                  "saref4ener": ["saref"], "saref4grid": ["saref"]}.get(family, []),
                           "catalogDependencies": item.get("dependencies", [])}
+        if family == "omg":
+            manifest[path]["versionIRI"] = row["versionIRI"]
         if "banking-alignments" in path:
             manifest[path]["moduleDependencies"] = ["fibo", "omg", "bian"]
     require(len(manifest) == 247, "physical semantic coverage")

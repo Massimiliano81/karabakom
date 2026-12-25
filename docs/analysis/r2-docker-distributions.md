@@ -1,6 +1,6 @@
 # R2 — Server and Studio distribution checks
 
-25 December 2026 · Partial verification · **Docker NOT_RUN**
+25 December 2026 · Accepted with limitations at `7f96f28c5de32ae2576c1af9f596ae104d6a39a0`. Docker and hardware checks deferred to the local environment · **Docker NOT_RUN**
 
 [Roadmap](../../ROADMAP.md#r2--docker-distribution-checks) · [Consolidation](r2-consolidation.md) · [Build guide](../platform-deployment.md#build-and-start-server-and-studio)
 

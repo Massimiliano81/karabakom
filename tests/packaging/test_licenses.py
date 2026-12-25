@@ -8,6 +8,19 @@ import licenses
 
 
 class NoticeTests(unittest.TestCase):
+    def test_iso_references_are_hints_not_rights_decisions(self):
+        data = b"ISO3166-1 ISO 3166 ISO 10383 iso-639 ISO4217 notISO123 ISO123456"
+        self.assertEqual({"isoReferences": [639, 3166, 4217, 10383]}, licenses.review_metadata(data))
+
+    def test_omg_requires_explicit_version_and_attribution(self):
+        version = b"owl:versionIRI <https://www.omg.org/spec/Commons/20221101/Collections/>"
+        terms = b"Copyright (c) example http://opensource.org/licenses/MIT"
+        metadata = licenses.review_metadata(version + terms, omg=True)
+        self.assertTrue(metadata["versionIRI"].endswith("/20221101/Collections/"))
+        for incomplete in (version, terms, version + version + terms):
+            with self.assertRaises(ValueError):
+                licenses.review_metadata(incomplete, omg=True)
+
     def test_explicit_shared_text(self):
         _, kit = licenses.notices()
         self.assertIn("licenses/mcp.txt", licenses.notice_files("mcp-core-2.2.0.jar", ["MIT License"], kit))

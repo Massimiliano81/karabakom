@@ -1,8 +1,18 @@
 # Accepted first-public-release roadmap
 
+## R2 — Redistribution review
+
+**25 December 2026 · Technical review submitted. External distribution on hold.**
+The [review record](docs/analysis/r2-redistribution-review.md) identifies
+the embedded country, subdivision, currency and market lists for a rights
+decision. All 15 ontology modules remain together. Keep the restrictions
+on detached exports and private source material. Docker and physical recovery
+checks move to the local environment. Repeat the final artifact and source
+delivery review under R3.13. No candidate has been frozen.
+
 ## R2 — Docker distribution checks
 
-**25 December 2026 · Partial verification under review.** [Checks and repeat instructions](docs/analysis/r2-docker-distributions.md).
+**25 December 2026 · Accepted with limitations at `7f96f28c5de32ae2576c1af9f596ae104d6a39a0`. Docker and hardware checks deferred to the local environment.** [Checks and repeat instructions](docs/analysis/r2-docker-distributions.md).
 The staged Server and a Web fixture passed local HTTPS checks across process
 restart. All 15 ontology modules matched. Docker, Compose and real Flutter
 assets remain NOT_RUN. Complete both image checks and the configured Registry
@@ -17,7 +27,7 @@ maps outstanding work to the [R3 acceptance matrix](#r3-acceptance-matrix)
 and [evidence register](docs/analysis/r3-qualification.csv). No candidate
 has been frozen. All 14 candidate scenarios remain NOT_RUN.
 
-**Next step** — Rebuild and install Server alone and Server with Studio
+**Deferred local checks** — Rebuild and install Server alone and Server with Studio
 on clean Docker hosts. Verify both with the same 15 ontology modules,
 persistent storage and restart. Close the other R2 obligations and complete
 the [final Studio review](#final-studio-readability-review-before-release)
@@ -678,8 +688,9 @@ with documented licensing limitations. Existing public Git exposure requires
 separate disposition. Preserve physical inclusion and history pending explicit
 authorization. Unresolved redistribution remains prohibited.
 
-* **R2 mandatory** — Resolve OMG/ISO-derived rights, complete FIBO and W3C/OGC
-  provenance and license determinations, resolve detached matching evidence,
+* **R2 mandatory** — Resolve [embedded data rights](docs/analysis/r2-redistribution-review.md),
+  obtain independent review of the documented FIBO and W3C/OGC terms,
+  keep detached matching evidence excluded pending separate authorization,
   verify the [source companion](docs/analysis/r2-distribution-sources.md) against the final image, complete credits,
   and verify the complete offline bundle with all 15 ontology modules.
 * **R3 mandatory** — Verify licensing on frozen artifacts and complete attribution

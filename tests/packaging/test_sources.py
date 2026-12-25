@@ -5,6 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+from zipfile import ZipFile
 
 import sources
 
@@ -15,6 +16,17 @@ class SourcesTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
         self.lock = json.loads(sources.LOCK.read_bytes())
+
+    def test_evidence_rechecks_jar_contents(self):
+        with ZipFile(self.root / "sample.jar", "w") as jar:
+            jar.writestr("source.ttl", b"sample")
+        row = {"entry": "sample.jar!source.ttl", "SHA256": sources.digest(b"sample")}
+        sources.check_entries(self.root, {"one": row})
+        with self.assertRaises(ValueError):
+            sources.check_entries(self.root, {"one": row, "two": row})
+        for change in ({"SHA256": "0" * 64}, {"entry": "../sample.jar!source.ttl"}):
+            with self.assertRaises(ValueError):
+                sources.check_entries(self.root, {"one": row | change})
 
     def test_pins_match_distribution(self):
         _, kit = sources.notices()
