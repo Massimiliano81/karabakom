@@ -1,8 +1,23 @@
 # Accepted first-public-release roadmap
 
+## R2 consolidation and R3 preparation
+
+**25 December 2026 · Consolidation submitted for review. Release blocked.**
+All 14 R2 increments are on one development branch and accepted within
+their documented limits. The [handover](docs/analysis/r2-consolidation.md)
+maps outstanding work to the [R3 acceptance matrix](#r3-acceptance-matrix)
+and [evidence register](docs/analysis/r3-qualification.csv). No candidate
+has been frozen. All 14 candidate scenarios remain NOT_RUN.
+
+**Next step** — Rebuild and install Server alone and Server with Studio
+on clean Docker hosts. Verify both with the same 15 ontology modules,
+persistent storage and restart. Close the other R2 obligations and complete
+the [final Studio review](#final-studio-readability-review-before-release)
+before freezing a candidate. Repeat installation on the frozen builds in R3.01.
+
 ## R2 — Operational recovery
 
-**25 December 2026 · Under review. R2 remains open.** [Operational checks](docs/analysis/r2-operational-recovery.md) cover interrupted intake, an exhausted temporary filesystem and isolated HTTPS recovery. See the [operator procedure](docs/platform-deployment.md#respond-to-a-storage-incident). Next, qualify physical storage failure and recovery on disposable hardware, verify both Docker variants and reconcile the remaining rights and delivery checks. Keep all 15 ontology modules together. Luna remains deferred. No release authorization.
+**25 December 2026 · Accepted with limitations at `d06e12528b077c93c6ef4c2707cc8475d9a4c7da`. R2 verification remains open.** [Operational checks](docs/analysis/r2-operational-recovery.md) cover interrupted intake, an exhausted temporary filesystem and isolated HTTPS recovery. See the [operator procedure](docs/platform-deployment.md#respond-to-a-storage-incident). Next, qualify physical storage failure and recovery on disposable hardware, verify both Docker variants and reconcile the remaining rights and delivery checks. Keep all 15 ontology modules together. Luna remains deferred. No release authorization.
 
 ## R2 — Complete distribution and source companion
 
@@ -147,7 +162,7 @@ Include optional registration enrichment in R2 and qualify both modes in R3 befo
 
 ## R3 — Qualification plan for mixed registrations
 
-**24 December 2026.** The [13 acceptance scenarios](#r3-acceptance-matrix) define the evidence required on the frozen candidate. Execution remains pending. Karabakom handles individual outcomes. Providers change a declaration only on explicit request. Consumers see only eligible published revisions within their grants. The [manual filter issue](#open-issue--manual-approvals-filter) and [deferred Studio review](#final-studio-readability-review-before-release) remain open.
+**25 December 2026.** The [14 acceptance scenarios](#r3-acceptance-matrix) define the evidence required on the frozen candidate. Execution remains pending. Karabakom handles individual outcomes. Providers change a declaration only on explicit request. Consumers see only eligible published revisions within their grants. The [manual filter issue](#open-issue--manual-approvals-filter) and [deferred Studio review](#final-studio-readability-review-before-release) remain open.
 
 ## D34.1.K.10 — First-release AI scope
 
@@ -386,17 +401,11 @@ relevant inputs remain equivalent.
 
 ## Critical path and release blockers
 
-The required path is **R1 product surface → R2 operable distribution → R3
-final release qualification → explicit maintainer release approval**. R1 and
-R2 may be developed independently where their interfaces are stable; R3 uses
-their final artifacts. The genuine blockers include the remaining Studio
-work for catalog, private duplicate grouping, quality and D34 ontology
-administration, persistent bounded application logging, official image/Compose
-and operator setup, targeted physical-failure
-recovery qualification, practical four-origin onboarding, release attribution
-review, all four R2 SDKs, and final-artifact qualification/demo. The qualified backend semantic
-engine, catalog, registration lifecycle and architecture are **not** release
-implementation gaps.
+R1 and R2 implementation records retain their original limits. Complete the
+[outstanding checks](docs/analysis/r2-consolidation.md) on packaging, recovery,
+rights, SDKs and Studio. Then freeze one candidate and run Level 4 qualification,
+including independent review and demonstration. Only the maintainer can
+authorize publication of the exact qualified artifacts.
 
 | Phase | Objective and approved scope | Deliverables and acceptance | Qualification; release block |
 | --- | --- | --- | --- |
@@ -470,7 +479,7 @@ demo and release approval gates.
 
 #### R3 acceptance matrix
 
-**24 December 2026 · Plan only. All rows NOT_RUN on the release candidate.** Apply the [offering lifecycle](docs/adr/0037-offering-qualification-lifecycle.md) on one frozen candidate after the [Studio review](#final-studio-readability-review-before-release). The [AR.10.12 review](docs/analysis/ar-10-12-h-review.md) and [REST/MCP checks](docs/analysis/ar-10-12-e-recovery.md#consumer-discovery-follow-up) supply fixtures and prior observations. They cannot establish a release result. Keep production AI locked throughout. Use isolated installations for policy variants and destructive recovery tests.
+**25 December 2026 · Plan only.** Record each result in the [qualification register](docs/analysis/r3-qualification.csv). Apply the [offering lifecycle](docs/adr/0037-offering-qualification-lifecycle.md) on one frozen candidate after the [Studio review](#final-studio-readability-review-before-release). The [AR.10.12 review](docs/analysis/ar-10-12-h-review.md) and [REST/MCP checks](docs/analysis/ar-10-12-e-recovery.md#consumer-discovery-follow-up) supply fixtures and prior observations. They cannot establish a release result. Keep production AI locked throughout. Use isolated installations for policy variants and destructive recovery tests.
 
 | ID | Exercise | Required result |
 | --- | --- | --- |

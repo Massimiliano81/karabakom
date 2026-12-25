@@ -1,6 +1,6 @@
 # R2 — Operational recovery
 
-25 December 2026 · Under review · **Release blocked**
+25 December 2026 · Accepted with limitations at `d06e12528b077c93c6ef4c2707cc8475d9a4c7da` · **Release blocked**
 
 [Roadmap](../../ROADMAP.md#r2--operational-recovery) · [Operator procedure](../platform-deployment.md#respond-to-a-storage-incident) · [Storage decision](../adr/0029-immutable-acquisition-evidence.md)
 
