@@ -16,6 +16,95 @@ import static org.junit.jupiter.api.Assertions.*;
 class AiProvidersTest {
     @TempDir Path temp;
     private static final String SECRET = "synthetic-interface-key";
+    @Test void optionalAssistance() throws Exception {
+        String property = "karabakom.ai.grants";
+        String prior = System.getProperty(property);
+        try (var fixture = new AiFixture(temp)) {
+            var grants = temp.resolve("grants");
+            String row = "custom https://ai.example/v1 test private 10.1.2.3 "
+                    + "0".repeat(64) + " test bearer max_tokens allow";
+            Files.writeString(grants,row);
+            System.setProperty(property,grants.toString());
+            var yaml = fixture.installation.resolve("karabakom.yaml");
+            var key = new com.nimbusds.jose.jwk.gen.RSAKeyGenerator(2048).keyID("test")
+                    .algorithm(com.nimbusds.jose.JWSAlgorithm.RS256)
+                    .keyUse(com.nimbusds.jose.jwk.KeyUse.SIGNATURE).generate();
+            Files.writeString(fixture.installation.resolve("keys.json"),
+                    new com.nimbusds.jose.jwk.JWKSet(key.toPublicJWK()).toString());
+            Files.writeString(yaml, """
+                    karabakom:
+                      setup: {version: 1}
+                      persistence: {version: 1, type: tdb2, directory: db}
+                      security:
+                        version: 1
+                        authentication: {type: oauth2-jwt, issuer-uri: https://issuer.example, audience: test, principal-claim: client_id, jwks-file: keys.json}
+                        authorization:
+                          providers:
+                            example: {principal: example, enabled: true, permissions: ['registration:submit','registration:read'], allowed-resource-namespaces: ['urn:fixture:example:']}
+                    """);
+            var installation = new Installation(fixture.installation);
+            installation.apply();
+            Tdb2KnowledgeStore.create(installation).close();
+            var security = org.karabakom.security.ResourceServer.open(yaml);
+            JsonObject usage;
+            try (var store = Tdb2KnowledgeStore.openOwned(installation);
+                 var service = new AiProviders(store,temp)) {
+                fixture.initialize(store);
+                var registry = org.karabakom.registry.SemanticRegistry.fromStorage(security,store,java.util.Map.of());
+                new AiProvidersHttp(service,System::nanoTime).attach(registry);
+                var fresh = call(service,"usage","",0,"{}");
+                assertFalse(fresh.get("effective").getAsBoolean());
+                usage = fresh.getAsJsonObject("usage");
+                assertFalse(usage.get("enabled").getAsBoolean());
+                String id = call(service,"create","",1,target("A")).getAsJsonObject("item").get("id").getAsString();
+                bind(service,id,2);
+                // Synthetic verification evidence. No connection or registration in this test.
+                store.aiWrite(raw -> {
+                    var state = JsonParser.parseString(raw).getAsJsonObject();
+                    state.getAsJsonObject("entries").getAsJsonObject(id)
+                            .addProperty("verifiedAt",java.time.Instant.now().getEpochSecond());
+                    return state.toString();
+                });
+                call(service,"activate",id,3,switchTo(id,2));
+                usage.addProperty("enabled",true);
+                usage.addProperty("authorized",true);
+                usage.addProperty("scope","semantic-v2");
+                assertFalse(call(service,"usage-update","",4,usage.toString()).get("effective").getAsBoolean());
+                // Only the isolated fixture attaches directly. A locked draft cannot start a worker.
+                service.attach(registry);
+                var draft = call(service,"usage","",0,"{}");
+                assertFalse(draft.get("effective").getAsBoolean());
+                assertFalse(draft.getAsJsonObject("usage").get("authorized").getAsBoolean());
+                var saved = call(service,"usage-update","",draft.get("revision").getAsLong(),usage.toString());
+                assertTrue(saved.get("effective").getAsBoolean());
+                var stale = service.binding().orElseThrow();
+                usage.addProperty("enabled",false);
+                var off = call(service,"usage-update","",saved.get("revision").getAsLong(),usage.toString());
+                assertFalse(off.get("effective").getAsBoolean());
+                assertThrows(SecurityException.class,stale.fence()::run);
+                usage.addProperty("enabled",true);
+                assertTrue(call(service,"usage-update","",off.get("revision").getAsLong(),usage.toString())
+                        .get("effective").getAsBoolean());
+            }
+            try (var store = Tdb2KnowledgeStore.openOwned(installation);
+                 var service = new AiProviders(store,temp)) {
+                service.attach(org.karabakom.registry.SemanticRegistry.fromStorage(security,store,java.util.Map.of()));
+                assertTrue(call(service,"usage","",0,"{}").get("effective").getAsBoolean());
+                var stale = service.binding().orElseThrow();
+                Files.delete(grants);
+                assertThrows(SecurityException.class,stale.fence()::run);
+                var denied = call(service,"usage","",0,"{}");
+                assertFalse(denied.get("effective").getAsBoolean());
+                assertFalse(denied.getAsJsonObject("usage").get("authorized").getAsBoolean());
+                Files.writeString(grants,row);
+                assertTrue(service.binding().isEmpty());
+            }
+        } finally {
+            if (prior == null) System.clearProperty(property);
+            else System.setProperty(property,prior);
+        }
+    }
+
 
     static JsonObject call(AiProviders service, String op, String id, long revision, String body) {
         return service.execute(op, id, revision, JsonParser.parseString(body).getAsJsonObject(), () -> {});

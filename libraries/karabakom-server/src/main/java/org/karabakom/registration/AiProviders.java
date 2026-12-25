@@ -20,9 +20,8 @@ final class AiProviders implements AutoCloseable {
     private static final Set<String> TEST = Set.of("models", "inference", "connection");
     private final Tdb2KnowledgeStore store;
     private final Map<String,AiTransport> calls = new ConcurrentHashMap<>();
-    // No installation property, provider grant or REST request can override the J.1/K gate.
-    private static final boolean RELEASED = false;
-    private org.karabakom.registry.SemanticRegistry registry;
+    private volatile Binding installed;
+    private volatile org.karabakom.registry.SemanticRegistry registry;
     private AutoCloseable worker;
     private final Map<String,AiTransport> semanticCalls = new ConcurrentHashMap<>();
     private volatile boolean closed;
@@ -31,8 +30,9 @@ final class AiProviders implements AutoCloseable {
     AiProviders(Tdb2KnowledgeStore store, Path directory) { this.store = store; }
 
     synchronized void attach(org.karabakom.registry.SemanticRegistry owner) {
+        if (registry != null || closed) throw new IllegalStateException();
         registry = Objects.requireNonNull(owner);
-        if (RELEASED) refresh();
+        refresh();
     }
 
     private synchronized void refresh() {
@@ -45,8 +45,11 @@ final class AiProviders implements AutoCloseable {
     private void install() {
         stopWorker();
         if (closed || registry == null) return;
-        binding().ifPresent(b -> worker = registry.bindAssistance(b.policy,b.target,b.inference,
-                () -> semanticTarget(b.policy,b.fence),b.capacity,b.revision,b.fence));
+        binding().ifPresent(b -> {
+            worker = registry.bindAssistance(b.policy,b.target,b.inference,
+                    () -> semanticTarget(b.policy,b.fence),b.capacity,b.revision,b.fence);
+            installed = b;
+        });
     }
 
     /** Detached, revision-bound worker inputs. No retained store transaction or credential. */
@@ -55,10 +58,16 @@ final class AiProviders implements AutoCloseable {
 
     Optional<Binding> binding() {
         var snapshot = new java.util.concurrent.atomic.AtomicReference<State>();
-        store.aiWrite(raw -> { snapshot.set(read(raw)); return raw; });
+        store.aiWrite(raw -> {
+            var state = read(raw);
+            snapshot.set(state);
+            return registry != null && state.migrated ? persist(state) : raw;
+        });
         var state = snapshot.get();
         var limits = state.usage;
         if (!limits.enabled || !state.consented()) return Optional.empty();
+        // Cleartext remains restricted to synthetic diagnostics and isolated transport tests.
+        if (registry != null && !state.get(state.active).endpoint.startsWith("https://")) return Optional.empty();
         String active = state.active;
         long generation = state.generation;
         var policy = new SemanticClassification.Policy(true,true,false,1,limits.shortlist,
@@ -68,8 +77,7 @@ final class AiProviders implements AutoCloseable {
             var live = read(raw);
             if (closed || auditFailed || !live.consented() || live.usageRevision != revision || !limits.equals(live.usage)
                     || live.generation != generation || !active.equals(live.active)
-                    || live.get(active).blocked
-                    || !live.get(active).policy().equals(live.get(active).grant)) throw new SecurityException();
+                    || !live.eligible()) throw new SecurityException();
         });
         var target = semanticTarget(policy,fence);
         return target.map(pin -> {
@@ -88,6 +96,7 @@ final class AiProviders implements AutoCloseable {
     }
 
     private synchronized void stopWorker() {
+        installed = null;
         if (worker == null) return;
         try { worker.close(); }
         catch (Exception failure) { throw new IllegalStateException("AI_WORKER_CLOSE",failure); }
@@ -304,22 +313,22 @@ final class AiProviders implements AutoCloseable {
 
     // Activation generation prevents consent from following a switch back to the same entry.
     private record Consent(String id, long generation, String preset, String endpoint, String model,
-                           String zone, long credentialVersion, String grant, String scope) {}
+                           String zone, long credentialVersion, String grant, String scope, boolean qualified) {}
 
     private static final class State {
         Consent consent;
         transient boolean migrated;
 
-        Consent boundary() {
+        Consent boundary(boolean qualified) {
             if (active == null) return null;
             var e = get(active);
             return new Consent(active,generation,e.preset,e.endpoint,e.model,e.zone,e.credentialVersion,
-                    e.grant,SemanticClassification.SCOPE);
+                    e.grant,SemanticClassification.SCOPE,qualified);
         }
 
         boolean consented() {
             return usage.validThreshold() && usage.authorized && SemanticClassification.SCOPE.equals(usage.scope)
-                    && consent != null && consent.equals(boundary());
+                    && consent != null && consent.equals(boundary(consent.qualified));
         }
 
         boolean eligible() {
@@ -422,15 +431,16 @@ final class AiProviders implements AutoCloseable {
         return JSON.toJson(s);
     }
 
-    private static State read(String raw) {
+    private State read(String raw) {
         return read(raw, false);
     }
 
-    private static State read(String raw, boolean emergency) {
+    private State read(String raw, boolean emergency) {
         State s = raw == null ? new State() : JSON.fromJson(raw, State.class);
         s.check(emergency);
-        // Legacy JSON has no scope or binding. Never upgrade an exact approval.
-        if (s.usage.scope == null || s.usage.authorized && !s.consented()) {
+        // Legacy consent defaults to a locked draft. Never carry it across the release boundary.
+        if (s.usage.scope == null || s.usage.authorized && (!s.consented()
+                || s.consent.qualified != (registry != null))) {
             s.usage = s.usage.revoke();
             s.consent = null;
             s.migrated = true;
@@ -485,6 +495,8 @@ final class AiProviders implements AutoCloseable {
         boolean[] drift = {false};
         boolean[] refreshWorker = {false};
         boolean committed = false;
+        long[] usageRevision = {0};
+        boolean[] eligible = {false};
         var call = TEST.contains(op) ? new AiTransport() : null;
         try {
             store.aiWrite(raw -> {
@@ -506,6 +518,11 @@ final class AiProviders implements AutoCloseable {
                 String old = s.active;
                 if (!READ.contains(op) && revision != s.revision) throw new ConcurrentModificationException();
                 Entry e = command(s, op, id, body, reply, call);
+                if (reply.has("effective")) {
+                    usageRevision[0] = s.usageRevision;
+                    eligible[0] = s.usage.enabled && s.consented() && s.eligible()
+                            && s.get(s.active).blockedUntil <= now();
+                }
                 if (Set.of("update", "credential", "revoke").contains(op)) {
                     var previous = calls.get(id);
                     if (previous != null) cancelled.add(previous);
@@ -527,7 +544,13 @@ final class AiProviders implements AutoCloseable {
             });
             committed = true;
             cancelled.forEach(AiTransport::cancel);
-            if (RELEASED && refreshWorker[0]) refresh();
+            if (registry != null && refreshWorker[0]) refresh();
+            if (reply.has("effective")) {
+                var current = installed;
+                reply.addProperty("effective", !closed && !auditFailed && current != null
+                        && current.revision == usageRevision[0] && eligible[0]
+                        && current.target.generation() == reply.get("generation").getAsLong());
+            }
             if (drift[0]) throw new ConcurrentModificationException();
             if (call != null) diagnose(op, selected[0], string(body, "requestId"), authorize, call, reply);
             authorize.run();
@@ -564,7 +587,7 @@ final class AiProviders implements AutoCloseable {
                 if (requested.authorized && !s.eligible()) throw new IllegalStateException();
                 s.usageRevision = s.revision + 1;
                 s.usage = requested;
-                s.consent = requested.authorized ? s.boundary() : null;
+                s.consent = requested.authorized ? s.boundary(registry != null) : null;
             } else exact(b);
             reply.addProperty("sharingEligible",s.eligible());
             reply.add("usage", JSON.toJsonTree(s.usage));

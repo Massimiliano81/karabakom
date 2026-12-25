@@ -29,7 +29,12 @@ final class AiProvidersHttp {
         window = ticks.getAsLong();
     }
 
-    void attach(org.karabakom.registry.SemanticRegistry registry) { providers.attach(registry); }
+    // Sole production binding point. No configuration or request overrides the J.1/K gate.
+    private static final boolean RELEASED = false;
+
+    void attach(org.karabakom.registry.SemanticRegistry registry) {
+        if (RELEASED) providers.attach(registry);
+    }
 
     void close() throws IOException { providers.close(); }
 

@@ -340,12 +340,16 @@ final class AiTlsTest {
                     var providers = new AiProviders(owner,fixture.installation);
                     if (owners.getAndIncrement() == 0) {
                         fixture.initialize(owner);
-                        configure(providers,base,pin,() -> {});
-                    }
-                    var b = providers.binding().orElseThrow();
-                    var jobs = registry.bindAssistance(b.policy(),b.target(),b.inference(),
-                            () -> providers.semanticTarget(b.policy(),b.fence()),b.capacity(),b.revision(),b.fence());
-                    return () -> { try (providers) { jobs.close(); } };
+                        var draft = configure(providers,base,pin,() -> {});
+                        providers.attach(registry);
+                        var status = providers.execute("usage","",-1,new JsonObject(),() -> {});
+                        assertFalse(status.get("effective").getAsBoolean());
+                        providers.execute("usage-update","",status.get("revision").getAsLong(),
+                                draft.defaults(),() -> {});
+                    } else providers.attach(registry);
+                    assertTrue(providers.execute("usage","",-1,new JsonObject(),() -> {})
+                            .get("effective").getAsBoolean());
+                    return providers;
                 });
                 assertEquals(2,owners.get());
                 assertEquals(1,classifications.get());

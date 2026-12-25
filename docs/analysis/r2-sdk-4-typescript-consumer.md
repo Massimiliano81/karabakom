@@ -1,6 +1,6 @@
 # R2.SDK.4 — TypeScript Consumer SDK
 
-25 December 2026 · Under review · [Roadmap](../../ROADMAP.md#r2sdk4--typescript-consumer-sdk) · [Installation and example](../../libraries/karabakom-consumer-typescript/README.md)
+25 December 2026 · Accepted with limitations at `8a16f0939f9d9357c61fcb80c2113adb0f3e6474` · [Roadmap](../../ROADMAP.md#r2sdk4--typescript-consumer-sdk) · [Installation and example](../../libraries/karabakom-consumer-typescript/README.md)
 
 The maintainer accepted [R2.SDK.3](r2-sdk-3-python-provider.md) with its outstanding checks. This Node.js preview reads discovery results over REST and MCP and exposes MCP concepts and descriptions. The server owns ranking and authorization. No execution, server changes or AI activation.
 

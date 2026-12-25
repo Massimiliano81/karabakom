@@ -2,7 +2,7 @@
 
 ## R2.SDK.4 — TypeScript Consumer SDK
 
-**25 December 2026 · Under review.** The [TypeScript preview](libraries/karabakom-consumer-typescript/README.md) supports REST and MCP discovery, concept lookup and MCP description on Node.js. [Targeted checks](docs/analysis/r2-sdk-4-typescript-consumer.md) passed on the packaged Native fixture. Mixed registration and final qualification remain open. R2.AI is next.
+**25 December 2026 · Accepted with limitations at `8a16f0939f9d9357c61fcb80c2113adb0f3e6474`.** The [TypeScript preview](libraries/karabakom-consumer-typescript/README.md) supports REST and MCP discovery, concept lookup and MCP description on Node.js. [Targeted checks](docs/analysis/r2-sdk-4-typescript-consumer.md) passed on the packaged Native fixture. Mixed registration and final qualification remain open.
 
 ## R2.SDK.3 — Python Provider SDK
 
@@ -10,7 +10,9 @@
 
 ## R2.AI — Optional AI enrichment for the first release
 
-**25 December 2026 · Product scope approved, implementation and qualification pending.** The maintainer changed the first-release scope from AI unavailable to **off by default and explicitly activatable**. This supersedes the exclusion in AR.10.9.E, D34.1.K.10 and D34.12 for release planning. Historical test results and outstanding safeguards remain valid. No live activation or provider access is authorized by this decision.
+**25 December 2026 · Isolated activation under review. Production remains locked.** The maintainer changed the first-release scope from AI unavailable to **off by default and explicitly activatable**. This supersedes the exclusion in AR.10.9.E, D34.1.K.10 and D34.12 for release planning. Historical test results and outstanding safeguards remain valid. No live activation or provider access is authorized by this decision.
+
+[R2.AI checks](docs/analysis/r2-ai-optional-enrichment.md) cover the default, explicit activation, deactivation, restart, permission loss and isolated restore. Locked settings require new permission before use. Next, complete the private network checks and independent review. No release authorization.
 
 Include optional registration enrichment in R2 and qualify both modes in R3 before release. Preserve the existing [Local Administrator controls](docs/administrative-ai-providers-api.md), separate provider selection, destination authorization and assistance settings. A fresh installation must work without a model and send no automatic inference requests. With assistance enabled, keep English-3 first and Discovery deterministic. Preserve existing approval policies and keep unresolved or unqualified proposals private. Verify deactivation, unavailable providers, revocation, restart, backup and recovery. Keep production safeguards until the [qualification gates](docs/adr/0036-assisted-registration.md#d341k-integrated-qualification-and-release-gates) are satisfied and the activation path is reviewed.
 
@@ -386,7 +388,7 @@ The following are mandatory first-public-release deliverables in priority order.
 | **R2.SDK.1 — Python Consumer SDK** | [Development preview](libraries/karabakom-consumer-python/README.md) accepted with limitations. |
 | **R2.SDK.2 — Java Consumer SDK** | [Development preview](libraries/karabakom-consumer-sdk/README.md) accepted with limitations. |
 | **R2.SDK.3 — Python Provider SDK** | [Development preview](libraries/karabakom-provider-python/README.md) accepted with limitations. Provider-initiated startup registration, registration receipts and safe retries, runtime instance registration, heartbeats and deregistration under existing semantic governance and confirmation rules. |
-| **R2.SDK.4 — TypeScript Consumer SDK** | [Development preview](libraries/karabakom-consumer-typescript/README.md) under review. Typed REST and MCP discovery and MCP description. |
+| **R2.SDK.4 — TypeScript Consumer SDK** | [Development preview](libraries/karabakom-consumer-typescript/README.md) accepted with limitations. Typed REST and MCP discovery and MCP description. |
 
 Each consumer SDK supports authenticated semantic Discovery, Describe, structured capability and contract retrieval, typed request and response models, actionable errors and configurable timeouts. It preserves deterministic server-side ranking and uses standard TLS and authentication mechanisms. SDKs remain domain-agnostic and framework-independent at their core, with lightweight dependencies and no mandatory LLM, duplicate semantic matcher or duplicate authorization logic. They reuse supported server contracts and keep discovery separate from execution.
 
@@ -460,6 +462,7 @@ demo and release approval gates.
 | R3.11 | Exercise Approvals under the conditions below, including the [deferred manual filter](#open-issue--manual-approvals-filter). Exercise discovery bounds and admission separately. | For the mixed inventory verify exact authorized manual matches within the existing 2,000 ms budget on repeated cold and loaded reads. Record timings and any timeout. At discovery limits require the documented error and no partial success. Preserve server budgets. |
 | R3.12 | Verify log rotation, redaction, disk limits, backup and restoration. Reconcile R2 physical fault evidence against the candidate and rerun affected or unresolved cases on disposable storage. | Restore usable state with matching identities, decisions, grants and discovery. Keep credentials and private evidence out of logs. Orderly restart alone cannot qualify physical failure. Record supported recovery steps and limitations. |
 | R3.13 | Run the independent demo from a separate repository using only documented release artifacts. Review operating instructions, security guidance, licenses, dependency and ontology attribution and NOTICE. | Reproduce onboarding through authorized discovery without unpublished dependencies. Record independent findings, resolve release blockers and submit the exact candidate for explicit maintainer release approval. |
+| R3.14 | Qualify [optional registration assistance](#r2ai--optional-ai-enrichment-for-the-first-release) separately off and on for all four origins. Use isolated doubles first and obtain explicit permission for live tests. | Verify zero automatic requests when off or English-3 resolves the target. Require fresh Local Administrator consent after upgrade, HTTPS, bounded disclosure, revocation, provider failure, restart, backup and recovery. Confirm private unresolved proposals, unchanged approval rules and deterministic discovery. Record all [J.1/K gates](docs/adr/0036-assisted-registration.md#d341k-integrated-qualification-and-release-gates) and independent review before enabling production. |
 
 For each row record the candidate digest, scenario and environment, actor roles, expected and observed identities or counts, command or walkthrough, redacted evidence link, reviewer and disposition. Split rows by origin, SDK, client, language or policy when their evidence differs. Count publication eligibility from the complete revision inventory, never from a bounded search page.
 

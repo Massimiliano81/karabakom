@@ -239,6 +239,13 @@ limits show your draft. Production assistance is locked even with a fully
 approved configuration. Ordinary registration, matching and discovery work
 without a provider.
 
+A setting saved while production is locked cannot start automatic sharing
+after an upgrade. The isolated [R2.AI check](analysis/r2-ai-optional-enrichment.md)
+requires a fresh sharing decision. After restoring an installation, keep
+outbound access isolated until you verify current grants, key custody and
+the selected provider. Restoring a missing grant after observed revocation
+does not restore consent.
+
 1. Select the destination in **Providers**. Activation alone permits no
    registration sharing. Check its name, endpoint and model in **Usage**.
 2. Choose whether to request assistance after automatic matching. This
@@ -266,6 +273,10 @@ No query parameters. GET takes no body. Both successful responses are 200
 with the shared configuration ETag, revision, generation, active provider
 summary (when present), `sharingEligible` (verified chat destination with a current compatible grant), `usage`, `strategy: "B"`, `adaptiveAvailable: false`
 and `effective: false`. Production is locked independently of both switches.
+In isolated qualification, effective is true only for an installed worker
+matching the enabled usage revision and active generation with valid consent
+and an eligible HTTPS destination. It does not assert remote availability.
+Dispatch and settlement repeat the authorization checks.
 
 PUT replaces only the complete flat `usage` value. Send the quoted ETag
 unchanged as If-Match, Content-Type application/json, UTF-8, at most 8192
