@@ -1,8 +1,18 @@
 # Accepted first-public-release roadmap
 
+## UX-15 and UX-16 — Studio readability prototype
+
+**25 December 2026 · Awaiting design approval.** [Open the offline prototype](docs/analysis/ux-15-16-studio.html)
+and [review the scope and access rules](docs/analysis/ux-15-16-studio.md).
+The proposal keeps results in Registry, separates historical assessment
+from current publication and explains each available association in context.
+No Flutter change or new permission. Implementation, the [final walkthrough](#final-studio-readability-review-before-release)
+and R3 qualification are pending. Distribution rights and local Docker and
+hardware checks remain open.
+
 ## R2 — Redistribution review
 
-**25 December 2026 · Technical review submitted. External distribution on hold.**
+**25 December 2026 · Technical review accepted with limitations at `a4aa83eb0a8f18144f4c5b29df7121ced8cc9de8`. External distribution on hold.**
 The [review record](docs/analysis/r2-redistribution-review.md) identifies
 the embedded country, subdivision, currency and market lists for a rights
 decision. All 15 ontology modules remain together. Keep the restrictions

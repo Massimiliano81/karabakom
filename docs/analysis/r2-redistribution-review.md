@@ -1,6 +1,6 @@
 # R2 — Redistribution review of the complete distribution
 
-25 December 2026 · Technical evidence submitted for review · **Public release on hold**
+25 December 2026 · Technical review accepted with limitations at `a4aa83eb0a8f18144f4c5b29df7121ced8cc9de8` · **Public release on hold**
 
 [Roadmap](../../ROADMAP.md#r2--redistribution-review) · [Offline credits](../../licenses/DISTRIBUTION.md) · [Source checks](r2-distribution-sources.md)
 
