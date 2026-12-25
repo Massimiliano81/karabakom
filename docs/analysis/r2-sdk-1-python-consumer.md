@@ -1,6 +1,6 @@
 # R2.SDK.1 — Python Consumer SDK
 
-25 December 2026 · Under review · [Roadmap](../../ROADMAP.md#r2sdk1--python-consumer-sdk) · [Installation and example](../../libraries/karabakom-consumer-python/README.md)
+25 December 2026 · Accepted with limitations at `530c147c80ce9c15a1de0e31f56f82528ea7f145`. All outstanding checks remain required. · [Roadmap](../../ROADMAP.md#r2sdk1--python-consumer-sdk) · [Installation and example](../../libraries/karabakom-consumer-python/README.md)
 
 The maintainer accepted [R2.5](r2-5-cold-recovery.md) with its outstanding checks. This development package searches through authenticated REST or MCP. Machine clients use MCP for concepts and descriptions because the corresponding REST routes are reserved for local administration. A separate token is needed for each audience. Capability identity comes from the authorized candidate. Only offering, binding and contract revisions support direct description.
 
