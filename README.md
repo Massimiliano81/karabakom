@@ -5,6 +5,10 @@ Original Karabakom work is [Apache 2.0](LICENSE). Keep [NOTICE](NOTICE),
 with distributions and extracts. See [offline delivery](docs/platform-deployment.md#offline-licenses-and-redistribution)
 before copying packages or evidence.
 
+## TypeScript consumer preview
+
+Use the [TypeScript SDK](libraries/karabakom-consumer-typescript/README.md) to search from Node.js and inspect contracts over MCP. The [example](libraries/karabakom-consumer-typescript/example.ts) uses a caller-supplied token. Build the preview locally.
+
 ## Python provider preview
 
 [Register a Python service](libraries/karabakom-provider-python/README.md) at startup with Native, OpenAPI, MCP or A2A evidence. The [example](libraries/karabakom-provider-python/example.py) saves a Native receipt or maintains availability for an already published service.

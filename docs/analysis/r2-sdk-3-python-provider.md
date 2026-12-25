@@ -1,6 +1,6 @@
 # R2.SDK.3 — Python Provider SDK
 
-25 December 2026 · Under review · [Roadmap](../../ROADMAP.md#r2sdk3--python-provider-sdk) · [Installation and example](../../libraries/karabakom-provider-python/README.md)
+25 December 2026 · Accepted with limitations at `e6599fd3` · [Roadmap](../../ROADMAP.md#r2sdk3--python-provider-sdk) · [Installation and example](../../libraries/karabakom-provider-python/README.md)
 
 The maintainer accepted [R2.SDK.2](r2-sdk-2-java-consumer.md) with its outstanding checks. This increment adds a Python provider client for explicit startup submission, receipt retention and separately managed runtime presence. It changes no server semantics, grants or production configuration. The approved [optional AI release scope](../../ROADMAP.md#r2ai--optional-ai-enrichment-for-the-first-release) is recorded separately. No AI provider was activated.
 

@@ -1,8 +1,12 @@
 # Accepted first-public-release roadmap
 
+## R2.SDK.4 — TypeScript Consumer SDK
+
+**25 December 2026 · Under review.** The [TypeScript preview](libraries/karabakom-consumer-typescript/README.md) supports REST and MCP discovery, concept lookup and MCP description on Node.js. [Targeted checks](docs/analysis/r2-sdk-4-typescript-consumer.md) passed on the packaged Native fixture. Mixed registration and final qualification remain open. R2.AI is next.
+
 ## R2.SDK.3 — Python Provider SDK
 
-**25 December 2026 · Under review.** [Python provider preview](libraries/karabakom-provider-python/README.md) covers startup intake, receipt recovery, runtime registration, heartbeats and shutdown. [Targeted checks](docs/analysis/r2-sdk-3-python-provider.md) cover all four supplied-document origins. R2.SDK.4 is next, followed by R2.AI.
+**25 December 2026 · Accepted with limitations at `e6599fd3`.** [Python provider preview](libraries/karabakom-provider-python/README.md) covers startup intake, receipt recovery, runtime registration, heartbeats and shutdown. [Targeted checks](docs/analysis/r2-sdk-3-python-provider.md) cover all four supplied-document origins.
 
 ## R2.AI — Optional AI enrichment for the first release
 
@@ -326,7 +330,7 @@ relevant inputs remain equivalent.
 | Unified published catalog, authorized semantic discovery, REST/MCP parity, no execution by Registry | IQ | Registry Discovery, Server REST/MCP; [discovery](docs/semantic-discovery.md), AR7/AR8 | No. Native lease evidence remains distinct from publication. |
 | Provider lease status and operational availability distinction | IQ | Runtime Registry and Discovery; [runtime](docs/runtime-registry.md), AR7/AR8 | Studio display gap below; no backend blocker. |
 | Native Java Provider SDK, startup receipt/retry and credential isolation | IQ | `libraries/karabakom-provider-sdk`, [SDK contract](docs/provider-sdk.md), SDK tests/packaged AR7/AR8 | Release onboarding examples and stale documentation remain; no SDK rewrite. |
-| Python and Java Consumer SDKs, Python Provider SDK and TypeScript Consumer SDK | PI | Java and Python Consumer previews use existing discovery contracts. The Python Provider preview joins the qualified Java Provider SDK. | Deliver R2.SDK.1–R2.SDK.4 as versioned, documented, tested packages; integrated packaged-server qualification in R3; **yes, all four are first-release blockers**. |
+| Python and Java Consumer SDKs, Python Provider SDK and TypeScript Consumer SDK | PI | Java, Python and TypeScript Consumer previews use existing discovery contracts. The Python Provider preview joins the qualified Java Provider SDK. | Deliver R2.SDK.1–R2.SDK.4 as versioned, documented, tested packages; integrated packaged-server qualification in R3; **yes, all four are first-release blockers**. |
 | Enterprise catalog management through Studio | PI | [R1.6 Semantic Editor](docs/analysis/r1-6-semantic-editor.md) accepted with limitations. | Complete live stewardship checks in R1.11. |
 | Studio authentication and role-sensitive Registry, Providers and Provider Detail | PI | Accepted Login, shell, Users & Roles and Registry/Providers workspace. R1.4 supersedes the D35 navigation. | R1.3.D visual acceptance and R1.3.E integrated qualification accepted and closed. Preserve D46 and D47. Remaining blocker for this row **no**. |
 | Studio Approvals, complete association confirmation and Exception Triage | IQ | Registry → Approvals accepted in R1.4. R1.5 places historical validation in Providers, Approvals and Triage. | R1.4 PASS. R1.5 PASS WITH DOCUMENTED LIMITATIONS. Mandatory R3 contention check remains. No further R1.5 implementation blocker. |
@@ -381,8 +385,8 @@ The following are mandatory first-public-release deliverables in priority order.
 | --- | --- |
 | **R2.SDK.1 — Python Consumer SDK** | [Development preview](libraries/karabakom-consumer-python/README.md) accepted with limitations. |
 | **R2.SDK.2 — Java Consumer SDK** | [Development preview](libraries/karabakom-consumer-sdk/README.md) accepted with limitations. |
-| **R2.SDK.3 — Python Provider SDK** | [Development preview](libraries/karabakom-provider-python/README.md) under review. Provider-initiated startup registration, registration receipts and safe retries, runtime instance registration, heartbeats and deregistration under existing semantic governance and confirmation rules. |
-| **R2.SDK.4 — TypeScript Consumer SDK** | TypeScript consumer package. |
+| **R2.SDK.3 — Python Provider SDK** | [Development preview](libraries/karabakom-provider-python/README.md) accepted with limitations. Provider-initiated startup registration, registration receipts and safe retries, runtime instance registration, heartbeats and deregistration under existing semantic governance and confirmation rules. |
+| **R2.SDK.4 — TypeScript Consumer SDK** | [Development preview](libraries/karabakom-consumer-typescript/README.md) under review. Typed REST and MCP discovery and MCP description. |
 
 Each consumer SDK supports authenticated semantic Discovery, Describe, structured capability and contract retrieval, typed request and response models, actionable errors and configurable timeouts. It preserves deterministic server-side ranking and uses standard TLS and authentication mechanisms. SDKs remain domain-agnostic and framework-independent at their core, with lightweight dependencies and no mandatory LLM, duplicate semantic matcher or duplicate authorization logic. They reuse supported server contracts and keep discovery separate from execution.
 
@@ -394,7 +398,7 @@ Each consumer SDK supports authenticated semantic Discovery, Describe, structure
 | Catalog, `includeUnavailable=true` | Require the additional `allow-unavailable` grant. A published offering without a live instance can appear as `NO_ACTIVE_INSTANCE`. This option cannot expand resource grants or reveal private decisions. |
 | Denial or failure | Surface the server error. Never reuse another identity's results, return partial success or report a denial as an empty successful search. |
 
-The [packaged REST/MCP checks](docs/analysis/ar-10-12-e-recovery.md#consumer-discovery-follow-up) provide server evidence. Each SDK still needs its own integration tests against the packaged server.
+The [packaged REST/MCP checks](docs/analysis/ar-10-12-e-recovery.md#consumer-discovery-follow-up) provide server evidence. Repeat the three Consumer preview checks against the final packaged server and extend coverage to mixed registrations.
 
 All three consumer SDKs must expose independent optional booleans
 `requireInputSchema` and `requireOutputSchema` with omitted and false values
