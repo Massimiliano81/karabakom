@@ -5,6 +5,10 @@ Original Karabakom work is [Apache 2.0](LICENSE). Keep [NOTICE](NOTICE),
 with distributions and extracts. See [offline delivery](docs/platform-deployment.md#offline-licenses-and-redistribution)
 before copying packages or evidence.
 
+## Python consumer preview
+
+[Install the Python client](libraries/karabakom-consumer-python/README.md) to search authorized services via REST or MCP and inspect contracts via MCP. The [example](libraries/karabakom-consumer-python/example.py) uses a token supplied by the application. No provider is invoked.
+
 ## Container deployment preview
 
 For a new local installation, build the image below and supply a trusted localhost certificate. Then use `python3 infrastructure/docker/local.py init` followed by `python3 infrastructure/docker/local.py secret` in a private terminal. See [first local start](docs/platform-deployment.md#first-local-start) for the required files, domain options and restricted administration mode.

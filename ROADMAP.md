@@ -1,8 +1,12 @@
 # Accepted first-public-release roadmap
 
+## R2.SDK.1 — Python Consumer SDK
+
+**25 December 2026 · Under review.** [Python preview](libraries/karabakom-consumer-python/README.md) supports authenticated REST and MCP discovery, MCP descriptions and concept lookup. [Targeted checks](docs/analysis/r2-sdk-1-python-consumer.md) cover the installed package and a four-provider native catalog. Mixed receipt and final release qualification remain open. R2.SDK.2 is next in the approved priority order.
+
 ## R2.5 — Cold backup and isolated restore
 
-**25 December 2026 · Under review.** [Recovery checks](docs/analysis/r2-5-cold-recovery.md) cover a stopped local database and a separate restore with a trusted digest. Physical storage failure, Docker and full operational recovery remain open.
+**25 December 2026 · Accepted with limitations at `c1c99e1500cf9ecd053237c3d082e2730cd2ff74`.** [Recovery checks](docs/analysis/r2-5-cold-recovery.md) cover a stopped local database and a separate restore with a trusted digest. Physical storage failure, Docker and full operational recovery remain open.
 
 ## R2.4 — First local start
 
@@ -308,7 +312,7 @@ relevant inputs remain equivalent.
 | Unified published catalog, authorized semantic discovery, REST/MCP parity, no execution by Registry | IQ | Registry Discovery, Server REST/MCP; [discovery](docs/semantic-discovery.md), AR7/AR8 | No. Native lease evidence remains distinct from publication. |
 | Provider lease status and operational availability distinction | IQ | Runtime Registry and Discovery; [runtime](docs/runtime-registry.md), AR7/AR8 | Studio display gap below; no backend blocker. |
 | Native Java Provider SDK, startup receipt/retry and credential isolation | IQ | `libraries/karabakom-provider-sdk`, [SDK contract](docs/provider-sdk.md), SDK tests/packaged AR7/AR8 | Release onboarding examples and stale documentation remain; no SDK rewrite. |
-| Python and Java Consumer SDKs, Python Provider SDK and TypeScript Consumer SDK | NI | Existing REST/MCP Discovery, Describe, Registry and runtime contracts provide the server boundary; the qualified Java Provider SDK remains available. | Deliver R2.SDK.1–R2.SDK.4 as versioned, documented, tested packages; integrated packaged-server qualification in R3; **yes, all four are first-release blockers**. |
+| Python and Java Consumer SDKs, Python Provider SDK and TypeScript Consumer SDK | PI | Python Consumer preview uses the existing REST/MCP discovery boundary; the qualified Java Provider SDK remains available. | Deliver R2.SDK.1–R2.SDK.4 as versioned, documented, tested packages; integrated packaged-server qualification in R3; **yes, all four are first-release blockers**. |
 | Enterprise catalog management through Studio | PI | [R1.6 Semantic Editor](docs/analysis/r1-6-semantic-editor.md) accepted with limitations. | Complete live stewardship checks in R1.11. |
 | Studio authentication and role-sensitive Registry, Providers and Provider Detail | PI | Accepted Login, shell, Users & Roles and Registry/Providers workspace. R1.4 supersedes the D35 navigation. | R1.3.D visual acceptance and R1.3.E integrated qualification accepted and closed. Preserve D46 and D47. Remaining blocker for this row **no**. |
 | Studio Approvals, complete association confirmation and Exception Triage | IQ | Registry → Approvals accepted in R1.4. R1.5 places historical validation in Providers, Approvals and Triage. | R1.4 PASS. R1.5 PASS WITH DOCUMENTED LIMITATIONS. Mandatory R3 contention check remains. No further R1.5 implementation blocker. |
@@ -361,7 +365,7 @@ The following are mandatory first-public-release deliverables in priority order.
 
 | Increment | Package and supported scope |
 | --- | --- |
-| **R2.SDK.1 — Python Consumer SDK** | Highest priority consumer package. |
+| **R2.SDK.1 — Python Consumer SDK** | [Development preview](libraries/karabakom-consumer-python/README.md) under review. |
 | **R2.SDK.2 — Java Consumer SDK** | Java consumer package, independent of the existing provider lifecycle API. |
 | **R2.SDK.3 — Python Provider SDK** | Provider-initiated startup registration, registration receipts and safe retries, runtime instance registration, heartbeats and deregistration under existing semantic governance and confirmation rules. |
 | **R2.SDK.4 — TypeScript Consumer SDK** | TypeScript consumer package. |

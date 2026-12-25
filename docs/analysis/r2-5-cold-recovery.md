@@ -1,6 +1,6 @@
 # R2.5 — Cold backup and isolated restore
 
-25 December 2026 · Under review · [Roadmap](../../ROADMAP.md#r25--cold-backup-and-isolated-restore) · [Operator guide](../platform-deployment.md#cold-backup-and-isolated-restore)
+25 December 2026 · Accepted with limitations at `c1c99e1500cf9ecd053237c3d082e2730cd2ff74`. All outstanding checks remain required. · [Roadmap](../../ROADMAP.md#r25--cold-backup-and-isolated-restore) · [Operator guide](../platform-deployment.md#cold-backup-and-isolated-restore)
 
 The maintainer accepted [R2.4](r2-4-first-start.md) with its outstanding checks. This increment supports offline, same-version recovery of a self-contained Linux installation with a local db directory. No change to normal startup, semantic decisions, authorization, AI or the storage format. The existing upgrade export and reload procedure remains separate.
 
