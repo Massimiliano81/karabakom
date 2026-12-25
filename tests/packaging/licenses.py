@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import shutil
 from zipfile import ZipFile
 
 from reactor_artifacts import library_artifacts, ontology_modules
@@ -199,8 +200,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", type=Path, help="create a new offline notice directory")
     parser.add_argument("--payload", type=Path, help="check staged or extracted /opt/karabakom")
+    parser.add_argument("--stage", type=Path, help="assemble and verify a fresh image payload")
     parser.add_argument("--studio", action="store_true")
     args = parser.parse_args()
+    if args.stage and (args.write or args.payload):
+        parser.error("--stage cannot be combined with --write or --payload")
     shared, kit = notices()
     rows = inventory()
     jars = verify_jars(shared, kit, rows)
@@ -209,6 +213,23 @@ def main():
     if args.studio:
         kit["Studio-NOTICES"] = (ROOT / "frontend/build/web/assets/NOTICES").read_bytes()
         require(b"Flutter" in kit["Studio-NOTICES"], "Flutter credits")
+    if args.stage:
+        # Use the same artifact set as offline verification. Never merge with old builds.
+        args.stage.mkdir()
+        lib = args.stage / "lib"
+        lib.mkdir()
+        for name, source in jars.items():
+            shutil.copyfile(source, lib / name)
+        if args.studio:
+            web = ROOT / "frontend/build/web"
+            require(not web.is_symlink() and not any(p.is_symlink() for p in web.rglob("*")),
+                    "Studio symlink")
+            for filename in ("index.html", "flutter_bootstrap.js", "main.dart.js"):
+                entry = web / filename
+                require(entry.is_file() and entry.stat().st_size, filename)
+            shutil.copytree(web, args.stage / "studio")
+        args.write = args.stage / "notices"
+        args.payload = args.stage
     if args.write:
         args.write.mkdir(parents=True)
         for key, data in kit.items():

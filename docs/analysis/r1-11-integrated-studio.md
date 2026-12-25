@@ -2,7 +2,9 @@
 
 24 December 2026 · **NOT PASS** · [Roadmap](../../ROADMAP.md#r111--integrated-studio-qualification)
 
-The maintainer accepted [R1.10](r1-10-search-statistics.md#checks-and-limitations) with its recorded limitations at `ed0cbb355b6df907ebf1e8b313cec96fa8098825`. This Level 3 check uses that application code. It adds regression coverage and updates the evidence. R1 remains open. Production behavior, permissions and reference images are unchanged.
+**25 December 2026 · Maintainer decision.** R1.11 accepted with limitations at `0eb523bbe67a5b6511b66107891bb8228dc82fe9`. The technical verdict above stands. All remaining checks below are required before release. The maintainer authorized [R2.1](r2-1-compose-distribution.md) without a merge into main.
+
+The maintainer accepted [R1.10](r1-10-search-statistics.md#checks-and-limitations) with its recorded limitations at `ed0cbb355b6df907ebf1e8b313cec96fa8098825`. This Level 3 check uses that application code. It adds regression coverage and updates the evidence. Production behavior, permissions and reference images are unchanged.
 
 ## What worked on the Web
 

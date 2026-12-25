@@ -1,8 +1,12 @@
 # Accepted first-public-release roadmap
 
+## R2.1 — Server and Studio image build
+
+**25 December 2026 · Under review.** [Single-node distribution](docs/analysis/r2-1-compose-distribution.md) starts with the existing Docker image and Compose service. The new shell build supports Server alone or Server with Studio. Actual image and installation checks remain open. No release.
+
 ## R1.11 — Integrated Studio qualification
 
-**24 December 2026 · NOT PASS.** The [integrated checks](docs/analysis/r1-11-integrated-studio.md) cover Studio Web with four Manufacturing providers and a cross-screen session test. Desktop, visual comparisons and the full Java run remain open. R1 remains under review.
+**25 December 2026 · Accepted with limitations at `0eb523bbe67a5b6511b66107891bb8228dc82fe9`.** Technical verdict remains NOT PASS. The [integrated checks](docs/analysis/r1-11-integrated-studio.md) cover Studio Web with four Manufacturing providers and a cross-screen session test. Desktop, visual comparisons and the full Java run remain open. The maintainer requires all outstanding checks before release and authorized R2.
 
 ## R1.10 — Search statistics
 
@@ -305,7 +309,7 @@ relevant inputs remain equivalent.
 | Persistent application files, console output and structured useful events | PI | Existing SLF4J calls in Engine/Security/Server/Registry, Server `slf4j-simple`; no file/structured deployment config | Configure persistent and console application logging, event coverage and safe fields; R2; **yes**. |
 | Size/time log rotation, compressed archives, retention and disk cap | NI | No rolling-capable configuration in Server or Compose | Use an established SLF4J backend if needed; no custom engine; R2; **yes**. |
 | Log confidentiality and separation from security audit/governance receipts | PI | Existing security audit logger and durable receipts; opt-in `CP8_PROBE` stderr diagnostics in `DiscoveryService` | Review/redact application events and remove or safely gate diagnostic output; preserve separate audit/receipt records; R2; **yes**. |
-| Official image, Compose, persistent volumes and simple standalone install | NI | `docker-compose.yml` is empty; no Dockerfile; Java standalone launch documented in [deployment guide](docs/platform-deployment.md) | Build and pin supported image and one simple Compose profile, data/log volumes, configuration and stdout; R2; **yes**. Kubernetes/external log services not required. |
+| Official image, Compose, persistent volumes and simple standalone install | PI | [Single-node Compose](docs/platform-deployment.md#build-and-start-server-and-studio) and local Docker builds exist for Server with optional Studio. | Build and pin supported image and one simple Compose profile, data/log volumes, configuration and stdout; R2; **yes**. Kubernetes/external log services not required. |
 | TLS/JWT configuration, initial administrative setup and ontology/domain selection | PI | Server/Setup/Security and sample YAMLs exist; [deployment](docs/platform-deployment.md) | Release-ready config reference, safe bootstrap and image/Compose wiring; R2; **yes**. |
 | Startup/shutdown, health/readiness and operational troubleshooting | PI | Coordinated Server shutdown qualified in AR6/AR8; no supported health/readiness endpoint or Compose | Minimal readiness probe and operator guide; R2; **yes**. |
 | Backup/recovery and genuine physical-storage failure | INQ | Export/restore tools, five-profile logical recovery and cold restore; AR7/AR8 | Physical failure and supported recovery remain mandatory **NOT_RUN** under [ADR 0029](docs/adr/0029-immutable-acquisition-evidence.md); targeted fault/recovery rehearsal and instructions in R2; **yes**. |
@@ -490,7 +494,7 @@ twenty-area inventory is not a mandate for twenty screens.
 | R1.8 Semantic Quality | [Accepted with limitations](docs/analysis/r1-8-semantic-quality.md). Expected capability coverage, readiness, reuse, duplicate findings, operational coverage and bounded private proposal grouping using existing evidence. |
 | R1.9 Discovery Lab and SPARQL Console decision | [Accepted with limitations](docs/analysis/r1-9-discovery-lab.md). The console is deferred. |
 | R1.10 Search statistics | [Accepted with limitations](docs/analysis/r1-10-search-statistics.md). Chart Discovery response times and most frequent semantic searches. Former unfinished R1.10 screens deferred. |
-| R1.11 Integrated Studio qualification | [NOT PASS](docs/analysis/r1-11-integrated-studio.md). Complete accepted screens across web and selected desktop artifacts, authorization and negative cases, accessibility, localization, semantic isolation and packaged workflow. |
+| R1.11 Integrated Studio qualification | [Accepted with limitations](docs/analysis/r1-11-integrated-studio.md). Before release, complete accepted screens across web and selected desktop artifacts, authorization and negative cases, accessibility, localization, semantic isolation and packaged workflow. |
 
 **D47 follow-up backlog (non-blocking; no implementation authorization):** Evaluate explicit authoritative provider `displayName` and description metadata during automatic registration. Investigate “Unnamed resource” business labels, separating missing source data from projection limitations. Evaluate minor responsive improvements to Runtime Instances table column sizing. These items do not reopen D47; each requires its own applicable scope and approval before implementation.
 

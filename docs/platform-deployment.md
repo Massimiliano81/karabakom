@@ -47,7 +47,33 @@ custody requirements.
 
 The root `docker-compose.yml` runs one Java 27 Server with TDB2 and an optional Keycloak 26.4.7 `demo` profile. This is a deployment foundation under qualification, not an official production distribution. It has no mandatory database, proxy or frontend service. Its `KARABAKOM_IMAGE` reference may later name a published image. `infrastructure/docker/build.ps1` clean-packages the Maven reactor and copies the Server runtime dependencies and supported ontology distribution JARs into a Java 27 JRE image. Pass `-WithStudio` to build Flutter Web at `/studio/`; otherwise the image is backend only. Flutter is absent from the runtime image. The image starts the existing combined `McpApplication`; its MCP listener activates only when enabled in YAML. Normal startup never creates an absent TDB2 store.
 
-Set `JAVA_HOME` to Java 27 and put Maven, Python 3.10+, Docker and, for Studio, Flutter 3.44.8 on `PATH`. Build from the repository root with `./infrastructure/docker/build.ps1 -WithStudio`. The script generates an ignored `infrastructure/docker/payload/` and builds `karabakom:local`. Set `KARABAKOM_STUDIO_ASSETS=/opt/karabakom/studio` for the Studio-enabled image, or leave it unset for headless operation. Enabled Studio fails startup if assets are missing. Before D34.1.A the locally built backend-only image measured 375,162,214 bytes and the Studio-enabled image 432,217,802 bytes after the corrections; final release size remains unqualified.
+### Build and start Server and Studio
+
+Set `JAVA_HOME` to a Java 27 JDK. Put Maven, Python 3.10+, Docker with Compose and, for Studio, Flutter 3.44.8 on `PATH`. Run one command from the repository root.
+
+| Host | Server with Studio | Server only |
+| --- | --- | --- |
+| Linux or macOS | `sh infrastructure/docker/build.sh --with-studio` | `sh infrastructure/docker/build.sh` |
+| Windows PowerShell | `./infrastructure/docker/build.ps1 -WithStudio` | `./infrastructure/docker/build.ps1` |
+
+Both default to the local tag `karabakom:local`. Use a separate tag for each variant if keeping both. Pass the tag as the last argument to the shell build or use `-ImageTag` on Windows. Set `KARABAKOM_IMAGE` to the same tag for Compose. The shell script uses a temporary Docker context and calls Python as `python3`. PowerShell keeps its ignored `infrastructure/docker/payload/`. Both package license notices. Both builds skip Maven tests, so run qualification separately.
+
+For an **already configured, stopped installation** with its protected directories and certificates prepared as described below, set the following in a POSIX shell. Use actual absolute paths. For a new installation, complete the offline setup below first.
+
+```sh
+export KARABAKOM_INSTALLATION_DIR=/srv/karabakom/installation
+export KARABAKOM_TLS_DIR=/srv/karabakom/tls
+export KARABAKOM_STUDIO_ASSETS=/opt/karabakom/studio
+test -s "$KARABAKOM_INSTALLATION_DIR/karabakom.yaml" &&
+  test -s "$KARABAKOM_TLS_DIR/server.p12" &&
+  test -s "$KARABAKOM_TLS_DIR/password" &&
+  docker compose config --quiet &&
+  docker compose up -d --pull never karabakom
+```
+
+Open `https://localhost:8443/studio/` with a trusted certificate valid for localhost, or use the configured HTTPS host and port. The file checks cover presence only. Compose validates the service definition. Confirm login and Registry separately.
+
+**Web activation.** Set `KARABAKOM_STUDIO_ASSETS=/opt/karabakom/studio` for the Studio-enabled image, or leave it unset for headless operation. Enabled Studio fails startup if assets are missing. Before D34.1.A the locally built backend-only image measured 375,162,214 bytes and the Studio-enabled image 432,217,802 bytes after the corrections; final release size remains unqualified.
 
 Create an operator-owned installation directory and separate TLS directory. Set `KARABAKOM_INSTALLATION_DIR` and `KARABAKOM_TLS_DIR` to their absolute host paths before `docker compose` commands. The installation directory holds `karabakom.yaml`, composition lock, TDB2 data, administrative verifier and projected public JWKS; back up this entire boundary together while the server is stopped. The TLS directory holds `server.p12` and UTF-8 `password` with the server keystore password. Give container UID/GID 10001 read access to TLS material and read/write access to installation state. Windows host bind mounts can appear group/world writable to Linux and are rejected by Local Administrator setup. For an isolated Docker Desktop demonstration, set `KARABAKOM_INSTALLATION_TYPE=volume`, `KARABAKOM_INSTALLATION_DIR=karabakom-demo-installation`, `KARABAKOM_TLS_TYPE=volume` and `KARABAKOM_TLS_DIR=karabakom-demo-tls`. Give both named-volume roots UID/GID 10001 and mode 0700 with a one-shot operator container, then copy YAML and PKCS12 material into them and set file mode 0600. The Docker Desktop rehearsal found a Windows TLS bind mount appeared mode 0777 and did not retain it. Never use these disposable volumes for an enterprise installation. Keep private keys and password files out of source control and logs. REST binds inside the container on 8443; `KARABAKOM_REST_BIND` and `KARABAKOM_REST_PORT` control the host mapping. `KARABAKOM_MEMORY_LIMIT` and `KARABAKOM_CPU_LIMIT` limit the container. Configure the exact host name in the TLS certificate and client trust, and the Web origin and OIDC issuer in authoritative installation YAML.
 

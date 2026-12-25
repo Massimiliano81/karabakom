@@ -7,7 +7,7 @@ before copying packages or evidence.
 
 ## Container deployment preview
 
-The single-node Docker Compose deployment is an early R2 distribution foundation, not a qualified production release. Build a local image with `./infrastructure/docker/build.ps1 -WithStudio` on a host with Java 27, Maven, Python 3.10+, Flutter 3.44.8 and Docker. Set `KARABAKOM_INSTALLATION_DIR` and `KARABAKOM_TLS_DIR` to protected installation and TLS directories, then use `docker compose up -d`. The optional `demo` profile adds Keycloak 26.4.7 after its disposable TLS, data and administrator credential are prepared. See the [deployment guide](docs/platform-deployment.md) for initial setup, security and recovery requirements.
+Build Server and Studio together from the repository root with `sh infrastructure/docker/build.sh --with-studio` on Linux or macOS, or `./infrastructure/docker/build.ps1 -WithStudio` on Windows. Omit the Studio option for Server alone. Follow the [Compose guide](docs/platform-deployment.md#build-and-start-server-and-studio) to prepare the installation, supply TLS files and enable Studio. The local image is under qualification. Keycloak is optional for the demo.
 
 **Enterprise Semantic Registry for agentic AI**
 
