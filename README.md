@@ -3,7 +3,9 @@
 Original Karabakom work is [Apache 2.0](LICENSE). Keep [NOTICE](NOTICE),
 [third-party notices](THIRD-PARTY-NOTICES) and applicable upstream terms
 with distributions and extracts. See [offline delivery](docs/platform-deployment.md#offline-licenses-and-redistribution)
-before copying packages or evidence.
+before copying packages or evidence. Check the [distribution review](docs/analysis/r2-security-licenses.md)
+for open release restrictions. To report a suspected vulnerability, follow
+[private reporting instructions](SECURITY.md).
 
 ## Try a registration and search
 

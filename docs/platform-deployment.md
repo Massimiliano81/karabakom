@@ -414,14 +414,17 @@ To activate, stop the Server, back up the entire installation, and run the offli
 Karabakom software, Native and original mapping contributions use the
 [Apache License 2.0](../LICENSE). The [notice guide](../THIRD-PARTY-NOTICES)
 identifies separately licensed vocabularies and software. Preserve each
-original JAR with its notices. All ten normal ontology JARs ship in either
-image, including sectors absent from the composition lock.
+original JAR with its notices. The current build stages all 15 normal ontology JARs for both image
+variants, including sectors absent from the composition lock. Selecting the
+Native profile alone still includes the other modules in the image. Read
+the [distribution guide](../licenses/DISTRIBUTION.md) and [open restrictions](analysis/r2-security-licenses.md)
+before redistribution.
 
 After Maven packaging, run `python tests/packaging/licenses.py --write notices`
 from the repository root with a new output directory. Keep that directory
 beside the JARs in the offline kit. Use `--studio` with a completed Web build
 and retain its assets/NOTICES. The check uses local inputs and Python's
-standard library. The curated assessment CSV and AR.8 runtime evidence must
+standard library. The curated assessment CSV and pinned licenses/runtime.json must
 be present in the build checkout. Recheck any changed digest against the
 publisher and review terms before updating the inventory or notice hashes.
 
@@ -431,7 +434,11 @@ container. Keep the JRE legal tree and Alpine materials with the image.
 To verify a copy of the complete application directory against the same
 build, run `python tests/packaging/licenses.py --payload PATH`, adding
 `--studio` for Web. The generated semantic.json identifies physical entries
-and runtime.json identifies third-party Java dependencies. Standalone project
+and runtime.json identifies third-party Java dependencies. Its noticeFiles
+paths resolve from the notices directory. Preserve the entire directory,
+including shared license texts. The BIAN checksum list applies to the
+external/bian files inside its ontology JAR. A passing byte check alone
+does not authorize redistribution. Standalone project
 JARs contain META-INF/LICENSE, NOTICE, THIRD-PARTY-NOTICES and shared texts.
 Keep external/ files in their original ontology JARs.
 

@@ -1,6 +1,6 @@
 # R2 — Integration examples and documentation
 
-25 December 2026 · Under review · [Walkthrough](../../examples/integration/README.md) · [Roadmap](../../ROADMAP.md#r2--integration-examples-and-documentation)
+25 December 2026 · Accepted with limitations at `6533b81c3f71e8d6d9111dfdea94f0b887c1c3b8` · [Walkthrough](../../examples/integration/README.md) · [Roadmap](../../ROADMAP.md#r2--integration-examples-and-documentation)
 
 R2.AI was accepted with limitations. Luna remains deferred. No AI activation,
 server changes, policy changes or package publication in this increment.

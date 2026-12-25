@@ -32,11 +32,13 @@ def notices():
         expected, path = line.split("  ")
         data = (ROOT / path).read_bytes()
         require(digest(data) == expected, path)
-        if RESOURCE not in path and not path.startswith("licenses/alpine/"):
+        if RESOURCE not in path and not path.startswith("licenses/alpine/") and path != "licenses/DISTRIBUTION.md":
             shared["META-INF/" + path] = data
-        kit[path.split(RESOURCE)[-1]] = data
+        key = path.split(RESOURCE)[-1]
+        require(key not in kit, key)
+        kit[key] = data
     require({"LICENSE", "NOTICE", "THIRD-PARTY-NOTICES"} <= kit.keys(), "project notices")
-    require(len(shared) == 10 and len(kit) == 50, "notice manifest coverage")
+    require(len(shared) == 10 and len(kit) == 52, "notice manifest coverage")
     return shared, kit
 
 
@@ -66,6 +68,28 @@ def inventory():
 def resources(module):
     base = module / "src/main/resources"
     return {p.relative_to(base).as_posix(): p for p in base.rglob("*") if p.is_file()}
+
+
+def verify_bian(archive, kit):
+    """The pinned admission covers one exact export, including non-RDF material."""
+    prefix = "external/bian/"
+    index = prefix + "SHA256SUMS"
+    require(archive.read(index) == kit[index], index)
+    listed = set()
+    for line in kit[index].decode().splitlines():
+        expected, relative = line.split("  ")
+        name = prefix + relative
+        require(name not in listed and digest(archive.read(name)) == expected, name)
+        listed.add(name)
+    actual = {n for n in archive.namelist() if n.startswith(prefix) and not n.endswith("/")}
+    require(actual == listed | {index}, "BIAN export scope")
+    decision = json.loads(kit[prefix + "distribution-admission.json"])
+    require(decision["status"] == "PUBLIC_DISTRIBUTION_APPROVED" and decision["audience"] == "public",
+            "BIAN admission")
+    evidence = archive.read(prefix + "data/evidence.ttl").decode()
+    require(decision["revision"] in evidence, "BIAN revision")
+    for source in decision["sources"]:
+        require(source["path"] in evidence and source["sha256"] in evidence, source["path"])
 
 
 def verify_jars(shared, kit, rows):
@@ -98,6 +122,8 @@ def verify_jars(shared, kit, rows):
             entries = {n for n in archive.namelist() if not n.endswith("/") and not n.startswith("META-INF/maven/")}
             expected = files.keys() | shared.keys() | {"META-INF/MANIFEST.MF"}
             require(entries == expected, (jar.name, entries ^ expected))
+            if module.name == "karabakom-ontology-bian":
+                verify_bian(archive, kit)
             for name, source in files.items():
                 data = archive.read(name)
                 require(data == source.read_bytes(), name)
@@ -122,9 +148,36 @@ def verify_jars(shared, kit, rows):
     return jars
 
 
+def notice_files(name, declared, kit):
+    embedded = sorted(k for k in kit if k.startswith(f"dependencies/{name}/"))
+    if any("license" in Path(k).name.lower() and kit[k].strip() for k in embedded):
+        return embedded
+    # Shared texts for the pinned artifacts that omit their own license file.
+    texts = {
+        "collection-0.7.jar": "licenses/dexx.txt",
+        "mcp-core-2.2.0.jar": "licenses/mcp.txt",
+        "mcp-json-jackson3-2.2.0.jar": "licenses/mcp.txt",
+        "protobuf-java-4.36.2.jar": "licenses/protobuf.txt",
+        "reactive-streams-1.0.4.jar": "licenses/reactive-streams.txt",
+    }
+    apache = {"Apache-2.0", "Apache 2", "Apache 2.0", "Apache License Version 2.0",
+              "Apache License, Version 2.0", "The Apache License, Version 2.0",
+              "The Apache Software License, Version 2.0"}
+    text = texts.get(name)
+    if name in {"logback-classic-1.6.10.jar", "logback-core-1.6.10.jar"}:
+        text = "dependencies/jakarta.servlet-api-6.1.0.jar/META-INF/LICENSE.md"
+        require("EPL-2.0" in declared and kit.get(text, b"").startswith(b"# Eclipse Public License - v 2.0"), name)
+    elif declared and (set(declared) <= apache
+                       or name.startswith("jetty-") and set(declared) == {"Apache-2.0", "EPL-2.0"}):
+        text = "LICENSE"
+    require(text and kit.get(text, b"").strip() and kit.get("THIRD-PARTY-NOTICES"), name)
+    return embedded + [text, "THIRD-PARTY-NOTICES"]
+
+
 def dependencies(jars, kit, rows):
     runtime = json.loads((LICENSES / "runtime.json").read_bytes())
     third = {r["jar"]: r for r in runtime}
+    require(len(third) == len(runtime), "duplicate runtime JAR")
     verified = {p.name: p for p in library_artifacts(ROOT)}
     verified.update(jars)
     for path in SERVER.glob("*.jar"):
@@ -141,6 +194,9 @@ def dependencies(jars, kit, rows):
                     require(f"infrastructure/docker/payload/lib/{name}!{entry}" in rows, entry)
                 if re.search(r"(?i)(license|notice|copyright)", entry) and not entry.endswith(("/", ".class")):
                     kit[f"dependencies/{name}/{entry}"] = archive.read(entry)
+    for name, record in third.items():
+        require(record["declared_licenses"], name)
+        record["noticeFiles"] = notice_files(name, record["declared_licenses"], kit)
     kit["runtime.json"] = json.dumps(third, indent=2, sort_keys=True).encode()
     print(f"{len(actual)} pinned runtime dependencies")
 

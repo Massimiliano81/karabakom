@@ -1,8 +1,12 @@
 # Accepted first-public-release roadmap
 
+## R2 — Security reporting, licenses and attribution
+
+**25 December 2026 · Under review. Public distribution on hold.** [Private reporting](SECURITY.md), [offline attribution guide](licenses/DISTRIBUTION.md) and [distribution review](docs/analysis/r2-security-licenses.md). Server checks passed for the staged inputs. Next, complete source delivery and outstanding rights decisions, Studio and container checks, and operational recovery evidence. Keep release blocked until independent review and R3 verification of the frozen artifacts.
+
 ## R2 — Integration examples and documentation
 
-**25 December 2026 · Under review.** [Start here](examples/integration/README.md) for four startup formats, retries, Triage, instance availability and discovery. [Packaged checks](docs/analysis/r2-integration-examples.md) passed for supplied documents and a separately published sensor. Next, review security guidance, licenses, attribution and NOTICE. Independent deployment, release artifacts and outstanding checks remain open.
+**25 December 2026 · Accepted with limitations at `6533b81c3f71e8d6d9111dfdea94f0b887c1c3b8`.** [Start here](examples/integration/README.md) for four startup formats, retries, Triage, instance availability and discovery. [Packaged checks](docs/analysis/r2-integration-examples.md) passed for supplied documents and a separately published sensor. Independent deployment, release artifacts and outstanding checks remain open.
 
 ## R2.SDK.4 — TypeScript Consumer SDK
 
@@ -359,7 +363,7 @@ relevant inputs remain equivalent.
 | Backup/recovery and genuine physical-storage failure | INQ | Export/restore tools, five-profile logical recovery, AR7/AR8 and [R2.5 isolated restore](docs/analysis/r2-5-cold-recovery.md) | Physical failure and supported recovery remain mandatory **NOT_RUN** under [ADR 0029](docs/adr/0029-immutable-acquisition-evidence.md); targeted fault/recovery rehearsal and instructions in R2; **yes**. |
 | Practical Native/OpenAPI/MCP/A2A provider onboarding and discovery consumer examples | PI | [Integration guide](examples/integration/README.md), Java SDK and packaged HTTPS examples | Repeat from the final distribution with independent users and all four origins in R3. **Blocking.** |
 | Apache-2.0 source license, contribution guidance | IQ | [LICENSE](LICENSE), [CONTRIBUTING](CONTRIBUTING.md) | No. |
-| Third-party JAR and ontology licensing, NOTICE/attribution, vulnerability guidance | PI | AR8 declared-license inventory, ontology pack license/notice files; no root NOTICE or `SECURITY.md` | Review actual distribution obligations and selected payloads, add required attributions and reporting guidance; R2; **yes**. Metadata is not a legal compatibility conclusion. |
+| Third-party JAR and ontology licensing, NOTICE/attribution, vulnerability guidance | PI | [Security policy](SECURITY.md), root NOTICE, third-party notices and [R2 inventory](docs/analysis/r2-security-licenses.md) | Resolve open rights, source delivery, final artifacts and private contact verification. R2 and R3 **blocking**. Metadata is not a legal compatibility conclusion. |
 | Versioned release artifacts, installation/quickstart/configuration/architecture/operations documentation | PI | Maven JARs, component specs and deployment guide; no public release bundle or quickstart | Produce pinned release bundle and concise end-to-end docs; R2; **yes**. |
 | Independent demo and final release qualification | INQ | AR7/AR8 validate backend; no Studio/Compose/release artifacts yet | Final-artifact qualification and independent demonstration in R3; **yes**. |
 
