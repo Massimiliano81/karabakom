@@ -1,5 +1,7 @@
 # Java Provider SDK
 
+For a runnable four-format walkthrough with a separate discovery client, see the [integration examples](../examples/integration/README.md). The Java example below focuses on Native registration.
+
 An enterprise application can submit a description at an explicit point in its startup and inspect its receipt later. Use Temurin 27. The SDK runs in the provider JVM and contacts two configured HTTPS services, the external token issuer and the Karabakom registration listener.
 
 ```xml

@@ -1,0 +1,12 @@
+{"openapi":"3.1.1","info":{"title":"Internal Work","version":"1"},
+ "servers":[{"url":"https://provider.example"}],
+ "paths":{"/work":{"post":{"operationId":"OrchestrateInternalWork",
+   "summary":"Orchestrate internal work","description":"Coordinate a governed internal work sequence.",
+   "requestBody":{"required":true,"content":{"application/json":{"schema":{
+     "type":"object","properties":{"minimumCardinality":{"type":"integer",
+     "title":"minimum cardinality","description":"Specifies the least number of occurrences of this slot in a conforming exchange."}},
+     "required":["minimumCardinality"],"additionalProperties":false}}}},
+   "responses":{"200":{"description":"Work receipt","content":{"application/json":{"schema":{
+     "type":"object","properties":{"workReceipt":{"type":"object","title":"work receipt",
+     "description":"Recorded completion of governed internal work.","additionalProperties":false}},
+     "required":["workReceipt"],"additionalProperties":false}}}}}}}}}

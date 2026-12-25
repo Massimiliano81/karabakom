@@ -1,5 +1,9 @@
 # Accepted first-public-release roadmap
 
+## R2 — Integration examples and documentation
+
+**25 December 2026 · Under review.** [Start here](examples/integration/README.md) for four startup formats, retries, Triage, instance availability and discovery. [Packaged checks](docs/analysis/r2-integration-examples.md) passed for supplied documents and a separately published sensor. Next, review security guidance, licenses, attribution and NOTICE. Independent deployment, release artifacts and outstanding checks remain open.
+
 ## R2.SDK.4 — TypeScript Consumer SDK
 
 **25 December 2026 · Accepted with limitations at `8a16f0939f9d9357c61fcb80c2113adb0f3e6474`.** The [TypeScript preview](libraries/karabakom-consumer-typescript/README.md) supports REST and MCP discovery, concept lookup and MCP description on Node.js. [Targeted checks](docs/analysis/r2-sdk-4-typescript-consumer.md) passed on the packaged Native fixture. Mixed registration and final qualification remain open.
@@ -10,9 +14,9 @@
 
 ## R2.AI — Optional AI enrichment for the first release
 
-**25 December 2026 · Isolated activation under review. Production remains locked.** The maintainer changed the first-release scope from AI unavailable to **off by default and explicitly activatable**. This supersedes the exclusion in AR.10.9.E, D34.1.K.10 and D34.12 for release planning. Historical test results and outstanding safeguards remain valid. No live activation or provider access is authorized by this decision.
+**25 December 2026 · Isolated activation accepted with limitations at `e952c4ecec383e81bb59afcc0128ffeed33646e1`. Production remains locked.** The maintainer changed the first-release scope from AI unavailable to **off by default and explicitly activatable**. This supersedes the exclusion in AR.10.9.E, D34.1.K.10 and D34.12 for release planning. Historical test results and outstanding safeguards remain valid. No live activation or provider access is authorized by this decision.
 
-[R2.AI checks](docs/analysis/r2-ai-optional-enrichment.md) cover the default, explicit activation, deactivation, restart, permission loss and isolated restore. Locked settings require new permission before use. Next, complete the private network checks and independent review. No release authorization.
+[R2.AI checks](docs/analysis/r2-ai-optional-enrichment.md) cover the default, explicit activation, deactivation, restart, permission loss and isolated restore. Locked settings require new permission before use. The maintainer deferred Luna testing. Private network checks, separate authorization for live tests and independent review remain required before production. No release authorization.
 
 Include optional registration enrichment in R2 and qualify both modes in R3 before release. Preserve the existing [Local Administrator controls](docs/administrative-ai-providers-api.md), separate provider selection, destination authorization and assistance settings. A fresh installation must work without a model and send no automatic inference requests. With assistance enabled, keep English-3 first and Discovery deterministic. Preserve existing approval policies and keep unresolved or unqualified proposals private. Verify deactivation, unavailable providers, revocation, restart, backup and recovery. Keep production safeguards until the [qualification gates](docs/adr/0036-assisted-registration.md#d341k-integrated-qualification-and-release-gates) are satisfied and the activation path is reviewed.
 
@@ -353,7 +357,7 @@ relevant inputs remain equivalent.
 | TLS/JWT configuration, initial administrative setup and ontology/domain selection | PI | [Local bootstrap](docs/analysis/r2-4-first-start.md) tested outside Docker with four profiles; [deployment](docs/platform-deployment.md) | Release-ready config reference, safe bootstrap and image/Compose wiring; R2; **yes**. |
 | Startup/shutdown, health/readiness and operational troubleshooting | PI | [R2.3 liveness and readiness](docs/platform-deployment.md#server-health) and Compose probe implemented. | Verify health transitions in a rebuilt container. R2 release gate remains open. |
 | Backup/recovery and genuine physical-storage failure | INQ | Export/restore tools, five-profile logical recovery, AR7/AR8 and [R2.5 isolated restore](docs/analysis/r2-5-cold-recovery.md) | Physical failure and supported recovery remain mandatory **NOT_RUN** under [ADR 0029](docs/adr/0029-immutable-acquisition-evidence.md); targeted fault/recovery rehearsal and instructions in R2; **yes**. |
-| Practical Native/OpenAPI/MCP/A2A provider onboarding and discovery consumer examples | PI | [SDK guide](docs/provider-sdk.md), Native Java example, packaged four-origin fixtures and discovery probes | Extract minimal supported examples, errors/triage guidance and consumer quickstart; fix obsolete default `verify.py` instruction; R2; **yes**. |
+| Practical Native/OpenAPI/MCP/A2A provider onboarding and discovery consumer examples | PI | [Integration guide](examples/integration/README.md), Java SDK and packaged HTTPS examples | Repeat from the final distribution with independent users and all four origins in R3. **Blocking.** |
 | Apache-2.0 source license, contribution guidance | IQ | [LICENSE](LICENSE), [CONTRIBUTING](CONTRIBUTING.md) | No. |
 | Third-party JAR and ontology licensing, NOTICE/attribution, vulnerability guidance | PI | AR8 declared-license inventory, ontology pack license/notice files; no root NOTICE or `SECURITY.md` | Review actual distribution obligations and selected payloads, add required attributions and reporting guidance; R2; **yes**. Metadata is not a legal compatibility conclusion. |
 | Versioned release artifacts, installation/quickstart/configuration/architecture/operations documentation | PI | Maven JARs, component specs and deployment guide; no public release bundle or quickstart | Produce pinned release bundle and concise end-to-end docs; R2; **yes**. |

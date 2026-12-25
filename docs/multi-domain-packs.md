@@ -65,7 +65,7 @@ Policy and undertaking providers cite the matching FIBO and IRO classes. The cov
 
 ## Compatibility and reproduction
 
-Run `mvn -o -B clean verify` on Temurin 27, then `python tests/packaging/verify.py` with that JDK's JAVA_HOME. The harness launches separate JVMs for apply and restart, reverses JAR order, compares document provenance and named graph isomorphism, and checks JAR payloads against source bytes. The two industry recipes share the native root. The industrial OWL closure has no imports into OMG, FIBO or IRO. Existing OMG releases remain those selected by FIBO. The engine and setup have no production dependencies on the new modules. The harness exercises an incompatible BFO version catalog and a missing BFO artifact.
+Run `mvn -o -B clean verify` on Temurin 27, then `python tests/packaging/verify.py --setup-persistence-only` with that JDK's JAVA_HOME. The harness launches separate JVMs for apply and restart, reverses JAR order, compares document provenance and named graph isomorphism, and checks JAR payloads against source bytes. The two industry recipes share the native root. The industrial OWL closure has no imports into OMG, FIBO or IRO. Existing OMG releases remain those selected by FIBO. The engine and setup have no production dependencies on the new modules. The harness exercises an incompatible BFO version catalog and a missing BFO artifact.
 
 The persistence harness also creates independent manufacturing and limited-insurance stores, then commits both sets of provider descriptions under a combined composition. The tests supplement the compact inspection fixtures with the interface and schema fields required by complete-native validation. [Enterprise persistence](enterprise-persistence.md)
 

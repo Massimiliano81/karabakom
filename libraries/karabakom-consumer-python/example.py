@@ -15,6 +15,8 @@ try:
         if (contract['composition'], contract['snapshot']) != (result['composition'], result['snapshot']):
             sys.exit('Catalog changed. Search again.')
         print('Visible parameters', contract['parameters'])
+    for item in result['conditional']:
+        print('Check requirements', item['offering'], item['availability'])
     print('Compatible', len(result['compatible']), 'Conditional', len(result['conditional']),
           'Rejected', len(result['rejected']), 'Truncated', result['truncated'])
 except KarabakomError as exc:

@@ -1,0 +1,7 @@
+{"name":"Agent","description":"Coordinate governed work","version":"7","capabilities":{},
+"securitySchemes":{"bearer":{"type":"http","scheme":"bearer"}},
+"securityRequirements":[{"schemes":{"bearer":{"list":[]}}}],
+"supportedInterfaces":[{"url":"https://agent.example/a2a","protocolBinding":"JSONRPC","protocolVersion":"1.0"}],
+"defaultInputModes":["application/json"],"defaultOutputModes":["application/json"],
+"skills":[{"id":"OrchestrateInternalWork","name":"Orchestrate internal work",
+"description":"Coordinate a governed internal work sequence.","tags":[]}]}

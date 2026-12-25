@@ -5,13 +5,20 @@ Original Karabakom work is [Apache 2.0](LICENSE). Keep [NOTICE](NOTICE),
 with distributions and extracts. See [offline delivery](docs/platform-deployment.md#offline-licenses-and-redistribution)
 before copying packages or evidence.
 
+## Try a registration and search
+
+[Run the integration demo](examples/integration/README.md) with a disposable HTTPS server.
+Submit Native, OpenAPI, MCP and A2A examples, retry each delivery, then find a
+published temperature sensor while it is online. No AI provider or personal
+credentials are needed. The guide also covers connecting your own application.
+
 ## TypeScript consumer preview
 
 Use the [TypeScript SDK](libraries/karabakom-consumer-typescript/README.md) to search from Node.js and inspect contracts over MCP. The [example](libraries/karabakom-consumer-typescript/example.ts) uses a caller-supplied token. Build the preview locally.
 
 ## Python provider preview
 
-[Register a Python service](libraries/karabakom-provider-python/README.md) at startup with Native, OpenAPI, MCP or A2A evidence. The [example](libraries/karabakom-provider-python/example.py) saves a Native receipt or maintains availability for an already published service.
+[Register a Python service](libraries/karabakom-provider-python/README.md) at startup with Native, OpenAPI, MCP or A2A evidence. The [example](libraries/karabakom-provider-python/example.py) saves a receipt for any of the four formats or maintains availability for an already published service.
 
 ## Java consumer preview
 

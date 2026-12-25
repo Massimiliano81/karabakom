@@ -1,6 +1,6 @@
 # R2.AI — Optional registration enrichment
 
-25 December 2026 · Isolated activation under review · **Production locked**
+25 December 2026 · Accepted with limitations at `e952c4ecec383e81bb59afcc0128ffeed33646e1`. Luna checks deferred by the maintainer · **Production locked**
 · [Roadmap](../../ROADMAP.md#r2ai--optional-ai-enrichment-for-the-first-release)
 · [Operator instructions](../administrative-ai-providers-api.md#registration-assistance-in-studio)
 

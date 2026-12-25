@@ -57,7 +57,7 @@ Mapping vocabulary stays native. Edition-specific directional claims, revision
 pins and external citations remain in the optional mapping collection.
 
 Run the offline Java 27 reactor with `mvn -o -B clean verify`, followed by
-`python tests/packaging/verify.py` with the same `JAVA_HOME`. The latter runs
+`python tests/packaging/verify.py --setup-persistence-only` with the same `JAVA_HOME`. The latter runs
 independent consumers against built JARs in both classpath orders.
 
 The [industrial and insurance distribution inventory](../../docs/multi-domain-packs.md) lists the optional catalogs, release pins, entry points and shared dependencies for those installations.

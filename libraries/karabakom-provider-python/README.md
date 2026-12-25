@@ -24,6 +24,8 @@ except ProviderError as error:
 
 [example.py](example.py) writes a receipt to a fresh private file. Run `python example.py native asset.nq application-v1 receipt.json` with your own authorized document. Save each distinct receipt. If delivery was uncertain, rerun with the original key and bytes and a fresh output filename. Do not poll for semantic decisions. Karabakom handles review and Triage. A receipt alone grants no permission to advertise revisions. Change and resubmit a declaration when an authorized reviewer explicitly requests it.
 
+For OpenAPI, MCP and A2A, see the [runnable examples](../../examples/integration/README.md#1-submit-at-startup). Each technical command takes a saved source, revision and attempt UUID alongside the document, key and receipt path.
+
 ## Published services
 
 Use exact published asset, offering and binding revision identifiers. Assign a unique instance ID to each concurrently running replica. The serving application's own lifecycle controls this block.
