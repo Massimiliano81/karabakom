@@ -1,6 +1,6 @@
 # R2.4 — First local start
 
-25 December 2026 · Under review · [Roadmap](../../ROADMAP.md#r24--first-local-start) · [Instructions](../platform-deployment.md#first-local-start)
+25 December 2026 · Accepted with limitations at `5552a8c31365b221ee018937aa7467d41cc40b1a`. All outstanding checks remain required. · [Roadmap](../../ROADMAP.md#r24--first-local-start) · [Instructions](../platform-deployment.md#first-local-start)
 
 The maintainer accepted [R2.3](r2-3-server-readiness.md) with its outstanding checks. This step covers one local installation. It reuses Setup, the four existing domain templates, the Server TLS loader and Studio asset validation. Normal startup remains unchanged. Only an explicit initialization can create a configuration in an empty installation directory. The operator retrieves the initial credential separately. No automatic trust, publisher grants, external identity, store initialization, AI activation or release.
 

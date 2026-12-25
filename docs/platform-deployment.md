@@ -308,6 +308,36 @@ NoNewPrivileges=true
 
 At an ingress gateway apply connection, body, header and read deadlines before forwarding and constrain unauthenticated traffic and per-source rates. Shared rate limiting permits one caller to consume the budget. The in-process validation deadlines are cooperative. For a stalled JVM, stop ingress, allow the writer to finish or abort, recover exclusively and check durable receipts before retrying. Load-test and rehearse restart under the operator's own limits before production approval.
 
+## Cold backup and isolated restore
+
+This preview covers one local Linux Docker engine, the R2.4 volume in **normal operation** with relative storage directory `db`, AI disabled and the same software version throughout. Finish initial password delivery first. Use a rebuilt local image containing ColdCopy. Reserve exclusive maintenance access. Stop all writers and scheduled restarts. A lock check alone cannot prove clean shutdown. For a damaged installation preserve the original disk and use a known good backup.
+
+1. Prepare an empty private folder on separate protected storage. For example, on a Linux host with direct UID mapping, use `sudo install -d -m 700 -o 10001 -g 10001 /mnt/vault/kb-001` **only for a new path** under a trusted mounted parent. Ensure Docker can access it as container UID 10001. Allow for the full logical file sizes as sparse database files can expand. Use dedicated trees without links, submounts or concurrent changes.
+2. Run the following from the repository root. Check for clean shutdown in the server logs before copying.
+
+```sh
+python3 infrastructure/docker/local.py stop
+python3 infrastructure/docker/recovery.py backup /mnt/vault/kb-001
+```
+
+3. Save the printed SHA-256 digest in a separate trusted record with the date, exact image identity, version and installation name. Without a verified digest, treat the output as incomplete. Protect the whole copy as confidential, including verifier files, policy, evidence and user data. The helper does not encrypt the copy. Back up the runtime, external TLS files, external identity settings, keys and audit records separately. Preserve applicable notices and licenses. Use the [separate custody procedure](ai-custody.md) for AI installations.
+4. To resume after a routine backup use `python3 infrastructure/docker/local.py start`. For recovery, keep the original fenced and stopped. Retrieve the digest from the independent record, set `DIGEST` to that value and choose a new volume name.
+
+```sh
+python3 infrastructure/docker/recovery.py restore /mnt/vault/kb-001 "$DIGEST" karabakom-recovered-001
+```
+
+The helper mounts the source read-only. It checks the digest before restoring, verifies the copied files and configuration, and leaves the recovered volume offline. It never switches the live service. On failure, isolate any partial output and retry with a fresh destination. Never run store initialization or password setup against restored state. A digest detects changes against a trusted record. It cannot certify the health or freshness of the original database.
+
+Before cutover, use a separate isolated environment with the exact saved runtime, original protected TLS and matching identity configuration. Mount the recovered volume at `/var/lib/karabakom` in place of the installation volume. Reconcile later revocations, credential changes and grants with authoritative records before allowing access. Verify [readiness](#server-health), identities, decisions, receipts and authorized discovery with test providers. Keep external traffic blocked until approval. If any check fails, stop the recovery instance and preserve evidence. Resume the original only if verified safe. For a version change follow the upgrade procedure below.
+
+For a direct offline Linux installation, use the same Java 27 runtime and classpath as Server. Both directories must already exist, be private (0700), disjoint and accessible to the operator. Supply a new empty destination for each command.
+
+```sh
+java -cp 'lib/*' org.karabakom.setup.ColdCopy backup /srv/installation /mnt/vault/kb-001
+java -cp 'lib/*' org.karabakom.setup.ColdCopy restore /mnt/vault/kb-001 /srv/recovered "$DIGEST"
+```
+
 ## Store upgrade and recovery
 
 Schedule downtime for a clean shutdown, cold backup, export, reload, verification and cutover. Stop all writers. Copy the full store directory, configuration, lock, selected artifact set and old runtime to protected backup storage. Retain the untouched backup. Work from a second cold copy. Allow space for both stores, the archive and TDB2 temporary files. Protect archives like the database because they contain original pending descriptions and authenticated submitter metadata.

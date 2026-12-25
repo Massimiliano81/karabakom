@@ -11,6 +11,8 @@ For a new local installation, build the image below and supply a trusted localho
 
 Build Server and Studio together from the repository root with `sh infrastructure/docker/build.sh --with-studio` on Linux or macOS, or `./infrastructure/docker/build.ps1 -WithStudio` on Windows. Omit the Studio option for Server alone. Follow the [Compose guide](docs/platform-deployment.md#build-and-start-server-and-studio) to prepare the installation, supply TLS files and enable Studio. The local image is under qualification. Keycloak is optional for the demo.
 
+For a stopped local registry, see [backup and isolated restore](docs/platform-deployment.md#cold-backup-and-isolated-restore). Keep the original installation until recovery has been checked.
+
 **Enterprise Semantic Registry for agentic AI**
 
 *Discover what an enterprise knows. Discover what an enterprise can do.*
