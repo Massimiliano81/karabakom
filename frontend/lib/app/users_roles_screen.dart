@@ -63,7 +63,7 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
     final raw = _value(item, 'lastLoginAt', s);
     final local = DateTime.tryParse(raw)?.toLocal();
     if (local == null) return raw;
-    return DateFormat.yMd(s.localeName).add_jm().format(local);
+    return studioTimeText(DateFormat.yMd(s.localeName).add_jm().format(local));
   }
 
   String _name(Map<String, dynamic> user, AppLocalizations s) {

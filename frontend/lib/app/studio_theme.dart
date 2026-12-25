@@ -2,6 +2,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+/// Web Roboto lacks the narrow no-break space used by English AM/PM.
+String studioTimeText(String formatted) =>
+    kIsWeb ? formatted.replaceAll('\u202f', '\u00a0') : formatted;
+
 final ThemeData studioLightTheme = ThemeData(
   useMaterial3: true,
   colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF245A5A)),

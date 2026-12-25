@@ -792,6 +792,17 @@ public class RegistryTest {
                         reviews.forEach(link -> pendingBeforeEnable.add(link.reviewId()));
                         assertEquals(2,pendingBeforeEnable.size());
                         pendingBeforeEnable.forEach(id -> assertPending(journal,id));
+                        var ordered = pendingBeforeEnable.stream().sorted().toList();
+                        var visited = new ArrayList<UUID>();
+                        assertEquals(ordered.subList(0,1),journal.pendingPage("PENDING_CONFIRMATION",null,1,
+                                id -> { visited.add(id); return true; },new ProviderReadBudget()));
+                        assertEquals(ordered.subList(0,1),visited);
+                        assertEquals(ordered.subList(1,2),journal.pendingPage("PENDING_CONFIRMATION",
+                                ordered.getFirst(),1,id -> true,new ProviderReadBudget()));
+                        visited.clear();
+                        assertEquals(ordered.subList(1,2),journal.pendingPage("PENDING_CONFIRMATION",null,1,
+                                id -> { visited.add(id); return id.equals(ordered.getLast()); },new ProviderReadBudget()));
+                        assertEquals(ordered,visited);
                         assertThrows(SecurityException.class, () -> registry.configureApprovals(policy.revision(),
                                 true,correlation,() -> { throw new SecurityException(); }));
                         assertEquals(policy,registry.approvalPolicy());

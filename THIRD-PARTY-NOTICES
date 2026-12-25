@@ -134,3 +134,10 @@ https://repo.maven.apache.org/maven2/ch/qos/logback/logback-classic/1.6.10/logba
 https://repo.maven.apache.org/maven2/ch/qos/logback/logback-core/1.6.10/logback-core-1.6.10-sources.jar
 https://www.eclipse.org/legal/epl-v20.html
 Retain Studio assets/NOTICES and platform license files when supplied.
+
+Studio typography
+
+Roboto Regular, Medium and Bold. Copyright 2011 Google Inc. All Rights Reserved.
+Unmodified copies from Flutter 3.44.8, bin/cache/artifacts/material_fonts.
+Licensed under Apache License 2.0. Retain frontend/assets/fonts/Roboto_LICENSE.txt
+with the fonts. The Flutter Web output includes these files in assets/assets/fonts/.

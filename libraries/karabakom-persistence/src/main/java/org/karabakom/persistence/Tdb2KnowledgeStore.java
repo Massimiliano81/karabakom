@@ -6359,16 +6359,32 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             java.util.function.Predicate<UUID> include, ProviderReadBudget budget) {
         if (limit < 1 || limit > 65) throw new IllegalArgumentException("MALFORMED_REQUEST");
         return transaction(false, () -> {
-            var page = new TreeSet<UUID>();
-            var rows = inbox().listResourcesWithProperty(field("qualification"));
-            try {
-                while (rows.hasNext()) {
-                    budget.examine();
-                    String uri = rows.next().getURI();
-                    if (!uri.startsWith(INBOX + ":workflow:")) continue;
-                    UUID id = UUID.fromString(uri.substring((INBOX + ":workflow:").length()));
-                    if (after != null && id.compareTo(after) <= 0 || page.size() == limit && id.compareTo(page.last()) >= 0
-                            || decision(id).filter(d -> Set.of("REJECTED","PUBLISHED").contains(d.state())).isPresent()
+            // TDB traversal order is unrelated to the cursor. Sort only identifiers
+            // before running the expensive, grant-sensitive review predicate.
+            var page = new ArrayList<UUID>(limit);
+            UUID cursor = after;
+            while (page.size() < limit) {
+                var candidates = new TreeSet<UUID>();
+                boolean more = false;
+                var rows = inbox().listResourcesWithProperty(field("qualification"));
+                try {
+                    while (rows.hasNext()) {
+                        budget.examine();
+                        String uri = rows.next().getURI();
+                        if (!uri.startsWith(INBOX + ":workflow:")) continue;
+                        UUID id = UUID.fromString(uri.substring((INBOX + ":workflow:").length()));
+                        if (cursor != null && id.compareTo(cursor) <= 0) continue;
+                        candidates.add(id);
+                        // Bound temporary memory without truncating filtered queues.
+                        if (candidates.size() > 10_000) {
+                            candidates.pollLast();
+                            more = true;
+                        }
+                    }
+                } finally { rows.close(); }
+                for (UUID id : candidates) {
+                    budget.checkpoint();
+                    if (decision(id).filter(d -> Set.of("REJECTED","PUBLISHED").contains(d.state())).isPresent()
                             || confirmationInTransaction(id).isPresent()) continue;
                     if (state != null && storedQualification(id).filter(q -> "TRIAGE_QUEUE".equals(state)
                             ? "EXCEPTION_TRIAGE".equals(q.state()) || "OFFERING_RESULTS".equals(q.state())
@@ -6376,10 +6392,12 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                         continue;
                     if (include.test(id)) {
                         page.add(id);
-                        if (page.size() > limit) page.pollLast();
+                        if (page.size() == limit) break;
                     }
                 }
-            } finally { rows.close(); }
+                if (!more) break;
+                cursor = candidates.last();
+            }
             budget.checkpoint();
             return List.copyOf(page);
         }, budget);

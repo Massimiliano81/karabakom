@@ -543,6 +543,12 @@ class _TriageState extends State<Triage> {
     load(item: row);
   }
 
+  String _received(_Row row) => studioTimeText(
+    DateFormat.yMMMd(s.localeName)
+        .add_jm()
+        .format(DateTime.parse(row['received']).toLocal()),
+  );
+
   Widget panel(_Row row) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
@@ -560,7 +566,7 @@ class _TriageState extends State<Triage> {
         ],
       ),
       Text(
-        '${source(row)} · ${DateFormat.yMMMd().add_jm().format(DateTime.parse(row['received']).toLocal())}',
+        '${source(row)} · ${_received(row)}',
       ),
       if (detail?['triageCount'] != null) ...[
         Text(

@@ -1,5 +1,20 @@
 # Accepted first-public-release roadmap
 
+## Studio review before R3
+
+**25 December 2026 · Offline text and approval pagination fixes in review.**
+The [initial findings](docs/analysis/studio-pre-r3-readability.md) and
+[follow-up](docs/analysis/studio-pre-r3-readability.md#offline-and-approval-follow-up)
+record a fresh Web login without external fonts and two complete traversals
+of the 97 pending reviews, in English and Italian. No timeout or access
+policy changed. This is a local Manufacturing result.
+
+Next address the input label that reads `schema`, incomplete Italian controls
+and the role-specific Triage explanation. The menu proposals await approval.
+Keep the visual comparisons and paired Web and Windows walkthrough open.
+Local Docker and hardware checks, redistribution rights and independent
+review are pending. R3 has not started. No candidate freeze or release.
+
 ## UX-15 and UX-16 — Studio readability
 
 **25 December 2026 · Design approved at `20415a82a7d5f2b468f6dab980abbb12dd968453`. Flutter implementation in review.**
@@ -488,7 +503,7 @@ Each SDK includes a versioned distributable package, installation instructions, 
 
 ### Final Studio readability review before release
 
-Review the implemented UX-15 and UX-16 changes immediately before the R3 candidate freeze. UX-17 remains a separate functional change.
+Follow up the [partial Web review](docs/analysis/studio-pre-r3-readability.md) and verify UX-15 and UX-16 before the R3 candidate freeze. UX-17 remains a separate functional change.
 
 Review what to keep, remove or reorganize across Studio using the completed workflows. Verify both languages on Web and Windows Desktop.
 

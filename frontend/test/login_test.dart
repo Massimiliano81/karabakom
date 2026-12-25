@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,25 @@ import 'package:karabakom_studio/app/studio_app.dart';
 import 'package:karabakom_studio/auth/auth_service.dart';
 
 void main() {
+  testWidgets('Studio bundles the default font for offline login', (_) async {
+    final manifest =
+        jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;
+    final roboto = manifest.singleWhere((row) => row['family'] == 'Roboto');
+    final faces = roboto['fonts'] as List;
+    expect(
+      faces.map((face) => face['weight'] ?? 400),
+      containsAll([400, 500, 700]),
+    );
+    for (final face in faces) {
+      final font = await rootBundle.load(face['asset'] as String);
+      expect(font.lengthInBytes, greaterThan(0));
+    }
+    expect(
+      await rootBundle.loadString('assets/fonts/Roboto_LICENSE.txt'),
+      contains('Apache License'),
+    );
+  });
+
   testWidgets('pulses pause for inactivity, reduced motion and disposal', (
     tester,
   ) async {

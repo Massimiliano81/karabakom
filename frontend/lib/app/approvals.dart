@@ -333,9 +333,11 @@ class _ApprovalsState extends State<Approvals> {
     ].join(' · ');
   }
 
-  String _date(_Row row) => DateFormat.yMMMd(
-    s.localeName,
-  ).add_jms().format(DateTime.parse(row['received']).toLocal());
+  String _date(_Row row) => studioTimeText(
+    DateFormat.yMMMd(s.localeName)
+        .add_jms()
+        .format(DateTime.parse(row['received']).toLocal()),
+  );
 
   ButtonStyle _decisionStyle({required bool reject}) {
     final colors = Theme.of(context).colorScheme;
