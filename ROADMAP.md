@@ -1,5 +1,35 @@
 # Accepted first-public-release roadmap
 
+## Studio navigation and permissions proposal
+
+**25 December 2026 · Awaiting maintainer approval.**
+Download [studio-navigation.html](docs/analysis/studio-navigation.html) and
+open it locally. Compare Current and Proposed, expand a role and switch
+between the three sample profiles. The comparison bar and simulated
+accounts are prototype controls only. Other destinations are previews.
+The current view models the existing hierarchy and inline permission lists.
+
+- Place Discovery Lab directly in navigation and Explorer before Editor.
+  Omit unavailable destinations, empty groups and the inactive Audit Trail
+  link. Preserve audit recording, all working routes and separate checks.
+- In Users and Roles and Identity Provider show the administrator role
+  with expandable operations. Keep descriptions and assignment status
+  visible for all six roles. Retain the reserved ALL role and the Auditor
+  role with no current operations. Counts refer to role operations before
+  resource restrictions. An unavailable list must remain distinct from zero.
+- Use the existing [shell](frontend/lib/app/application_shell.dart) and
+  [role catalog](frontend/lib/app/users_roles_screen.dart) if approved.
+  Continue to use the live session and server permissions. Never derive
+  access from the sample profiles. Preserve bootstrap, unsaved edits,
+  session clearing, resource scopes and independent approval controls.
+
+Documentation-only prototype. Local Chromium checks covered Italian and
+English, both variants and three example profiles at 320, 390, 800 and
+1366 pixels. Checked keyboard disclosure, mobile menu dismissal, role
+counts, destination selection and horizontal fit. No network calls.
+No Flutter or server changes. This does not qualify the live workflows.
+Next obtain a design decision before implementation. R3 remains on hold.
+
 ## Studio language and declaration fixes before R3
 
 **25 December 2026 · In review.** [Studio checks](docs/analysis/studio-pre-r3-readability.md#language-and-declaration-follow-up)
