@@ -1,6 +1,6 @@
 # R2 — Distribution and corresponding sources
 
-25 December 2026 · Under review · **Public release remains blocked**
+25 December 2026 · Accepted with limitations at `96713e1f3efbc3e301c820a68c1a5d2f13b7f7d9` · **Public release remains blocked**
 
 [Roadmap](../../ROADMAP.md#r2--complete-distribution-and-source-companion) · [Reproduce](../platform-deployment.md#prepare-the-source-companion) · [Pinned inputs](../../licenses/source-lock.json)
 

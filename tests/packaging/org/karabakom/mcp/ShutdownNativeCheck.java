@@ -78,6 +78,8 @@ class ShutdownNativeCheck {
     }
 
     public static void main(String[] args) throws Exception {
+        var signal = System.out;
+        System.setOut(System.err);
         var directory = Path.of(args[0]);
         var installation = new Installation(directory);
         var policy = installation.mcpPolicy();
@@ -100,7 +102,7 @@ class ShutdownNativeCheck {
                     cause = cause.getCause();
                 if (cause == null) throw new AssertionError("Open failed for another reason", expected);
             }
-            System.out.println("EXPLICIT_CLOSE_FAILURE_VERIFIED");
+            signal.println("EXPLICIT_CLOSE_FAILURE_VERIFIED");
             System.in.read();
             return;
         }
@@ -123,7 +125,7 @@ class ShutdownNativeCheck {
                     !primary.getSuppressed()[0].getCause().toString().contains("INJECTED_RELEASE_FAILURE"))
                 throw new AssertionError("Primary or secondary startup failure was lost", primary);
             Files.writeString(directory.resolve("startup-observed"), "primary-and-secondary");
-            System.out.println("STARTUP_FAILURE_READY");
+            signal.println("STARTUP_FAILURE_READY");
             System.in.read();
             return;
         } catch (IllegalStateException primary) {
@@ -134,7 +136,7 @@ class ShutdownNativeCheck {
                  var reopened = Tdb2KnowledgeStore.open(installation)) {
                 reopened.current();
             }
-            System.out.println("ATTACH_FAILURE_CLEANUP_VERIFIED");
+            signal.println("ATTACH_FAILURE_CLEANUP_VERIFIED");
             System.in.read();
             return;
         }
@@ -152,7 +154,7 @@ class ShutdownNativeCheck {
                     } catch (Exception failure) { throw new IllegalStateException("Release observation failed", failure); }
                 }
             }));
-        System.out.println("READY");
+        signal.println("READY");
         if (Files.exists(directory.resolve("queue-mode"))) {
             for (int i = 0; i < 5; i++) {
                 final int index = i;

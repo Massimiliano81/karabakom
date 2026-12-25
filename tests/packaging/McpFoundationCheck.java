@@ -11,7 +11,7 @@ import org.karabakom.setup.Installation;
 class McpFoundationCheck {
     /** Initialize the disposable store, or run the packaged main on the supplied arguments. */
     public static void main(String[] args) throws Exception {
-        // The parent reads a single lifecycle marker. Send application logs to the fixture log.
+        // The parent reads lifecycle markers. Send application logs to the fixture log.
         var signal = System.out;
         System.setOut(System.err);
         if (args.length == 1) {
@@ -73,7 +73,25 @@ class McpFoundationCheck {
         }
         McpApplication.main(args);
         signal.println("READY");
-        System.in.read();
+        // Fixture-only barrier. Avoid attaching a second JVM or exporting thread dumps.
+        while (System.in.read() == '?') {
+            int rest = 0, mcp = 0;
+            for (var trace : Thread.getAllStackTraces().values()) {
+                for (var frame : trace) {
+                    if (frame.getClassName().equals("org.karabakom.registration.RegistrationHttp")
+                            && frame.getMethodName().equals("handle")) {
+                        rest++;
+                        break;
+                    }
+                    if (frame.getClassName().equals("org.karabakom.mcp.McpAdmission")
+                            && frame.getMethodName().equals("doFilter")) {
+                        mcp++;
+                        break;
+                    }
+                }
+            }
+            signal.println(rest + " " + mcp);
+        }
         System.exit(0);
     }
 }

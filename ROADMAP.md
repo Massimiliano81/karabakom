@@ -1,8 +1,12 @@
 # Accepted first-public-release roadmap
 
+## R2 — Operational recovery
+
+**25 December 2026 · Under review. R2 remains open.** [Operational checks](docs/analysis/r2-operational-recovery.md) cover interrupted intake, an exhausted temporary filesystem and isolated HTTPS recovery. See the [operator procedure](docs/platform-deployment.md#respond-to-a-storage-incident). Next, qualify physical storage failure and recovery on disposable hardware, verify both Docker variants and reconcile the remaining rights and delivery checks. Keep all 15 ontology modules together. Luna remains deferred. No release authorization.
+
 ## R2 — Complete distribution and source companion
 
-**25 December 2026 · Under review. Public release on hold.** All 15 ontology modules remain together. [Source preparation](docs/platform-deployment.md#prepare-the-source-companion) and [verification record](docs/analysis/r2-distribution-sources.md) cover the staged Server, Alpine recipes, Temurin, Java sources and upstream semantic evidence. Complete image and Studio verification, remaining rights decisions, independent review and delivery checks. Operational recovery checks are next. Luna remains deferred.
+**25 December 2026 · Accepted with limitations at `96713e1f3efbc3e301c820a68c1a5d2f13b7f7d9`. Public release on hold.** All 15 ontology modules remain together. [Source preparation](docs/platform-deployment.md#prepare-the-source-companion) and [verification record](docs/analysis/r2-distribution-sources.md) cover the staged Server, Alpine recipes, Temurin, Java sources and upstream semantic evidence. Complete image and Studio verification, remaining rights decisions, independent review and delivery checks. Luna remains deferred.
 
 ## R2 — Ontology distribution decision
 
@@ -373,7 +377,7 @@ relevant inputs remain equivalent.
 | Official image, Compose, persistent volumes and simple standalone install | PI | [Single-node Compose](docs/platform-deployment.md#build-and-start-server-and-studio) and local Docker builds exist for Server with optional Studio. | Build and pin supported image and one simple Compose profile, data/log volumes, configuration and stdout; R2; **yes**. Kubernetes/external log services not required. |
 | TLS/JWT configuration, initial administrative setup and ontology/domain selection | PI | [Local bootstrap](docs/analysis/r2-4-first-start.md) tested outside Docker with four profiles; [deployment](docs/platform-deployment.md) | Release-ready config reference, safe bootstrap and image/Compose wiring; R2; **yes**. |
 | Startup/shutdown, health/readiness and operational troubleshooting | PI | [R2.3 liveness and readiness](docs/platform-deployment.md#server-health) and Compose probe implemented. | Verify health transitions in a rebuilt container. R2 release gate remains open. |
-| Backup/recovery and genuine physical-storage failure | INQ | Export/restore tools, five-profile logical recovery, AR7/AR8 and [R2.5 isolated restore](docs/analysis/r2-5-cold-recovery.md) | Physical failure and supported recovery remain mandatory **NOT_RUN** under [ADR 0029](docs/adr/0029-immutable-acquisition-evidence.md); targeted fault/recovery rehearsal and instructions in R2; **yes**. |
+| Backup/recovery and genuine physical-storage failure | INQ | Export/restore tools, five-profile logical recovery, AR7/AR8 and [R2.5 isolated restore](docs/analysis/r2-5-cold-recovery.md), [R2 interrupted intake and full volume](docs/analysis/r2-operational-recovery.md) | Physical failure and supported recovery remain mandatory **NOT_RUN** under [ADR 0029](docs/adr/0029-immutable-acquisition-evidence.md); targeted fault/recovery rehearsal and instructions in R2; **yes**. |
 | Practical Native/OpenAPI/MCP/A2A provider onboarding and discovery consumer examples | PI | [Integration guide](examples/integration/README.md), Java SDK and packaged HTTPS examples | Repeat from the final distribution with independent users and all four origins in R3. **Blocking.** |
 | Apache-2.0 source license, contribution guidance | IQ | [LICENSE](LICENSE), [CONTRIBUTING](CONTRIBUTING.md) | No. |
 | Third-party JAR and ontology licensing, NOTICE/attribution, vulnerability guidance | PI | [Security policy](SECURITY.md), root NOTICE, third-party notices and [R2 inventory](docs/analysis/r2-security-licenses.md) | Resolve open rights, source delivery, final artifacts and private contact verification. R2 and R3 **blocking**. Metadata is not a legal compatibility conclusion. |

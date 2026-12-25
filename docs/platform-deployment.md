@@ -338,6 +338,16 @@ java -cp 'lib/*' org.karabakom.setup.ColdCopy backup /srv/installation /mnt/vaul
 java -cp 'lib/*' org.karabakom.setup.ColdCopy restore /mnt/vault/kb-001 /srv/recovered "$DIGEST"
 ```
 
+### Respond to a storage incident
+
+1. Block traffic and pause automated restarts. Record the time, readiness result, volume status and request correlation IDs. Keep credentials and request bodies out of the incident log.
+2. Stop the writer gracefully if possible. Preserve the affected volume and logs. Do not remove locks, edit database files or run a second writer. For suspected media failure use separate healthy storage.
+3. Identify the last verified cold backup and its independently saved digest. Restore into an empty location as described above. If the digest fails, quarantine the copy and locate an earlier verified backup.
+4. Compare the restored state with the records at backup time. Reconcile all later changes, including revocations and decisions. A successful response after backup can survive a process restart and still be absent from a restore.
+5. For an interrupted submission check its receipt first. If a retry is authorized, reuse the original key, provider, composition and exact input. Stop on conflicts or uncertain approval history. Verify visibility as both permitted and restricted callers before reopening traffic.
+
+The [disposable rehearsal](analysis/r2-operational-recovery.md) covers a process crash and a full filesystem. Qualification on failed physical media remains open.
+
 ## Store upgrade and recovery
 
 Schedule downtime for a clean shutdown, cold backup, export, reload, verification and cutover. Stop all writers. Copy the full store directory, configuration, lock, selected artifact set and old runtime to protected backup storage. Retain the untouched backup. Work from a second cold copy. Allow space for both stores, the archive and TDB2 temporary files. Protect archives like the database because they contain original pending descriptions and authenticated submitter metadata.

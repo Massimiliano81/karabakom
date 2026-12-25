@@ -700,7 +700,7 @@ def exploration_cases(profile, api):
 
 
 def verify_parity(profile, directory, tls, issuer, clients, rest, mcp, resource, env,
-                  verification=None, provider_test=None):
+                  verification=None, provider_test=None, lifecycle=None):
     sector_jars = [next(p.glob("target/*.jar")) for p in sector_modules(ROOT)]
     cp = os.pathsep.join([CP, *map(str, sector_jars)]) if profile != "native" else CP
     installation = directory / "catalog"
@@ -735,15 +735,22 @@ def verify_parity(profile, directory, tls, issuer, clients, rest, mcp, resource,
     config.write_text(policy)
     (installation / "keys.json").write_bytes((directory / "public-keys.json").read_bytes())
     command = [JAVA, "-Xmx3g", "-cp", cp, COMMAND[-1], installation, str(rest), "https"]
-    with packaged_server(directory, command, env):
-        digest = json.loads((installation / "karabakom.lock.json").read_text())["compositionIdentity"]
+    def connect(root=installation):
+        digest = json.loads((root / "karabakom.lock.json").read_text())["compositionIdentity"]
         api = SearchClient(tls, issuer, clients, rest, resource, digest)
-        if verification:
-            api.work = directory
-            verification(api)
-        else:
-            fixture_cases(profile, api)
-            exploration_cases(profile, api)
+        api.work = directory
+        return api
+
+    if lifecycle:
+        lifecycle(directory, installation, command, env, connect)
+    else:
+        with packaged_server(directory, command, env):
+            api = connect()
+            if verification:
+                verification(api)
+            else:
+                fixture_cases(profile, api)
+                exploration_cases(profile, api)
     if profile == "banking":
         check_search_audit(directory / "runtime.log")
     closed(rest)
@@ -924,7 +931,7 @@ def verify_governed(source, directory, tls, issuer, clients, rest, mcp, resource
         assert revision not in json.dumps(withdrawn) and withdrawn["snapshot"] != published["snapshot"]
 
 
-def run(profile, archive=None, verification=None, *, provider_test=None):
+def run(profile, archive=None, verification=None, *, provider_test=None, lifecycle=None):
     with tempfile.TemporaryDirectory() as work:
         directory = Path(work)
         secret = directory / "password"
@@ -957,7 +964,7 @@ def run(profile, archive=None, verification=None, *, provider_test=None):
             else:
                 verify_parity("banking" if profile == "private-proposal" else profile,
                               directory, tls, issuer, clients, rest, mcp, resource, env,
-                              verification, provider_test=provider_test)
+                              verification, provider_test=provider_test, lifecycle=lifecycle)
         print(f"Packaged HTTPS {profile} checks passed.", flush=True)
 
 

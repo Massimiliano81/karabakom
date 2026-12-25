@@ -48,14 +48,17 @@ def response(connection, rest):
     return status, json.loads(data)
 
 
-def accepted(pid, rest_handlers=1):
-    command = [Path(os.environ["JAVA_HOME"]) / "bin/jcmd", str(pid), "Thread.print"]
+def accepted(process, rest_handlers=1, mcp_handlers=1):
     for _ in range(50):
-        dump = subprocess.run(command, capture_output=True, text=True, timeout=5, check=True).stdout
-        if dump.count("RegistrationHttp.handle") >= rest_handlers and "McpAdmission.doFilter" in dump:
+        process.stdin.write(b"?")
+        process.stdin.flush()
+        result = queue.Queue()
+        threading.Thread(target=lambda: result.put(process.stdout.readline()), daemon=True).start()
+        rest, mcp = map(int, result.get(timeout=5).split())
+        if rest >= rest_handlers and mcp >= mcp_handlers:
             return
         time.sleep(0.1)
-    raise AssertionError("Both HTTP handlers did not reach their body-read barriers")
+    raise AssertionError("Expected HTTP handlers did not reach their body-read barriers")
 
 
 def native_request(tls, url, token):
@@ -170,7 +173,7 @@ def run():
                         "Authorization": "Bearer " + mcp_token, "Content-Type": "application/json",
                         "Accept": "application/json", "Mcp-Method": "tools/call", "Mcp-Name": "semantic_search",
                         "MCP-Protocol-Version": api.VERSION}, mcp_body)
-                    accepted(process.pid, rest_handlers=2)
+                    accepted(process, rest_handlers=2)
                     process.stdin.close()  # McpFoundationCheck calls System.exit; the real JVM hook runs.
                     for _ in range(50):
                         try:
@@ -413,7 +416,9 @@ def run():
                     process.stdin.close()
                     assert process.wait(timeout=45) == 0  # SD05 permits zero after JVM shutdown begins.
                     diagnostic = (directory / "native.log").read_text(errors="replace")
-                    assert "Store close failed" in diagnostic and "INJECTED_RELEASE_FAILURE" in diagnostic
+                    assert any("Store close failed" in line and "java.io.IOException" in line
+                               for line in diagnostic.splitlines())
+                    assert "INJECTED_RELEASE_FAILURE" not in diagnostic
                     assert not (directory / "native-interrupted").exists()
                     print("Packaged JVM shutdown reported injected terminal native release failure", flush=True)
                 finally:
