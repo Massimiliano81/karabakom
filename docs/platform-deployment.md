@@ -81,7 +81,28 @@ On a new, empty installation, write the approved YAML composition and `administr
 
 Run `docker compose up -d` for the configured enterprise installation and `docker compose down` to stop without deleting bind-mounted state. `docker compose restart karabakom` preserves that state but invalidates process-local administrative sessions. Rebuild and recreate only after a cold backup. A live filesystem copy of TDB2 is not a qualified backup. For a demo, set a disposable `DEMO_KEYCLOAK_ADMIN_PASSWORD` privately, prepare `DEMO_TLS_DIR` with `cert.pem` and `key.pem`, and set `DEMO_KEYCLOAK_DATA_DIR` to an isolated disposable directory before `docker compose --profile demo up -d`. The qualified realm is bind-mounted directly from `tests/keycloak/realm.json`. Keycloak's URL and exact issuer must be reachable consistently by Server, browser and Desktop; configure local name resolution and verified TLS before using OIDC. The demo profile alone does not provision users, trust or the local JWKS projection. Use `tests/keycloak/project-jwks.ps1` after TLS-verified retrieval. Never delete enterprise installation data as a demo reset.
 
-The container drops Linux capabilities, runs as UID 10001, has a read-only root filesystem and bounded Docker `json-file` logs (five files of 10 MB per service). The startup script sets umask 077. The [application log](#application-logs) has its own volume and retention policy. Security audit events remain on stderr. Compose health checks only that the REST TCP listener is accepting connections; it does not report semantic readiness, bootstrap state or external issuer availability. Inspect `/api/v1/auth/configuration` for its public bootstrap flag, and use authenticated application operations for semantic readiness. An external issuer outage does not imply TDB2 or Local Administrator failure. MCP has a separate loopback-published host port, 8553 by default, reserved even when disabled. To enable it, configure `mcp.enabled: true`, `mcp.bind: 0.0.0.0`, `mcp.port` equal to `KARABAKOM_MCP_CONTAINER_PORT`, and the exact externally reachable `mcp.resource-uri` in YAML; restrict the host binding appropriately. Studio Desktop uses the same REST HTTPS origin, independent of Web asset enablement. This foundation does not claim zero-downtime upgrades or physical-failure recovery.
+The container drops Linux capabilities, runs as UID 10001, has a read-only root filesystem and bounded Docker `json-file` logs (five files of 10 MB per service). The startup script sets umask 077. The [application log](#application-logs) has its own volume and retention policy. Security audit events remain on stderr. Compose checks [Server readiness](#server-health). An external issuer outage does not imply TDB2 or Local Administrator failure. MCP has a separate loopback-published host port, 8553 by default, reserved even when disabled. To enable it, configure `mcp.enabled: true`, `mcp.bind: 0.0.0.0`, `mcp.port` equal to `KARABAKOM_MCP_CONTAINER_PORT`, and the exact externally reachable `mcp.resource-uri` in YAML; restrict the host binding appropriately. Studio Desktop uses the same REST HTTPS origin, independent of Web asset enablement. This foundation does not claim zero-downtime upgrades or physical-failure recovery.
+
+### Server health
+
+Rebuild the Server image before using the updated Compose health check. Both checks use the existing REST listener. Send an unauthenticated GET without query parameters. Responses are JSON with `Cache-Control: no-store`. No extra port or Studio page is needed.
+
+| Request | Successful response | Meaning |
+| --- | --- | --- |
+| `GET /health/live` | HTTP 200 `{"status":"UP"}` | The listener can answer, including during initial administration. |
+| `GET /health/ready` | HTTP 200 `{"status":"READY"}` | Normal startup completed and the registry head was readable within the probe deadline. |
+
+Readiness returns HTTP 503 `{"status":"NOT_READY"}` during restricted bootstrap, when a registry read fails or exceeds 500 ms, and once shutdown begins if the listener can still answer. An unavailable listener may instead refuse the connection or time out. Results of the read are reused for one second. Shutdown overrides a cached success. A successful response does not test an external identity provider, run semantic discovery, contact a provider or prove that storage can be written. Use an authenticated functional check for those dependencies.
+
+From a host that trusts the configured certificate, adjust the HTTPS origin to match its name and port.
+
+```sh
+curl --fail --show-error https://localhost:8443/health/live
+curl --fail --show-error https://localhost:8443/health/ready
+docker compose ps
+```
+
+Compose runs the Java readiness command over HTTPS on container loopback port 8443 every 30 seconds. It pins the listener certificate from the protected TLS mount, rejects redirects and uses no application credentials. Docker allows six seconds per check, three consecutive failures and a 30-second startup grace period. During bootstrap an unhealthy container is expected. Start it with `docker compose up -d` and complete administration without waiting for healthy status. Inspect `/api/v1/auth/configuration` for the public bootstrap flag. In normal mode check startup logs, TLS validity and registry access before routing traffic. Never reinitialize an existing store to clear a failing probe.
 
 ### Application logs
 

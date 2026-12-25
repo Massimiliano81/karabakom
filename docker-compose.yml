@@ -14,9 +14,9 @@ services:
     cpus: ${KARABAKOM_CPU_LIMIT:-2}
     stop_grace_period: 60s
     healthcheck:
-      test: [CMD, nc, -z, 127.0.0.1, "8443"]
+      test: [CMD, java, "-Xmx48m", "-XX:ActiveProcessorCount=1", -cp, "/opt/karabakom/lib/*", org.karabakom.registration.HealthProbe]
       interval: 30s
-      timeout: 3s
+      timeout: 6s
       retries: 3
       start_period: 30s
     environment:

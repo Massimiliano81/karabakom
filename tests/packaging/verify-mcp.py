@@ -396,6 +396,14 @@ def verify(directory, tls, issuer, clients, rest, mcp, resource, env):
         invalid = dict(env, KARABAKOM_TLS_PASSWORD_FILE=str(bad_password))
         assert subprocess.run(args, env=invalid, stdin=subprocess.DEVNULL, timeout=90).returncode != 0
         with packaged_server(directory, args, env):
+            for route, expected in (("live", "UP"), ("ready", "READY")):
+                status, headers, body = request(tls, f"https://127.0.0.1:{rest}/health/{route}")
+                assert status == 200 and headers.get("Cache-Control") == "no-store"
+                assert json.loads(body) == {"status": expected}
+            subprocess.run([JAVA, "-Xmx48m", "-XX:ActiveProcessorCount=1", "-cp", CP,
+                            "org.karabakom.registration.HealthProbe", str(rest)], env=env,
+                           check=True, timeout=6)
+            print(f"Readiness passed with MCP enabled={enabled}", flush=True)
             rest_base = f"https://127.0.0.1:{rest}/api/v1/"
             assert request(tls, rest_base + "discovery/search", "POST", body="{}")[0] == 401
             token = acquire(tls, issuer + "/token", clients, "native-client", None, "registration:context:read")

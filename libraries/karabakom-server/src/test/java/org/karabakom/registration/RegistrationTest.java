@@ -141,6 +141,7 @@ class RegistrationTest {
         }
         assertNotNull(status);
         assertEquals(401, status.statusCode());
+        assertHealth(false);
         var configuration = http.send(HttpRequest.newBuilder(base.resolve("/api/v1/auth/configuration")).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
         assertEquals(200, configuration.statusCode());
@@ -202,6 +203,36 @@ class RegistrationTest {
                 .issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(600))).build());
         jwt.sign(new RSASSASigner(key));
         return jwt.serialize();
+    }
+
+    private void assertHealth(boolean ready) throws Exception {
+        var live = http.send(HttpRequest.newBuilder(base.resolve("/health/live")).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, live.statusCode());
+        assertEquals("{\"status\":\"UP\"}", live.body());
+        var status = http.send(HttpRequest.newBuilder(base.resolve("/health/ready")).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(ready ? 200 : 503, status.statusCode());
+        assertEquals(ready ? "{\"status\":\"READY\"}" : "{\"status\":\"NOT_READY\"}", status.body());
+        assertEquals("no-store", status.headers().firstValue("Cache-Control").orElseThrow());
+        assertProbe(directory.resolve("server.p12"), ready ? 0 : 1);
+    }
+
+    private void assertProbe(Path identity, int expected) throws Exception {
+        var probe = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-Xmx48m", "-XX:ActiveProcessorCount=1", "-cp", System.getProperty("java.class.path"),
+                HealthProbe.class.getName(), Integer.toString(base.getPort()));
+        probe.environment().put("KARABAKOM_TLS_KEYSTORE", identity.toString());
+        probe.environment().put("KARABAKOM_TLS_PASSWORD_FILE", directory.resolve("password").toString());
+        var process = probe.redirectErrorStream(true).start();
+        try {
+            assertTrue(process.waitFor(10, TimeUnit.SECONDS));
+            assertEquals(expected, process.exitValue());
+            String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            assertEquals(expected == 0 ? "" : "NOT_READY", output.strip());
+        } finally {
+            process.destroyForcibly();
+        }
     }
 
     private void start() throws Exception { start(false); }
@@ -295,6 +326,13 @@ class RegistrationTest {
                     .contains("Missing TLS key configuration"));
         } finally { failed.destroyForcibly(); }
         start(true);
+        assertHealth(true);
+        var other = directory.resolve("other.p12");
+        assertEquals(0, new ProcessBuilder(keytool, "-genkeypair", "-alias", "other", "-keyalg", "RSA",
+                "-storetype", "PKCS12", "-keystore", other.toString(), "-storepass:file", password.toString(),
+                "-dname", "CN=localhost", "-ext", "SAN=dns:localhost", "-validity", "2")
+                .redirectErrorStream(true).redirectOutput(directory.resolve("other.log").toFile()).start().waitFor());
+        assertProbe(other, 1);
         var publicConfiguration = http.send(HttpRequest.newBuilder(base.resolve("/api/v1/auth/configuration")).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
         assertEquals(200, publicConfiguration.statusCode());

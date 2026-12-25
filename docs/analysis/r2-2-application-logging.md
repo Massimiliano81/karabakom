@@ -1,6 +1,6 @@
 # R2.2 — Application logging
 
-25 December 2026 · Under review · [Roadmap](../../ROADMAP.md#r22--application-logging)
+25 December 2026 · Accepted with limitations at `87735142998514225a01b65874a511f606035ec7` · [Roadmap](../../ROADMAP.md#r22--application-logging)
 
 The maintainer accepted [R2.1 with limitations](r2-1-compose-distribution.md) at `e5e924df5cb0333dfee3040882b1634dfcb11eaa`. Its Docker and desktop follow-ups remain open. R2.2 changes packaging and logging only. The semantic matcher, authorization rules, provider workflow and durable decisions are unchanged.
 

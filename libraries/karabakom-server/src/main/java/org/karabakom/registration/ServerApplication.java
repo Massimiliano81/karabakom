@@ -120,7 +120,7 @@ public final class ServerApplication {
             workers = new ThreadPoolExecutor(8,8,0,TimeUnit.SECONDS,new ArrayBlockingQueue<>(32));
             InetSocketAddress listenAddress;
             if (args[2].equals("https")) {
-                SSLContext context = RegistrationHttp.tlsContext();
+                SSLContext context = ServerIdentity.load().context();
                 identity = context;
                 var secure = HttpsServer.create();
                 server = secure;
@@ -194,6 +194,8 @@ public final class ServerApplication {
             var providers = management instanceof SemanticRegistry registry && args[2].equals("https")
                     ? new ProviderHttp(new ProviderRegistry(store,registry,security,owners,providerRuntime)) : null;
             var primary = new RegistrationHttp(service, management, routes, args[2].equals("https"), admin,providers);
+            var health = new ServerHealth(store::currentHead);
+            server.createContext("/health/", health);
             server.createContext("/", primary::handle);
             if (admin != null) server.createContext("/api/v1/admin/", admin);
             if (args[2].equals("https")) server.createContext("/api/v1/auth/configuration",
@@ -235,6 +237,7 @@ public final class ServerApplication {
                         }
                     }) : null;
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                health.stop();
                 EVENTS.info("SERVER_STOPPING");
                 var sequenceEnded = new java.util.concurrent.atomic.AtomicBoolean();
                 CompletableFuture.delayedExecutor(120, TimeUnit.SECONDS).execute(() -> {
@@ -272,6 +275,7 @@ public final class ServerApplication {
                 }
                 } finally { sequenceEnded.set(true); }
             }, "karabakom-shutdown"));
+            health.start();
             EVENTS.info("SERVER_STARTED");
         } catch (IOException | RuntimeException | Error failure) {
             boolean companionStopped = true;
@@ -327,7 +331,7 @@ public final class ServerApplication {
     }
 
     private static void startBootstrap(String[] args, int port, LocalAdministrator credential, AdminPolicy policy) throws IOException {
-        var context = RegistrationHttp.tlsContext();
+        var context = ServerIdentity.load().context();
         var server = HttpsServer.create();
         server.setHttpsConfigurator(new HttpsConfigurator(context) {
             @Override public void configure(HttpsParameters connection) {
@@ -350,6 +354,7 @@ public final class ServerApplication {
             server.createContext("/api/v1/auth/configuration", new AuthenticationConfigurationHttp(null));
             var studio = StudioAssetsHttp.configured();
             if (studio != null) server.createContext("/studio/", studio);
+            server.createContext("/health/", new ServerHealth(null));
             server.createContext("/", exchange -> {
                 exchange.sendResponseHeaders(404, -1);
                 exchange.close();

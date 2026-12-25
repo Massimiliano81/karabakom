@@ -1,8 +1,12 @@
 # Accepted first-public-release roadmap
 
+## R2.3 — Server readiness
+
+**25 December 2026 · Under review.** [Readiness checks](docs/analysis/r2-3-server-readiness.md) distinguish a responsive listener from a Server that has finished startup and can read the registry. Compose checks HTTPS readiness. Docker verification remains open.
+
 ## R2.2 — Application logging
 
-**25 December 2026 · Under review.** [Operational events and retention](docs/analysis/r2-2-application-logging.md) cover Server console output and a separate Compose volume. The archive budget excludes the active file and temporary compression space. Docker verification remains open.
+**25 December 2026 · Accepted with limitations at `87735142998514225a01b65874a511f606035ec7`.** [Operational events and retention](docs/analysis/r2-2-application-logging.md) cover Server console output and a separate Compose volume. The archive budget excludes the active file and temporary compression space. Docker verification remains open.
 
 ## R2.1 — Server and Studio image build
 
@@ -315,7 +319,7 @@ relevant inputs remain equivalent.
 | Log confidentiality and separation from security audit/governance receipts | PI | Dedicated application logger, separate security audit on stderr and existing durable receipts. | Complete end-to-end redaction review. Keep optional discovery probes disabled in production. |
 | Official image, Compose, persistent volumes and simple standalone install | PI | [Single-node Compose](docs/platform-deployment.md#build-and-start-server-and-studio) and local Docker builds exist for Server with optional Studio. | Build and pin supported image and one simple Compose profile, data/log volumes, configuration and stdout; R2; **yes**. Kubernetes/external log services not required. |
 | TLS/JWT configuration, initial administrative setup and ontology/domain selection | PI | Server/Setup/Security and sample YAMLs exist; [deployment](docs/platform-deployment.md) | Release-ready config reference, safe bootstrap and image/Compose wiring; R2; **yes**. |
-| Startup/shutdown, health/readiness and operational troubleshooting | PI | Coordinated Server shutdown qualified in AR6/AR8; no supported health/readiness endpoint or Compose | Minimal readiness probe and operator guide; R2; **yes**. |
+| Startup/shutdown, health/readiness and operational troubleshooting | PI | [R2.3 liveness and readiness](docs/platform-deployment.md#server-health) and Compose probe implemented. | Verify health transitions in a rebuilt container. R2 release gate remains open. |
 | Backup/recovery and genuine physical-storage failure | INQ | Export/restore tools, five-profile logical recovery and cold restore; AR7/AR8 | Physical failure and supported recovery remain mandatory **NOT_RUN** under [ADR 0029](docs/adr/0029-immutable-acquisition-evidence.md); targeted fault/recovery rehearsal and instructions in R2; **yes**. |
 | Practical Native/OpenAPI/MCP/A2A provider onboarding and discovery consumer examples | PI | [SDK guide](docs/provider-sdk.md), Native Java example, packaged four-origin fixtures and discovery probes | Extract minimal supported examples, errors/triage guidance and consumer quickstart; fix obsolete default `verify.py` instruction; R2; **yes**. |
 | Apache-2.0 source license, contribution guidance | IQ | [LICENSE](LICENSE), [CONTRIBUTING](CONTRIBUTING.md) | No. |

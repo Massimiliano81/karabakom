@@ -6,9 +6,6 @@ import com.sun.net.httpserver.*;
 import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.*;
-import java.security.*;
-import java.security.cert.X509Certificate;
 import javax.net.ssl.*;
 import java.util.*;
 import java.util.concurrent.*;
@@ -169,33 +166,6 @@ public final class RegistrationHttp {
         } finally {
             if (interrupted) LoggerFactory.getLogger(RegistrationHttp.class).warn("Shutdown interruption deferred until worker drain completes");
         }
-    }
-
-    static SSLContext tlsContext() throws IOException {
-        var file = System.getenv("KARABAKOM_TLS_KEYSTORE");
-        var secret = System.getenv("KARABAKOM_TLS_PASSWORD_FILE");
-        if (file == null || secret == null) throw new IOException("Missing TLS key configuration");
-        char[] password = Files.readString(Path.of(secret)).replaceFirst("[\\r\\n]+$", "").toCharArray();
-        try (var input = Files.newInputStream(Path.of(file))) {
-            var store = KeyStore.getInstance("PKCS12");
-            store.load(input,password);
-            var aliases = Collections.list(store.aliases()).stream().filter(alias -> {
-                try { return store.isKeyEntry(alias); }
-                catch (KeyStoreException invalid) { throw new IllegalStateException(invalid); }
-            }).toList();
-            if (aliases.size()!=1 || !(store.getKey(aliases.getFirst(),password) instanceof PrivateKey) ||
-                    !(store.getCertificate(aliases.getFirst()) instanceof X509Certificate leaf))
-                throw new IOException("Expected one TLS server identity");
-            leaf.checkValidity();
-            var names = leaf.getSubjectAlternativeNames();
-            if (names==null || names.stream().noneMatch(entry -> Set.of(2,7).contains(entry.getFirst()))) throw new IOException("Missing certificate subject alternative name");
-            var keys = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
-            keys.init(store,password);
-            var context = SSLContext.getInstance("TLS");
-            context.init(keys.getKeyManagers(),null,null);
-            return context;
-        } catch (GeneralSecurityException invalid) { throw new IOException("Invalid TLS server identity"); }
-        finally { Arrays.fill(password,'\0'); }
     }
 
     private synchronized boolean allow(boolean operational,boolean discovery,String method) {

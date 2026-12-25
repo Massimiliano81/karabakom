@@ -11,6 +11,9 @@ import org.karabakom.setup.Installation;
 class McpFoundationCheck {
     /** Initialize the disposable store, or run the packaged main on the supplied arguments. */
     public static void main(String[] args) throws Exception {
+        // The parent reads a single lifecycle marker. Send application logs to the fixture log.
+        var signal = System.out;
+        System.setOut(System.err);
         if (args.length == 1) {
             var dir = Path.of(args[0]);
             var install = new Installation(dir);
@@ -34,7 +37,7 @@ class McpFoundationCheck {
         }
         if (args.length == 4 && args[3].equals("double-exit")) {
             McpApplication.main(java.util.Arrays.copyOf(args, 3));
-            System.out.println("READY");
+            signal.println("READY");
             System.in.read();
             Thread.ofPlatform().name("fixture-concurrent-exit").start(() -> System.exit(0));
             System.exit(0);
@@ -50,7 +53,7 @@ class McpFoundationCheck {
                     reopened.current();
                 }
             }
-            System.out.println("REST_BIND_CLEANUP_VERIFIED");
+            signal.println("REST_BIND_CLEANUP_VERIFIED");
             System.in.read();
             return;
         }
@@ -69,7 +72,7 @@ class McpFoundationCheck {
             return;
         }
         McpApplication.main(args);
-        System.out.println("READY");
+        signal.println("READY");
         System.in.read();
         System.exit(0);
     }
