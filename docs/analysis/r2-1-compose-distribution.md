@@ -1,6 +1,6 @@
 # R2.1 — Server and Studio image build
 
-25 December 2026 · Under review · [Roadmap](../../ROADMAP.md#r21--server-and-studio-image-build)
+25 December 2026 · Accepted with limitations at `e5e924df5cb0333dfee3040882b1634dfcb11eaa` · [Roadmap](../../ROADMAP.md#r21--server-and-studio-image-build)
 
 The maintainer accepted [R1.11 with limitations](r1-11-integrated-studio.md) and authorized R2 on a separate branch. The first increment extends the existing single-node deployment to POSIX build hosts. No public image, release or change to the installed registry is included.
 
@@ -15,8 +15,8 @@ The [build and startup guide](../platform-deployment.md#build-and-start-server-a
 - BLOCKED for actual packaging and startup. The host has Java 21 and lacks Maven, Flutter and Docker. The build stopped at its missing Maven check. No real artifact, license inventory, Compose startup, native macOS run or Windows rerun is claimed. Review was by the implementer only.
 - UNCHANGED for semantic matching, authorization, registry storage, AI defaults and SDK behavior. No release evidence is inferred from earlier development images.
 
-## Before acceptance
+## Remaining checks before release
 
 On a Docker host with the required toolchain, build both variants with distinct tags. Check their extracted payloads using the existing license verifier, including `--studio` for the Web image. Use an isolated installation, trusted TLS and a separate Compose project. Verify login, Registry, disabled Web in Server-only mode, failure when Studio is requested but absent, restart persistence and session invalidation. Do not initialize or replace an existing store.
 
-The supported release image, application log rotation, readiness, physical failure and recovery, SDKs and all R1.11 follow-ups remain open.
+The supported release image, [application logging qualification](r2-2-application-logging.md), readiness, physical failure and recovery, SDKs and all R1.11 follow-ups remain open.

@@ -132,6 +132,14 @@ final class SemanticTools implements McpSyncToolRepository {
         } catch (IOException failure) {
             code = "DISCOVERY_UNAVAILABLE";
         } finally {
+            var events = LoggerFactory.getLogger("org.karabakom.application.mcp");
+            var event = switch (code) {
+                case "SUCCESS" -> events.atDebug();
+                case "DISCOVERY_SEARCH" -> events.atInfo();
+                case "DISCOVERY_UNAVAILABLE", "DISCOVERY_TIMEOUT" -> events.atError();
+                default -> events.atWarn();
+            };
+            event.addKeyValue("correlation", correlation).log(code);
             LoggerFactory.getLogger("org.karabakom.security.audit").atInfo()
                     .addKeyValue("correlation", correlation).addKeyValue("operation", request.name())
                     .addKeyValue("client", principal == null ? null : principal.client())

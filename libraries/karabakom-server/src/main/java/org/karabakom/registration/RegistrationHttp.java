@@ -712,7 +712,8 @@ public final class RegistrationHttp {
                 }
                 if (code.equals("Store is closed")) code = "SERVICE_SHUTDOWN";
                 Object error = Map.of("code",code);
-                reply(exchange, status, error, correlation, code, null);
+                replyBytes(exchange, status, JSON.toJson(error).getBytes(StandardCharsets.UTF_8),
+                        correlation, code, null, status >= 500 ? failure : null);
             } finally { if (accepted) leaveRequest(); }
         }
     }
@@ -724,6 +725,7 @@ public final class RegistrationHttp {
         }
     }
 
+    private static final org.slf4j.Logger EVENTS = LoggerFactory.getLogger("org.karabakom.application.rest");
     private static long lastLimitAudit;
     private static synchronized boolean sampleLimitAudit() {
         long now = System.nanoTime();
@@ -734,13 +736,38 @@ public final class RegistrationHttp {
 
     private static void reply(HttpExchange exchange, int status, Object body, UUID correlation, String code, UUID registration)
             throws IOException {
-        replyBytes(exchange,status,JSON.toJson(body).getBytes(StandardCharsets.UTF_8),correlation,code,registration);
+        replyBytes(exchange, status, JSON.toJson(body).getBytes(StandardCharsets.UTF_8), correlation,
+                code, registration, body instanceof RegistrationService.Receipt receipt ? receipt : null);
     }
 
     private static void replyBytes(HttpExchange exchange, int status, byte[] bytes, UUID correlation, String code, UUID registration)
             throws IOException {
-        if (!"RUNTIME_PUT".equals(code) && (!"RATE_LIMITED".equals(code) || sampleLimitAudit())) LoggerFactory.getLogger("org.karabakom.security.audit").atInfo().addKeyValue("correlation",correlation)
-                .addKeyValue("code",code).addKeyValue("registration",registration).log("Registration decision");
+        replyBytes(exchange, status, bytes, correlation, code, registration, null);
+    }
+
+    private static void replyBytes(HttpExchange exchange, int status, byte[] bytes, UUID correlation,
+            String code, UUID registration, Object detail) throws IOException {
+        if (!"RUNTIME_PUT".equals(code) && (!"RATE_LIMITED".equals(code) || sampleLimitAudit())) {
+            LoggerFactory.getLogger("org.karabakom.security.audit").atInfo().addKeyValue("correlation",correlation)
+                    .addKeyValue("code",code).addKeyValue("registration",registration).log("Registration decision");
+            // Only mapped decision codes and opaque identifiers. Never serialize a request or exception message.
+            var event = status >= 500 ? EVENTS.atError() : status >= 400 ? EVENTS.atWarn()
+                    : switch (code) {
+                        case "REGISTRY_PROVIDERS", "RECEIPT_READ", "DISCOVERY_CHOICES", "DISCOVERY_STATISTICS",
+                                "CONTEXT_READ", "REGISTRY_LIST", "RUNTIME_GET" -> EVENTS.atDebug();
+                        default -> EVENTS.atInfo();
+                    };
+            event.addKeyValue("correlation", correlation).addKeyValue("status", status);
+            if (registration != null) event.addKeyValue("registration", registration);
+            if (detail instanceof Throwable failure) event.addKeyValue("exception", failure.getClass().getName());
+            if (detail instanceof RegistrationService.Receipt receipt) {
+                if (receipt.provider() != null && receipt.provider().matches("[A-Za-z0-9._-]{1,128}"))
+                    event.addKeyValue("provider", receipt.provider());
+                if (Set.of("PUBLISHED", "PRIVATE_QUALIFICATION", "ADMITTED", "REJECTED").contains(receipt.status()))
+                    event.addKeyValue("state", receipt.status());
+            }
+            event.log(code);
+        }
         exchange.getResponseHeaders().set("Content-Type","application/json");
         exchange.getResponseHeaders().set("Cache-Control","no-store");
         exchange.getResponseHeaders().set("X-Request-Id",correlation.toString());

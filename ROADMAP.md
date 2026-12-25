@@ -1,8 +1,12 @@
 # Accepted first-public-release roadmap
 
+## R2.2 — Application logging
+
+**25 December 2026 · Under review.** [Operational events and retention](docs/analysis/r2-2-application-logging.md) cover Server console output and a separate Compose volume. The archive budget excludes the active file and temporary compression space. Docker verification remains open.
+
 ## R2.1 — Server and Studio image build
 
-**25 December 2026 · Under review.** [Single-node distribution](docs/analysis/r2-1-compose-distribution.md) starts with the existing Docker image and Compose service. The new shell build supports Server alone or Server with Studio. Actual image and installation checks remain open. No release.
+**25 December 2026 · Accepted with limitations at `e5e924df5cb0333dfee3040882b1634dfcb11eaa`.** [Single-node distribution](docs/analysis/r2-1-compose-distribution.md) starts with the existing Docker image and Compose service. The new shell build supports Server alone or Server with Studio. Actual image and installation checks remain open. No release.
 
 ## R1.11 — Integrated Studio qualification
 
@@ -306,9 +310,9 @@ relevant inputs remain equivalent.
 | Studio internationalization, pagination and operational usability | PI | English localization and responsive Users & Roles layouts; Registry receipt listing has bounded pagination | Qualify accessible responsive tables at full container width and bounded provider paging. Keep the approved language menu and enable only supported locales; R1; **yes**. |
 | Studio SPARQL Console | PI | Scoped engine support only. | Deferred by the maintainer beyond R1. No Studio route. |
 | Ordinary manual provider import, mapping, separate publication and second catalog/lifecycle | S | Legacy compatibility paths may remain; [ADR 0032](docs/adr/0032-consolidated-semantic-platform-architecture.md) and [registry](docs/semantic-registry.md) own current lifecycle | Do not restore or surface as ordinary Studio workflow; no. |
-| Persistent application files, console output and structured useful events | PI | Existing SLF4J calls in Engine/Security/Server/Registry, Server `slf4j-simple`; no file/structured deployment config | Configure persistent and console application logging, event coverage and safe fields; R2; **yes**. |
-| Size/time log rotation, compressed archives, retention and disk cap | NI | No rolling-capable configuration in Server or Compose | Use an established SLF4J backend if needed; no custom engine; R2; **yes**. |
-| Log confidentiality and separation from security audit/governance receipts | PI | Existing security audit logger and durable receipts; opt-in `CP8_PROBE` stderr diagnostics in `DiscoveryService` | Review/redact application events and remove or safely gate diagnostic output; preserve separate audit/receipt records; R2; **yes**. |
+| Persistent application files, console output and structured useful events | PI | R2.2 writes Server application events to stdout and the Compose log volume. | Qualify the packaged workflow and remaining event coverage. |
+| Size/time log rotation, compressed archives, retention and disk cap | PI | [Logback settings](docs/platform-deployment.md#application-logs) provide daily and size rollover, gzip, archive age and byte limits. | Verify real volume behavior and host quota under load. |
+| Log confidentiality and separation from security audit/governance receipts | PI | Dedicated application logger, separate security audit on stderr and existing durable receipts. | Complete end-to-end redaction review. Keep optional discovery probes disabled in production. |
 | Official image, Compose, persistent volumes and simple standalone install | PI | [Single-node Compose](docs/platform-deployment.md#build-and-start-server-and-studio) and local Docker builds exist for Server with optional Studio. | Build and pin supported image and one simple Compose profile, data/log volumes, configuration and stdout; R2; **yes**. Kubernetes/external log services not required. |
 | TLS/JWT configuration, initial administrative setup and ontology/domain selection | PI | Server/Setup/Security and sample YAMLs exist; [deployment](docs/platform-deployment.md) | Release-ready config reference, safe bootstrap and image/Compose wiring; R2; **yes**. |
 | Startup/shutdown, health/readiness and operational troubleshooting | PI | Coordinated Server shutdown qualified in AR6/AR8; no supported health/readiness endpoint or Compose | Minimal readiness probe and operator guide; R2; **yes**. |

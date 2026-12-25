@@ -11,7 +11,7 @@ if not events:
 
 identifier = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
 header = re.compile(rf"event=({identifier}) timestamp=\S+ correlation=({identifier}|null) "
-                    r"code=([A-Z_]+) issuer=\S+ client=([a-z0-9-]+|null) "
+                    r"code=([A-Z_]+) issuer=\S+ (?:subject=\S+ )?client=([a-z0-9-]+|null) "
                     r"provider=([a-z0-9-]+|null) operation=([A-Z_]+|null) resource=(\S+)")
 parsed = []
 for number, line in enumerate(events, start=1):

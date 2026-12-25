@@ -22,6 +22,8 @@ import org.slf4j.LoggerFactory;
 public final class ServerApplication {
     private ServerApplication() {}
 
+    private static final org.slf4j.Logger EVENTS = LoggerFactory.getLogger("org.karabakom.application.server");
+
     /** Supported deployment profiles of the shared application assembly. */
     public enum Profile { REGISTRATION, RUNTIME, DISCOVERY, MCP }
 
@@ -36,6 +38,18 @@ public final class ServerApplication {
     }
 
     private static void startInternal(String[] args, RegistrationService.ManagementFactory factory,
+            RegistrationService.RuntimeFactory runtimeFactory, RegistrationHttp.DiscoveryCompanion companion,
+            Profile profile) throws IOException {
+        EVENTS.info("SERVER_STARTING");
+        try {
+            launch(args, factory, runtimeFactory, companion, profile);
+        } catch (IOException | RuntimeException | Error failure) {
+            EVENTS.atError().addKeyValue("exception", failure.getClass().getName()).log("SERVER_START_FAILED");
+            throw failure;
+        }
+    }
+
+    private static void launch(String[] args, RegistrationService.ManagementFactory factory,
             RegistrationService.RuntimeFactory runtimeFactory, RegistrationHttp.DiscoveryCompanion companion,
             Profile profile) throws IOException {
         if ((companion != null || factory != null || runtimeFactory != null || (profile != null && profile != Profile.REGISTRATION))
@@ -69,10 +83,12 @@ public final class ServerApplication {
                     .orElseThrow(() -> new IllegalArgumentException("DISCOVERY_DISABLED"));
         }
         installation.verify();
+        EVENTS.info("INSTALLATION_VERIFIED");
         var security = ResourceServer.open(Path.of(args[0]).resolve("karabakom.yaml"));
         security.requireVerificationKeys();
         var owners = installation.registrationAssignments();
         var store = Tdb2KnowledgeStore.openOwned(installation);
+        EVENTS.info("STORE_OPENED");
         ProviderPolicy humanPolicy;
         try {
             humanPolicy = HumanAuthorizationBinding.bind(security, store);
@@ -165,7 +181,8 @@ public final class ServerApplication {
             } else if (runtimeFactory != null) routes = service.attach(runtimeFactory);
             if (management instanceof SemanticRegistry registry) {
                 if (admin != null) admin.attach(registry);
-                registry.reconcileNative(16);
+                int recovered = registry.reconcileNative(16);
+                if (recovered > 0) EVENTS.atInfo().addKeyValue("count", recovered).log("PUBLICATION_RECOVERED");
             }
             if (admin != null) {
                 var permissions = new java.util.HashSet<>(org.karabakom.security.ApplicationRole.ALL.permissions());
@@ -207,18 +224,21 @@ public final class ServerApplication {
                         while (!Thread.currentThread().isInterrupted()) {
                             try {
                                 Thread.sleep(2000);
-                                registry.processApprovals(8);
+                                int published = registry.processApprovals(8);
+                                if (published > 0) EVENTS.atInfo().addKeyValue("count", published)
+                                        .log("AUTOMATIC_PUBLICATION");
                             } catch (InterruptedException stopped) {
                                 return;
                             } catch (RuntimeException unavailable) {
-                                LoggerFactory.getLogger(ServerApplication.class).warn("Approval worker unavailable");
+                                EVENTS.atWarn().addKeyValue("exception", unavailable.getClass().getName()).log("APPROVAL_WORKER_UNAVAILABLE");
                             }
                         }
                     }) : null;
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                EVENTS.info("SERVER_STOPPING");
                 var sequenceEnded = new java.util.concurrent.atomic.AtomicBoolean();
                 CompletableFuture.delayedExecutor(120, TimeUnit.SECONDS).execute(() -> {
-                    if (!sequenceEnded.get()) LoggerFactory.getLogger(ServerApplication.class).error(
+                    if (!sequenceEnded.get()) EVENTS.error(
                             "Application shutdown exceeded 120 seconds; protected cleanup remains active");
                 });
                 try {
@@ -230,28 +250,29 @@ public final class ServerApplication {
                     catch (InterruptedException stopped) { Thread.currentThread().interrupt(); return; }
                 }
                 try { active.removeContext("/"); }
-                catch (RuntimeException failure) { LoggerFactory.getLogger(ServerApplication.class).error("REST admission close failed", failure); }
+                catch (RuntimeException failure) { EVENTS.atError().addKeyValue("exception", failure.getClass().getName()).log("REST admission close failed"); }
                 boolean companionStopped = true;
                 try { if (secondary != null) secondary.run(); }
                 catch (RuntimeException failure) {
                     companionStopped = false;
-                    LoggerFactory.getLogger(ServerApplication.class).error("MCP close failed; shared resources remain protected", failure);
+                    EVENTS.atError().addKeyValue("exception", failure.getClass().getName()).log("MCP close failed; shared resources remain protected");
                 }
                 primary.awaitRequests();
                 if (providers != null) providers.clearAnchors();
                 try { active.stop(0); }
-                catch (RuntimeException failure) { LoggerFactory.getLogger(ServerApplication.class).error("REST close failed", failure); }
+                catch (RuntimeException failure) { EVENTS.atError().addKeyValue("exception", failure.getClass().getName()).log("REST close failed"); }
                 RegistrationHttp.drain(activeWorkers);
                 try { if (admin != null) admin.close(); }
-                catch (IOException failure) { LoggerFactory.getLogger(ServerApplication.class).error("Administrative lock close failed", failure); }
+                catch (IOException failure) { EVENTS.atError().addKeyValue("exception", failure.getClass().getName()).log("Administrative lock close failed"); }
                 if (companionStopped) {
                     try { if (activeRoutes != null) activeRoutes.close(); }
-                    catch (RuntimeException failure) { LoggerFactory.getLogger(ServerApplication.class).error("Route close failed", failure); }
+                    catch (RuntimeException failure) { EVENTS.atError().addKeyValue("exception", failure.getClass().getName()).log("Route close failed"); }
                     try { closeStore(store); }
-                    catch (IOException | RuntimeException failure) { LoggerFactory.getLogger(ServerApplication.class).error("Store close failed", failure); }
+                    catch (IOException | RuntimeException failure) { EVENTS.atError().addKeyValue("exception", failure.getClass().getName()).log("Store close failed"); }
                 }
                 } finally { sequenceEnded.set(true); }
             }, "karabakom-shutdown"));
+            EVENTS.info("SERVER_STARTED");
         } catch (IOException | RuntimeException | Error failure) {
             boolean companionStopped = true;
             try { if (stopCompanion != null) stopCompanion.run(); }
@@ -277,7 +298,7 @@ public final class ServerApplication {
             try { store.close(); return; }
             catch (IOException pending) {
                 if (!"PERSISTENCE_CLOSE_TIMEOUT".equals(pending.getMessage())) throw pending;
-                LoggerFactory.getLogger(ServerApplication.class).error("Store close exceeded 120 seconds; waiting for protected completion", pending);
+                EVENTS.atError().addKeyValue("exception", pending.getClass().getName()).log("Store close exceeded 120 seconds; waiting for protected completion");
             }
         }
     }
@@ -299,7 +320,7 @@ public final class ServerApplication {
                 }
                 if (Set.of("PERSISTENCE_ADMISSION_TIMEOUT","PERSISTENCE_WRITER_TIMEOUT")
                         .contains(Objects.toString(failure.getMessage(),"")) && retries++ < 4) continue;
-                LoggerFactory.getLogger(ServerApplication.class).error("Registry effect backfill paused",failure);
+                EVENTS.atError().addKeyValue("exception", failure.getClass().getName()).log("Registry effect backfill paused");
                 return;
             }
         }
@@ -338,11 +359,13 @@ public final class ServerApplication {
             server.bind(new InetSocketAddress(InetAddress.getByName(address), port), 16);
             server.start();
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                EVENTS.info("BOOTSTRAP_STOPPING");
                 server.stop(0);
                 RegistrationHttp.drain(workers);
                 try { admin.close(); }
-                catch (IOException failure) { LoggerFactory.getLogger(ServerApplication.class).error("Administrative lock close failed", failure); }
+                catch (IOException failure) { EVENTS.atError().addKeyValue("exception", failure.getClass().getName()).log("Administrative lock close failed"); }
             }, "karabakom-bootstrap-shutdown"));
+            EVENTS.info("BOOTSTRAP_STARTED");
         } catch (IOException | RuntimeException | Error failure) {
             server.stop(0);
             RegistrationHttp.drain(workers);

@@ -128,4 +128,9 @@ Jakarta JSON and Servlet are supplied unchanged under EPL 2.0. Their source
 is available from Maven Central at
 https://repo.maven.apache.org/maven2/org/glassfish/jakarta.json/2.0.1/jakarta.json-2.0.1-sources.jar
 https://repo.maven.apache.org/maven2/jakarta/servlet/jakarta.servlet-api/6.1.0/jakarta.servlet-api-6.1.0-sources.jar
+Logback Classic and Core 1.6.10 are supplied unchanged under the EPL 2.0
+option. Source and terms:
+https://repo.maven.apache.org/maven2/ch/qos/logback/logback-classic/1.6.10/logback-classic-1.6.10-sources.jar
+https://repo.maven.apache.org/maven2/ch/qos/logback/logback-core/1.6.10/logback-core-1.6.10-sources.jar
+https://www.eclipse.org/legal/epl-v20.html
 Retain Studio assets/NOTICES and platform license files when supplied.

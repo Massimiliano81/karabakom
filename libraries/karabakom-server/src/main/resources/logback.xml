@@ -1,0 +1,61 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<configuration>
+  <!-- Only bounded operational events enter the application file. -->
+  <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder class="ch.qos.logback.classic.encoder.JsonEncoder">
+      <withContext>false</withContext>
+      <withMDC>false</withMDC>
+      <withThreadName>false</withThreadName>
+      <withArguments>false</withArguments>
+      <withThrowable>false</withThrowable>
+    </encoder>
+  </appender>
+  <appender name="AUDIT" class="ch.qos.logback.core.ConsoleAppender">
+    <target>System.err</target>
+    <!-- Keep the existing audit readers' key=value contract. -->
+    <encoder>
+      <pattern>%date{ISO8601,UTC} %level %logger %replace(%kvp{NONE}){'[\r\n]+','_'} %msg%n</pattern>
+    </encoder>
+  </appender>
+  <logger name="org.karabakom.security.audit" level="INFO" additivity="false">
+    <appender-ref ref="AUDIT"/>
+  </logger>
+
+  <logger name="org.karabakom.application" level="${KARABAKOM_LOG_LEVEL:-INFO}" additivity="false">
+    <appender-ref ref="CONSOLE"/>
+  </logger>
+  <condition class="ch.qos.logback.core.boolex.IsPropertyDefinedCondition">
+    <key>KARABAKOM_LOG_DIR</key>
+  </condition>
+  <if>
+    <then>
+      <property name="base" value="${KARABAKOM_LOG_DIR}/${KARABAKOM_LOG_NAME:-application}"/>
+      <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${base}.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+          <fileNamePattern>${base}.%d{yyyy-MM-dd,UTC}.%i.log.gz</fileNamePattern>
+          <maxFileSize>${KARABAKOM_LOG_SIZE_MB:-10}MB</maxFileSize>
+          <maxHistory>${KARABAKOM_LOG_DAYS:-14}</maxHistory>
+          <totalSizeCap>${KARABAKOM_LOG_CAP_MB:-200}MB</totalSizeCap>
+          <cleanHistoryOnStart>true</cleanHistoryOnStart>
+        </rollingPolicy>
+        <encoder class="ch.qos.logback.classic.encoder.JsonEncoder">
+          <withContext>false</withContext>
+          <withMDC>false</withMDC>
+          <withThreadName>false</withThreadName>
+          <withArguments>false</withArguments>
+          <withThrowable>false</withThrowable>
+        </encoder>
+      </appender>
+      <logger name="org.karabakom.application">
+        <appender-ref ref="FILE"/>
+      </logger>
+    </then>
+  </if>
+
+  <appender name="DIAGNOSTICS" class="ch.qos.logback.core.ConsoleAppender">
+    <target>System.err</target>
+    <encoder><pattern>%date{ISO8601,UTC} %level %logger - %msg%n</pattern></encoder>
+  </appender>
+  <root level="WARN"><appender-ref ref="DIAGNOSTICS"/></root>
+</configuration>

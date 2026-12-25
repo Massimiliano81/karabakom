@@ -20,11 +20,18 @@ services:
       retries: 3
       start_period: 30s
     environment:
+      KARABAKOM_LOG_DIR: /var/log/karabakom
+      KARABAKOM_LOG_NAME: ${KARABAKOM_LOG_NAME:-application}
+      KARABAKOM_LOG_LEVEL: ${KARABAKOM_LOG_LEVEL:-INFO}
+      KARABAKOM_LOG_SIZE_MB: "${KARABAKOM_LOG_SIZE_MB:-10}"
+      KARABAKOM_LOG_DAYS: "${KARABAKOM_LOG_DAYS:-14}"
+      KARABAKOM_LOG_CAP_MB: "${KARABAKOM_LOG_CAP_MB:-200}"
       KARABAKOM_TLS_BIND: 0.0.0.0
       KARABAKOM_TLS_KEYSTORE: /run/karabakom-tls/server.p12
       KARABAKOM_TLS_PASSWORD_FILE: /run/karabakom-tls/password
       KARABAKOM_STUDIO_ASSETS: ${KARABAKOM_STUDIO_ASSETS:-}
     volumes:
+      - karabakom-logs:/var/log/karabakom
       - type: ${KARABAKOM_INSTALLATION_TYPE:-bind}
         source: ${KARABAKOM_INSTALLATION_DIR:?Set KARABAKOM_INSTALLATION_DIR to a protected installation directory or named volume}
         target: /var/lib/karabakom
@@ -65,6 +72,7 @@ services:
         max-size: "10m"
         max-file: "5"
 volumes:
+  karabakom-logs:
   karabakom-demo-installation:
   karabakom-demo-tls:
   karabakom-demo-keycloak-tls:
