@@ -1,8 +1,18 @@
 # Accepted first-public-release roadmap
 
+## R2.SDK.3 — Python Provider SDK
+
+**25 December 2026 · Under review.** [Python provider preview](libraries/karabakom-provider-python/README.md) covers startup intake, receipt recovery, runtime registration, heartbeats and shutdown. [Targeted checks](docs/analysis/r2-sdk-3-python-provider.md) cover all four supplied-document origins. R2.SDK.4 is next, followed by R2.AI.
+
+## R2.AI — Optional AI enrichment for the first release
+
+**25 December 2026 · Product scope approved, implementation and qualification pending.** The maintainer changed the first-release scope from AI unavailable to **off by default and explicitly activatable**. This supersedes the exclusion in AR.10.9.E, D34.1.K.10 and D34.12 for release planning. Historical test results and outstanding safeguards remain valid. No live activation or provider access is authorized by this decision.
+
+Include optional registration enrichment in R2 and qualify both modes in R3 before release. Preserve the existing [Local Administrator controls](docs/administrative-ai-providers-api.md), separate provider selection, destination authorization and assistance settings. A fresh installation must work without a model and send no automatic inference requests. With assistance enabled, keep English-3 first and Discovery deterministic. Preserve existing approval policies and keep unresolved or unqualified proposals private. Verify deactivation, unavailable providers, revocation, restart, backup and recovery. Keep production safeguards until the [qualification gates](docs/adr/0036-assisted-registration.md#d341k-integrated-qualification-and-release-gates) are satisfied and the activation path is reviewed.
+
 ## R2.SDK.2 — Java Consumer SDK
 
-**25 December 2026 · Under review.** [Java preview](libraries/karabakom-consumer-sdk/README.md) supports authenticated REST and MCP discovery, MCP descriptions and concept lookup. [Shared checks](docs/analysis/r2-sdk-2-java-consumer.md) passed for Java and Python on the four-provider Native fixture. Maven packaging, mixed receipts and final qualification remain open. R2.SDK.3 is next in the approved priority order.
+**25 December 2026 · Accepted with limitations at `05c8dacf130ede63c69ab19214bc5995bcb88863`.** [Java preview](libraries/karabakom-consumer-sdk/README.md) supports authenticated REST and MCP discovery, MCP descriptions and concept lookup. [Shared checks](docs/analysis/r2-sdk-2-java-consumer.md) passed for Java and Python on the four-provider Native fixture. Maven packaging, mixed receipts and final qualification remain open.
 
 ## R2.SDK.1 — Python Consumer SDK
 
@@ -316,7 +326,7 @@ relevant inputs remain equivalent.
 | Unified published catalog, authorized semantic discovery, REST/MCP parity, no execution by Registry | IQ | Registry Discovery, Server REST/MCP; [discovery](docs/semantic-discovery.md), AR7/AR8 | No. Native lease evidence remains distinct from publication. |
 | Provider lease status and operational availability distinction | IQ | Runtime Registry and Discovery; [runtime](docs/runtime-registry.md), AR7/AR8 | Studio display gap below; no backend blocker. |
 | Native Java Provider SDK, startup receipt/retry and credential isolation | IQ | `libraries/karabakom-provider-sdk`, [SDK contract](docs/provider-sdk.md), SDK tests/packaged AR7/AR8 | Release onboarding examples and stale documentation remain; no SDK rewrite. |
-| Python and Java Consumer SDKs, Python Provider SDK and TypeScript Consumer SDK | PI | Java and Python Consumer previews use the existing REST/MCP discovery boundary; the qualified Java Provider SDK remains available. | Deliver R2.SDK.1–R2.SDK.4 as versioned, documented, tested packages; integrated packaged-server qualification in R3; **yes, all four are first-release blockers**. |
+| Python and Java Consumer SDKs, Python Provider SDK and TypeScript Consumer SDK | PI | Java and Python Consumer previews use existing discovery contracts. The Python Provider preview joins the qualified Java Provider SDK. | Deliver R2.SDK.1–R2.SDK.4 as versioned, documented, tested packages; integrated packaged-server qualification in R3; **yes, all four are first-release blockers**. |
 | Enterprise catalog management through Studio | PI | [R1.6 Semantic Editor](docs/analysis/r1-6-semantic-editor.md) accepted with limitations. | Complete live stewardship checks in R1.11. |
 | Studio authentication and role-sensitive Registry, Providers and Provider Detail | PI | Accepted Login, shell, Users & Roles and Registry/Providers workspace. R1.4 supersedes the D35 navigation. | R1.3.D visual acceptance and R1.3.E integrated qualification accepted and closed. Preserve D46 and D47. Remaining blocker for this row **no**. |
 | Studio Approvals, complete association confirmation and Exception Triage | IQ | Registry → Approvals accepted in R1.4. R1.5 places historical validation in Providers, Approvals and Triage. | R1.4 PASS. R1.5 PASS WITH DOCUMENTED LIMITATIONS. Mandatory R3 contention check remains. No further R1.5 implementation blocker. |
@@ -370,8 +380,8 @@ The following are mandatory first-public-release deliverables in priority order.
 | Increment | Package and supported scope |
 | --- | --- |
 | **R2.SDK.1 — Python Consumer SDK** | [Development preview](libraries/karabakom-consumer-python/README.md) accepted with limitations. |
-| **R2.SDK.2 — Java Consumer SDK** | [Development preview](libraries/karabakom-consumer-sdk/README.md) under review. |
-| **R2.SDK.3 — Python Provider SDK** | Provider-initiated startup registration, registration receipts and safe retries, runtime instance registration, heartbeats and deregistration under existing semantic governance and confirmation rules. |
+| **R2.SDK.2 — Java Consumer SDK** | [Development preview](libraries/karabakom-consumer-sdk/README.md) accepted with limitations. |
+| **R2.SDK.3 — Python Provider SDK** | [Development preview](libraries/karabakom-provider-python/README.md) under review. Provider-initiated startup registration, registration receipts and safe retries, runtime instance registration, heartbeats and deregistration under existing semantic governance and confirmation rules. |
 | **R2.SDK.4 — TypeScript Consumer SDK** | TypeScript consumer package. |
 
 Each consumer SDK supports authenticated semantic Discovery, Describe, structured capability and contract retrieval, typed request and response models, actionable errors and configurable timeouts. It preserves deterministic server-side ranking and uses standard TLS and authentication mechanisms. SDKs remain domain-agnostic and framework-independent at their core, with lightweight dependencies and no mandatory LLM, duplicate semantic matcher or duplicate authorization logic. They reuse supported server contracts and keep discovery separate from execution.

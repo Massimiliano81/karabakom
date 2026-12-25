@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "karabakom-provider"
+version = "0.1.0.dev1"
+description = "Provider registration and instance lifecycle for Karabakom"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+dependencies = []
+
+[tool.setuptools.package-data]
+karabakom_provider = ["py.typed"]

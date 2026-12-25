@@ -1,6 +1,6 @@
 # R2.SDK.2 — Java Consumer SDK
 
-25 December 2026 · Under review · [Roadmap](../../ROADMAP.md#r2sdk2--java-consumer-sdk) · [Installation and example](../../libraries/karabakom-consumer-sdk/README.md)
+25 December 2026 · Accepted with limitations at `05c8dacf130ede63c69ab19214bc5995bcb88863`. All outstanding checks remain required. · [Roadmap](../../ROADMAP.md#r2sdk2--java-consumer-sdk) · [Installation and example](../../libraries/karabakom-consumer-sdk/README.md)
 
 The maintainer accepted [R2.SDK.1](r2-sdk-1-python-consumer.md) with its outstanding checks. This Java 27 client uses the existing public v1 contracts, MCP 2026-07-28 and Gson 2.15.0. No server, provider lifecycle or authorization changes. It never invokes a provider. The SDK requires tokens from the application and keeps REST and MCP audiences separate.
 

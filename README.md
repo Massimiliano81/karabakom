@@ -5,6 +5,10 @@ Original Karabakom work is [Apache 2.0](LICENSE). Keep [NOTICE](NOTICE),
 with distributions and extracts. See [offline delivery](docs/platform-deployment.md#offline-licenses-and-redistribution)
 before copying packages or evidence.
 
+## Python provider preview
+
+[Register a Python service](libraries/karabakom-provider-python/README.md) at startup with Native, OpenAPI, MCP or A2A evidence. The [example](libraries/karabakom-provider-python/example.py) saves a Native receipt or maintains availability for an already published service.
+
 ## Java consumer preview
 
 [Install the Java 27 consumer](libraries/karabakom-consumer-sdk/README.md) to search via REST or MCP and read concepts and contracts via MCP. The [example](examples/consumer-sdk/SearchServices.java) is independent of Spring and the Java Provider SDK.

@@ -63,7 +63,7 @@ def basic(client, secret):
 
 
 @contextmanager
-def test_issuer(directory, server_tls, resource, clients, archived=False):
+def test_issuer(directory, server_tls, resource, clients, archived=False, provider_test=None):
     """Loopback AS with fixed clients, per-client resource/scope grants and RSA signing."""
     signing = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     numbers = signing.public_key().public_numbers()
@@ -88,6 +88,9 @@ def test_issuer(directory, server_tls, resource, clients, archived=False):
     grants.update({"reader": {resource: {"discovery:read", "discovery:read:all"}},
               "native-client": {resource: {"discovery:read"}, "karabakom": {"registration:context:read"}}})
 
+    if provider_test:
+        grants["first"]["karabakom"].add("registration:submit registration:read integration:write integration:read")
+        grants["panel"]["karabakom"].add("runtime:register runtime:heartbeat runtime:deregister")
     defaults = {"reader": "discovery:read", "catalog": "discovery:read", "limited": "discovery:read",
                 "conceptReader": "concepts:read", "detailReader": "describe:read",
                 "pairReader": "concepts:read describe:read", "allReader": "concepts:read describe:read discovery:read"}
@@ -697,7 +700,7 @@ def exploration_cases(profile, api):
 
 
 def verify_parity(profile, directory, tls, issuer, clients, rest, mcp, resource, env,
-                  verification=None):
+                  verification=None, provider_test=None):
     sector_jars = [next(p.glob("target/*.jar")) for p in sector_modules(ROOT)]
     cp = os.pathsep.join([CP, *map(str, sector_jars)]) if profile != "native" else CP
     installation = directory / "catalog"
@@ -727,6 +730,8 @@ def verify_parity(profile, directory, tls, issuer, clients, rest, mcp, resource,
                                 "resources: " + json.dumps(grants) + "}")
     policy += f'  mcp: {{version: 1, enabled: true, port: {mcp}, endpoint: /catalog/mcp, resource-uri: "{resource}"}}\n'
     policy += "  runtime: {version: 1, enabled: true, lease-seconds: 7, heartbeat-seconds: 2}\n"
+    if provider_test:
+        policy = provider_test(policy, directory)
     config.write_text(policy)
     (installation / "keys.json").write_bytes((directory / "public-keys.json").read_bytes())
     command = [JAVA, "-Xmx3g", "-cp", cp, COMMAND[-1], installation, str(rest), "https"]
@@ -919,7 +924,7 @@ def verify_governed(source, directory, tls, issuer, clients, rest, mcp, resource
         assert revision not in json.dumps(withdrawn) and withdrawn["snapshot"] != published["snapshot"]
 
 
-def run(profile, archive=None, verification=None):
+def run(profile, archive=None, verification=None, *, provider_test=None):
     with tempfile.TemporaryDirectory() as work:
         directory = Path(work)
         secret = directory / "password"
@@ -944,7 +949,7 @@ def run(profile, archive=None, verification=None):
         resource = f"https://127.0.0.1:{mcp}/catalog/mcp"
         clients = {name: secrets.token_urlsafe(32) for name in
                    ("reader", "conceptReader", "detailReader", "pairReader", "allReader", "native-client", "catalog", "limited", "withoutSchema", "withoutBinding", "panel", "mapped", "concealed", "independent", "reviewer", "first", "steward", "private-outsider")}
-        with test_issuer(directory, server_tls, resource, clients, archived=archive is not None) as issuer:
+        with test_issuer(directory, server_tls, resource, clients, archived=archive is not None, provider_test=provider_test) as issuer:
             if archive:
                 verify_governed(archive, directory, tls, issuer, clients, rest, mcp, resource, env)
             elif profile == "security":
@@ -952,7 +957,7 @@ def run(profile, archive=None, verification=None):
             else:
                 verify_parity("banking" if profile == "private-proposal" else profile,
                               directory, tls, issuer, clients, rest, mcp, resource, env,
-                              verification)
+                              verification, provider_test=provider_test)
         print(f"Packaged HTTPS {profile} checks passed.", flush=True)
 
 

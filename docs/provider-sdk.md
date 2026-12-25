@@ -50,6 +50,20 @@ HTTP 202 and matching HTTP 200 submissions return the same durable registration 
 
 An authenticated exact Native replay recovers the retained receipt and recorded state without running the current semantic qualifier. This supports older installations whose policy predates the application assessor. It does not certify current semantic validity or make an offering eligible for publication or Discovery. New qualification and publication still require the current explicitly configured assessor, independent reviewer and publisher grants. An operator must add those grants deliberately during an upgrade; replay does not migrate or expand historical policy.
 
+### Native delivery example
+
+Reuse the prepared object for an uncertain delivery. Reconstruct the same envelope from durable storage after a restart. In this example the second call demonstrates a retry even though the first response arrived.
+
+```java
+var prepared = new PreparedRegistration(composition, savedKey, originalBytes);
+var original = client.submit(prepared);
+var retry = client.submit(prepared);
+if (!original.registrationId().equals(retry.registrationId()))
+    throw new IllegalStateException("Registration identity changed");
+```
+
+A deliberate fresh submission uses a separately saved key and has an independent receipt if accepted. Never invent a new key to mask `IDEMPOTENCY_CONFLICT`. Reconcile the original bytes and key first. Only submit changed declarations through governed intake. For Python, including technical origins and supplement attempt UUIDs, see the [provider guide](../libraries/karabakom-provider-python/README.md).
+
 ## Inspect offering results
 
 This section documents optional Java inspection methods for existing clients. The application can finish startup after registration without reading individual outcomes. Karabakom handles semantic qualification and Triage. Only an explicit request for resubmission asks the provider team to correct the affected declaration and submit a new revision. A Triage entry alone requires no change.
