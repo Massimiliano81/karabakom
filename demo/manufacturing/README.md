@@ -53,6 +53,74 @@ The registry describes these operations. The addresses are placeholders.
 The readings and order examples are offline. Never mount the preparation
 directory or its signing keys in Studio.
 
+## Live discovery
+
+Run the [showcase rehearsal](../../tests/studio_demo/README.md#showcase) with
+Python 3.11 or later. No external identity server is needed for this isolated
+check. The packaged server listens on loopback HTTPS and shuts down after
+the check. The four demo providers run together using the Python Provider SDK.
+
+| Provider | Published capabilities |
+| --- | --- |
+| industrial-asset-service | Equipment details and production line equipment |
+| equipment-diagnostics | Condition analysis and maintenance recommendation |
+| maintenance-planning-agent | Preventive planning and corrective coordination |
+| maintenance-management-api | Create and retrieve a maintenance work order |
+
+The rehearsal reads the eight current offerings from the catalog, including
+their exact asset revisions and protocol bindings. Before advertising them,
+the runner checks that the scenario set covers those operations. Seven runtime
+registrations cover the eight offerings because the two Native operations
+share an asset. The SDK renews each registration and removes it on normal exit.
+
+The Consumer SDK searches for equipment details before startup, searches all
+eight capabilities while active and repeats the first search after shutdown.
+Only active results are requested. An available result may still be conditional
+on the caller supplying required inputs. A search does not call an industrial
+endpoint, take a measurement or create an order. The sample exchanges remain
+available separately through the offline preview.
+
+### Keep providers online for a local Studio session
+
+Use a fresh showcase installation. `live prepare` prints the path to
+`showcase-pins.json`. Use the file from the exact installation being viewed.
+The file contains references to published revisions. Do not copy the preparation
+directory or any signing material into the running server.
+
+The fresh showcase uses the Studio issuer and desktop client identity from
+provider admission onward. Changing either after publication can invalidate
+the reviewed offers. A randomly named demo reviewer is retained in the
+isolated registry so the original approvals remain verifiable. It has no
+Keycloak login. The import removes the seed grant from configuration and
+uses the destination public keys. Keep the demo separate from production.
+
+The standard demo realm lacks these four machine clients. For a live session,
+configure a confidential service account per provider with client ID
+`<provider>-client`, subject `<provider>`, audience `karabakom` and the
+`client_credentials` grant. The installation uses the `client_id` claim.
+Use the [demo machine claim mappings](../../tests/keycloak/README.md) with
+the new provider-specific subject and client ID. Include only the Karabakom
+audience and use access tokens of type `at+jwt`.
+Request only `runtime:register`, `runtime:heartbeat` and `runtime:deregister`.
+Use the configured demo issuer and trusted TLS. Keep one current access token
+per provider in a private directory outside the checkout, named e.g.
+`equipment-diagnostics.token`. The runner reads the file again on each
+request. Refresh the files before expiry. No client secrets are needed by
+the runner.
+
+From the checkout root, set `$pins` and `$tokens` to those two paths and run
+the following in a separate PowerShell window while Studio is running.
+
+```powershell
+python -B demo/manufacturing/providers.py --pins $pins --tokens $tokens
+```
+
+Add `--ca` with a trusted PEM certificate if the server CA is private.
+Add `--provider equipment-diagnostics` to run a single provider. Stop with
+Ctrl+C. After an abrupt termination, visibility can persist until the lease
+expires. Restart the runner if the server is replaced. A new publication
+requires fresh revision references. Never reuse the disposable check tokens.
+
 ## Review a maintenance update
 
 A fresh showcase starts with the published 2.1.0 API. The provider submits

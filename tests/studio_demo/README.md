@@ -13,6 +13,8 @@ without Docker or a running server. These read-only commands work before setup.
 Showcase preparation also checks the snapshot for inconsistent IDs, dates
 and schedules. The historical D and G preparations ignore the snapshot.
 
+Use Python 3.11 or later for showcase preparation and the SDKs. The offline
+preview and legacy profiles keep their previous Python requirements.
 Use a fresh PowerShell session with the prerequisites below. Set the profile
 for the whole session. The [showcase sources](../../demo/manufacturing/README.md)
 are independent of the historical D and G scenarios. Leave AR1012_WALKTHROUGH unset.
@@ -21,6 +23,12 @@ are independent of the historical D and G scenarios. Leave AR1012_WALKTHROUGH un
 $env:KARABAKOM_DEMO_PROFILE = 'showcase'
 .\demo.ps1 rehearse
 ```
+
+The [live discovery check](../../demo/manufacturing/README.md#live-discovery)
+should report `SHOWCASE_RUNTIME providers=4 capabilities=8 leases=7 PASS`.
+Rehearsal removes the registrations before preparing the review cases.
+For a persistent session, follow the [local Studio instructions](../../demo/manufacturing/README.md#keep-providers-online-for-a-local-studio-session)
+after switching to the new showcase. Live machine credentials are external.
 
 The [maintenance review](../../demo/manufacturing/README.md#review-a-maintenance-update)
 should report `STUDIO_QUEUES pending=2 triage=3`. Expect one registration

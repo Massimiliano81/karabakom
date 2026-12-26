@@ -51,11 +51,11 @@ public final class PackagedFourOriginCheck {
         boolean providers = usesHumanReviewer();
         String subject = client.equals("limited") ? "independent-limited"
                 : client.equals("d40-mcp") ? "d40-mcp-reader"
-                : client.equals("d40-foreign") ? "d40-foreign-reader" : "independent-reviewer";
-        if (providers) client = "studio-review";
+                : client.equals("d40-foreign") ? "d40-foreign-reader" : RegistrationCheck.REVIEWER;
+        if (providers) client = RegistrationCheck.REVIEW_CLIENT;
         var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256)
                 .type(new JOSEObjectType("at+jwt")).keyID(key.getKeyID()).build(),
-                new JWTClaimsSet.Builder().issuer("https://identity.example.org/machines")
+                new JWTClaimsSet.Builder().issuer(RegistrationCheck.ISSUER)
                         .audience("karabakom").subject(subject)
                         .claim("client_id",client).claim("azp",client)
                         .claim("gty","authorization_code")

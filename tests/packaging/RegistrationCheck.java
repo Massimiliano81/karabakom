@@ -28,8 +28,16 @@ import org.karabakom.registry.EnterpriseSemanticCatalog;
  * consumers on a provider-only classpath. SDK verification uses direct loopback TLS.
  * The legacy recovery path retains its original local-reference transport. */
 class RegistrationCheck {
+    // Only the isolated showcase sets this JVM property, before provider admission.
+    static final String SHOWCASE_ID = System.getProperty("karabakom.showcase.reviewer");
+    static final String ISSUER = SHOWCASE_ID == null ? "https://identity.example.org/machines"
+            : "https://localhost:19443/realms/karabakom-demo";
+    static final String REVIEWER = SHOWCASE_ID == null ? "independent-reviewer"
+            : "independent-reviewer-" + UUID.fromString(SHOWCASE_ID);
+    static final String REVIEW_CLIENT = SHOWCASE_ID == null ? "studio-review" : "karabakom-studio-desktop";
+
     static String token(RSAKey key, String client, String subject, String scopes) throws Exception {
-        return token(key,client,subject,scopes,"https://identity.example.org/machines","karabakom");
+        return token(key,client,subject,scopes,ISSUER,"karabakom");
     }
 
     static String token(RSAKey key, String client, String subject, String scopes,

@@ -64,11 +64,13 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
     directory.mkdir(parents=True, exist_ok=True)
     if combined or sector_fixture and sector_fixture.name == "insurance-published":
         cp += os.pathsep + str(banking_fixture_distribution(directory,"sector-insurance"))
+    showcase = "--showcase" in sys.argv
     classes = directory / "classes"
     classes.mkdir(exist_ok=True)
     providers = directory / "providers"
     providers.mkdir(exist_ok=True)
     subprocess.run([JAVA.with_name("javac"), "-cp", cp, "-d", classes,
+                    *([HERE / "ShowcaseRuntime.java"] if showcase else []),
                     *[HERE / name for name in ("RegistrationCheck.java", "RegistryCheck.java",
                         "PackagedNativeCheck.java", "PackagedOpenApiCheck.java",
                         "PackagedMcpCheck.java", "PackagedA2aCheck.java",
@@ -108,6 +110,8 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
                       MCP_TRUST_STORE=str(trust), A2A_TRUST_STORE=str(trust))
     installation = directory / "shared"
 
+    showcase_options = []
+
     def run(main, *args):
         phase_start = time.perf_counter() if os.getenv("AR72_CP8_TIMINGS") else None
         probe = ["-Dkarabakom.discovery.probe=true"] if os.getenv("AR72_CP8_PROBE") and args and args[0] == "cp8-measure" else []
@@ -115,7 +119,7 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
             probe.append("-Dkarabakom.discovery.probe.summary=true")
         if os.getenv("AR72_CP8_ONESHOT") and args and args[0] == "cp8-measure":
             probe.append("-Dkarabakom.cp8.once=true")
-        command = [JAVA, "-Xmx3g", *probe, "-cp", compiled, main, *map(str, args)]
+        command = [JAVA, "-Xmx3g", *showcase_options, *probe, "-cp", compiled, main, *map(str, args)]
         if os.getenv("AR72_BATCH") in ("CP8A", "CP8A10", "CP8A50", "CP8AREMEDIATION") and args and args[0] == "cp8-measure":
             import psutil
             child = subprocess.Popen(command, cwd=ROOT)
@@ -218,14 +222,15 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
         sys.exit(0)
     if os.getenv("D40_INDUSTRIAL_CHECK") == "1":
         run("PackagedNativeCheck", "prepare", installation)
-        showcase = "--showcase" in sys.argv
         if showcase and (os.getenv("D40_INDUSTRIAL_SKIP_SUCCESSOR") != "1"
                          or os.getenv("STUDIO_DEMO_QUEUES") == "1"):
             raise ValueError("Showcase cannot use historical revisions or test queues")
         sources = ROOT / "demo/manufacturing" if showcase else HERE / "d40-industrial"
         overrides = [sources] if showcase else []
         run("D40IndustrialCatalog", installation, *overrides)
-        run("D40IndustrialFixture", "prepare", installation, sources)
+        if showcase:
+            showcase_options.append("-Dkarabakom.showcase.reviewer=" + str(uuid.uuid4()))
+        run("D40IndustrialFixture", "prepare-showcase" if showcase else "prepare", installation, sources)
         run("D40NativeFixture", "publish", installation, *overrides)
         run("D40IndustrialFixture", "publish-imported", installation, sources)
         os.environ["AR72_BATCH"] = "R13B"
@@ -238,6 +243,8 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
                 run("D40IndustrialFixture", "measure-collection", installation)
                 run("PackagedDiscoveryBounds", installation, "industrial")
             if showcase:
+                os.environ["KARABAKOM_TLS_BIND"] = "127.0.0.1"
+                run("ShowcaseRuntime", installation, sys.executable)
                 run("D40IndustrialFixture", "showcase-queues", installation, sources)
             if os.getenv("STUDIO_DEMO_QUEUES") == "1":
                 run("D40IndustrialFixture", "studio-queues", installation, HERE / "d40-industrial")

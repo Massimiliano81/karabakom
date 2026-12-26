@@ -32,8 +32,10 @@ def configuration(source):
     providers = lines.index("      providers:")
     if not human < consumers < providers:
         raise ValueError("Unexpected policy layout")
-    # The offline reviewer belongs only to the discarded fixture policy.
-    reviewer, = [i for i, line in enumerate(lines) if line.startswith("        independent-reviewer:")]
+    # Remove the seed grant from YAML. The reviewed publications retain their
+    # installation-specific reviewer in the store, distinct from Keycloak users.
+    pattern = r"        independent-reviewer-[a-f0-9-]{36}:" if SHOWCASE else r"        independent-reviewer:"
+    reviewer, = [i for i, line in enumerate(lines) if re.match(pattern, line)]
     if not human < reviewer < consumers:
         raise ValueError("Unexpected fixture reviewer")
     # Keep only application principals required for qualification. No legacy human grants.

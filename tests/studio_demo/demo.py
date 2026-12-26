@@ -116,6 +116,8 @@ def rehearse(retain=False, offerings_only=False, queues=False):
             raise ValueError("Historical queues are test data")
         env.pop("AR1012_SCALE", None)
         if not offerings_only:
+            if sys.version_info < (3, 11):
+                raise RuntimeError("The live showcase requires Python 3.11 or later for the SDKs")
             scenarios()
     mvn = "mvn.cmd" if os.name == "nt" else "mvn"
     subprocess.run([mvn, "-B", "-ntp", "-pl", "libraries/karabakom-server", "-am",
@@ -147,6 +149,8 @@ def rehearse(retain=False, offerings_only=False, queues=False):
             installation = Path(work) / "fixture" / "shared"
             if not (installation / "karabakom.yaml").is_file():
                 raise RuntimeError("Missing retained installation")
+            if SHOWCASE:
+                print("Showcase provider pins:", installation.parent / "showcase-pins.json")
             print("Isolated installation (private data):", installation)
             return installation
     print("Isolated rehearsal complete. Live Registry unchanged.")

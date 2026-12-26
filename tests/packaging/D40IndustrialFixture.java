@@ -85,7 +85,7 @@ public final class D40IndustrialFixture {
                 +line.substring(right+1)+yaml.substring(end);
     }
 
-    private static void prepare(Path dir,Path sources) throws Exception {
+    private static void prepare(Path dir,Path sources,boolean showcase) throws Exception {
         String yaml = Files.readString(dir.resolve("karabakom.yaml"));
         yaml = yaml.replace("native: {principal: native-client",
                 "industrial-asset-service: {principal: industrial-asset-service-client")
@@ -96,6 +96,11 @@ public final class D40IndustrialFixture {
                         "runtime: {version: 1, enabled: true, lease-seconds: 600, heartbeat-seconds: 120, registrations-per-minute: 30, heartbeats-per-minute: 60}")
                 .replace("jwks-file: public-keys.json}",
                         "jwks-file: public-keys.json, desktop-public-client-id: studio-review, required-scopes: [openid]}");
+        if (showcase) {
+            if (RegistrationCheck.SHOWCASE_ID == null) throw new IllegalStateException("Missing showcase identity");
+            yaml = yaml.replace("issuer-uri: https://identity.example.org/machines","issuer-uri: "+RegistrationCheck.ISSUER)
+                    .replace("desktop-public-client-id: studio-review","desktop-public-client-id: "+RegistrationCheck.REVIEW_CLIENT);
+        }
         var sourceIds = ORIGINS.stream().map(SOURCES::get).toList();
         for (String client : List.of("application-assessor","application-publisher","reviewer","search")) {
             yaml = addResources(yaml,client,sourceIds);
@@ -103,8 +108,8 @@ public final class D40IndustrialFixture {
         }
         String reviewer = yaml.lines().filter(line -> line.startsWith("        reviewer: {")).findFirst().orElseThrow();
         yaml = yaml.replace("      consumers:\n","      human-operators:\n"
-                +reviewer.replace("reviewer:","independent-reviewer:")+"\n      consumers:\n");
-        yaml = addResources(yaml,"independent-reviewer",D40NativeFixture.resourceIds());
+                +reviewer.replace("reviewer:",RegistrationCheck.REVIEWER+":")+"\n      consumers:\n");
+        yaml = addResources(yaml,RegistrationCheck.REVIEWER,D40NativeFixture.resourceIds());
         if ("1".equals(System.getenv("D40_OWNER_HTTP"))) {
             String common = org.karabakom.registry.EnterpriseSemanticCatalog.namespaceGrant("urn:fixture:work:");
             yaml = yaml.replace("      consumers:\n", "        d40-mcp-reader: {permissions: ['registry:read'], resources: "
@@ -131,7 +136,9 @@ public final class D40IndustrialFixture {
                     .append(PROVIDERS.get(origin)).append('\n');
             providerRows.append("        ").append(PROVIDERS.get(origin)).append(": {principal: ")
                     .append(PROVIDERS.get(origin)).append("-client, enabled: true, permissions: ")
-                    .append("['registration:submit','registration:read','integration:write','integration:read'], ")
+                    .append("['registration:submit','registration:read','integration:write','integration:read'")
+                    .append(showcase ? ",'runtime:register','runtime:heartbeat','runtime:deregister'" : "")
+                    .append("], ")
                     .append("allowed-resource-namespaces: ['urn:fixture:").append(origin).append(":']}\n");
             Files.writeString(dir.resolve(origin+"-source.json"),json);
         }
@@ -165,9 +172,9 @@ public final class D40IndustrialFixture {
         var now = Instant.now();
         var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256)
                 .type(new JOSEObjectType("at+jwt")).keyID(key.getKeyID()).build(),
-                new JWTClaimsSet.Builder().issuer("https://identity.example.org/machines")
-                        .audience("karabakom").subject("independent-reviewer")
-                        .claim("client_id","studio-review").claim("azp","studio-review")
+                new JWTClaimsSet.Builder().issuer(RegistrationCheck.ISSUER)
+                        .audience("karabakom").subject(RegistrationCheck.REVIEWER)
+                        .claim("client_id",RegistrationCheck.REVIEW_CLIENT).claim("azp",RegistrationCheck.REVIEW_CLIENT)
                         .claim("gty","authorization_code")
                         .claim("scope","1".equals(System.getenv("R14_APPROVALS_DEMO"))
                                 ? "openid registry:read registry:approve registry:reject" : "openid registry:read registry:approve")
@@ -1110,7 +1117,7 @@ public final class D40IndustrialFixture {
     }
 
     private static void studioQueues(Path dir, Path sources, boolean showcase) throws Exception {
-        String issuer = studioIssuer(dir);
+        String issuer = showcase ? RegistrationCheck.ISSUER : studioIssuer(dir);
         var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
         var doc = com.google.gson.JsonParser.parseString(Files.readString(
                 sources.resolve("maintenance-management-openapi-v2.json"))).getAsJsonObject();
@@ -1170,7 +1177,8 @@ public final class D40IndustrialFixture {
         if (args[0].equals("studio-queues")) { studioQueues(Path.of(args[1]),Path.of(args[2]),false); return; }
         var dir = Path.of(args[1]);
         var sources = args.length > 2 ? Path.of(args[2]) : null;
-        if (args[0].equals("prepare")) prepare(dir,sources);
+        if (args[0].equals("prepare")) prepare(dir,sources,false);
+        else if (args[0].equals("prepare-showcase")) prepare(dir,sources,true);
         else if (args[0].equals("publish-imported")) publishImported(dir,sources);
         else if (args[0].equals("verify-evidence")) verifyEvidence(dir);
         else if (args[0].equals("publish-successor")) publishOpenApiSuccessor(dir,sources);
