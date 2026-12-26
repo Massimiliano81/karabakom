@@ -19,6 +19,7 @@ class _Human extends AuthenticationService {
 void main() {
   late AuthenticationService service;
   bool stale=false;
+  final providerQueries = <String?>[];
   final calls = <_Json>[];
   late FutureOr<http.Response> Function(_Json) respond;
   http.Response ok(_Json value) => http.Response.bytes(
@@ -60,6 +61,7 @@ void main() {
 
   setUp(() async {
     calls.clear();
+    providerQueries.clear();
     stale=false;
     respond = answer;
     service = AuthenticationService(
@@ -69,6 +71,9 @@ void main() {
           const tag = '"v1"';
           const revision = 'urn:offer:1';
           final route = r.url.path.split('/providers/').last;
+          if (route == 'search-light') {
+            providerQueries.add(jsonDecode(r.body)['query'] as String?);
+          }
           if (route != 'search-light') expect(r.headers['If-Match'], tag);
           if (route.endsWith('semantic-mapping-light/search')) {
             expect(jsonDecode(r.body)['offeringRevisionIri'], revision);
@@ -371,6 +376,7 @@ void main() {
   testWidgets('a property remains visible without inventing class relationships', (t) async {
     await start(t, width: 320);
     expect(find.text('Providers'), findsNothing);
+    expect(providerQueries, isEmpty);
     respond = (m) => ok({
       'composition': 'v1', 'hasMore': false, 'related': [],
       'concepts': [{...term('actor'), 'types': ['OBJECT_PROPERTY']}],
@@ -387,13 +393,43 @@ void main() {
     expect(find.text('urn:actor'), findsOneWidget);
   });
 
+  testWidgets('narrow provider landing filters once and clears back to all', (t) async {
+    service.administratorNavigation.add('registry');
+    await start(t, width: 320);
+    expect(find.text('Asset service'), findsOneWidget);
+    expect(providerQueries, [null]);
+    final input = find.byType(TextField);
+    await t.enterText(input, 'ass');
+    await t.pump(const Duration(milliseconds: 180));
+    await t.enterText(input, 'assets');
+    await t.pump(const Duration(milliseconds: 200));
+    expect(providerQueries, [null]);
+    await t.pump(const Duration(milliseconds: 120));
+    await t.pumpAndSettle();
+    expect(providerQueries, [null, 'assets']);
+    await search(t, 'service');
+    await t.pump(const Duration(milliseconds: 400));
+    expect(providerQueries, [null, 'assets', 'service']);
+    await t.enterText(input, '');
+    await t.pump(const Duration(milliseconds: 320));
+    await t.pumpAndSettle();
+    expect(providerQueries.last, isNull);
+    expect(find.text('Asset service'), findsOneWidget);
+    await t.enterText(input, 'cancelled');
+    service.clear();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(providerQueries.length, 4);
+    expect(find.text('Asset service'), findsNothing);
+  });
+
   for (final mismatch in [false, true]) {
     testWidgets('provider graph checks the exact published offering (stale: $mismatch)', (t) async {
       stale=mismatch;
       service.administratorNavigation.add('registry');
       await start(t, width: 1150);
-      await tap(t, 'Providers');
-      await search(t, 'assets');
+      expect(providerQueries, [null]);
+      expect(find.byType(ChoiceChip), findsNothing);
+      expect(calls, isEmpty);
       await tap(t, 'Asset service');
       await tap(t, 'Equipment details');
       if (stale) {

@@ -14,8 +14,6 @@
   "noAvailableDestinations": "Nessuna sezione disponibile",
   "registry": "Registro",
   "tools": "Strumenti",
-  "exploreOntology": "Ontologie",
-  "exploreRegistryIntro": "Cerca un provider o lascia vuoto per esplorarli tutti. Seleziona una capability per vedere le associazioni pubblicate.",
   "exploreClass": "Classe",
   "exploreProvider": "Provider",
   "exploreDetails": "Dettaglio nodo",

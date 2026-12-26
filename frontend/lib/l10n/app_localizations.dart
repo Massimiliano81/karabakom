@@ -374,18 +374,6 @@ abstract class AppLocalizations {
   /// **'Tools'**
   String get tools;
 
-  /// No description provided for @exploreOntology.
-  ///
-  /// In en, this message translates to:
-  /// **'Ontologies'**
-  String get exploreOntology;
-
-  /// No description provided for @exploreRegistryIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'Search for a provider or leave the field empty to browse all. Select a capability to see its published mappings.'**
-  String get exploreRegistryIntro;
-
   /// No description provided for @exploreClass.
   ///
   /// In en, this message translates to:

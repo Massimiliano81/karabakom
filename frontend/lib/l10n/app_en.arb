@@ -46,8 +46,6 @@
   "noAvailableDestinations": "No available destinations",
   "registry": "Registry",
   "tools": "Tools",
-  "exploreOntology": "Ontologies",
-  "exploreRegistryIntro": "Search for a provider or leave the field empty to browse all. Select a capability to see its published mappings.",
   "exploreClass": "Class",
   "exploreProvider": "Provider",
   "exploreDetails": "Node details",

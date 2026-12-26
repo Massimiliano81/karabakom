@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -139,6 +140,7 @@ class _SemanticExplorerState extends State<SemanticExplorer> {
             ..scaleByDouble(scale, scale, 1, 1));
   }
 
+  Timer? providerSearch;
   bool registry = false;
   String? type;
   final cursors = <String?>[null];
@@ -169,21 +171,28 @@ class _SemanticExplorerState extends State<SemanticExplorer> {
     super.initState();
     session = auth.sessionGeneration;
     auth.addListener(_sessionChanged);
+    registry = authorized && auth.canReadRegistry;
+    if (registry) _providers();
   }
 
   void _sessionChanged() {
-    if (!authorized || registry && !auth.canReadRegistry) {
+    final showProviders = authorized && auth.canReadRegistry;
+    if (!authorized || registry != showProviders) {
       request++;
       setState(() {
         _clear();
-        registry = false;
+        registry = showProviders;
+        problem = null;
+        type = null;
         query.clear();
         busy = false;
       });
+      if (registry) _providers();
     }
   }
 
   void _clear() {
+    providerSearch?.cancel();
     results = null;
     view = null;
     history.clear();
@@ -204,6 +213,7 @@ class _SemanticExplorerState extends State<SemanticExplorer> {
 
   @override
   void dispose() {
+    providerSearch?.cancel();
     auth.removeListener(_sessionChanged);
     query.dispose();
     transform.dispose();
@@ -1029,69 +1039,50 @@ class _SemanticExplorerState extends State<SemanticExplorer> {
             Text(s.editorReadOnly),
           ],
         ),
-        Text(registry ? s.exploreRegistryIntro : s.exploreIntro),
-        Wrap(
-          spacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (auth.canReadRegistry)
-              for (final provider in [false, true])
-                ChoiceChip(
-                  label: Text(provider ? s.providers : s.exploreOntology),
-                  selected: registry == provider,
-                  onSelected: (selected) {
-                    if (!selected) return;
-                    request++;
-                    setState(() {
-                      busy = false;
-                      problem = null;
-                      _clear();
-                      registry = provider;
-                      query.clear();
-                    });
-                  },
-                ),
-            if (!registry)
-              SizedBox(
-                width: 240,
-                child: DropdownButton<String>(
-                  isExpanded: true,
-                  value: type ?? '',
-                  onChanged: (v) {
-                    request++;
-                    setState(() {
-                      busy = false;
-                      problem = null;
-                      _clear();
-                      type = v == '' ? null : v;
-                    });
-                  },
-                  items: [
-                    DropdownMenuItem(value: '', child: Text(s.ontAllTypes)),
-                    for (final k in [
-                      'OWL_CLASS',
-                      'RDFS_CLASS',
-                      'RDF_PROPERTY',
-                      'OBJECT_PROPERTY',
-                      'DATATYPE_PROPERTY',
-                      'ANNOTATION_PROPERTY',
-                      'SKOS_CONCEPT',
-                      'NAMED_INDIVIDUAL',
-                      'CLASS_MEMBER',
-                      'DATATYPE',
-                      'CONCEPT_SCHEME',
-                      'ONTOLOGY',
-                      'OTHER',
-                    ])
-                      DropdownMenuItem(
-                        value: k,
-                        child: Text(k, overflow: TextOverflow.ellipsis),
-                      ),
-                  ],
-                ),
+        if (!registry) ...[
+          Text(s.exploreIntro),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SizedBox(
+              width: 240,
+              child: DropdownButton<String>(
+                isExpanded: true,
+                value: type ?? '',
+                onChanged: (v) {
+                  request++;
+                  setState(() {
+                    busy = false;
+                    problem = null;
+                    _clear();
+                    type = v == '' ? null : v;
+                  });
+                },
+                items: [
+                  DropdownMenuItem(value: '', child: Text(s.ontAllTypes)),
+                  for (final k in [
+                    'OWL_CLASS',
+                    'RDFS_CLASS',
+                    'RDF_PROPERTY',
+                    'OBJECT_PROPERTY',
+                    'DATATYPE_PROPERTY',
+                    'ANNOTATION_PROPERTY',
+                    'SKOS_CONCEPT',
+                    'NAMED_INDIVIDUAL',
+                    'CLASS_MEMBER',
+                    'DATATYPE',
+                    'CONCEPT_SCHEME',
+                    'ONTOLOGY',
+                    'OTHER',
+                  ])
+                    DropdownMenuItem(
+                      value: k,
+                      child: Text(k, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
               ),
-          ],
-        ),
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         Row(
           children: [
@@ -1113,6 +1104,12 @@ class _SemanticExplorerState extends State<SemanticExplorer> {
                     _clear();
                     problem = null;
                   });
+                  if (registry) {
+                    providerSearch = Timer(
+                      const Duration(milliseconds: 300),
+                      _search,
+                    );
+                  }
                 },
                 onSubmitted: (_) => _search(),
               ),

@@ -156,13 +156,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tools => 'Tools';
 
   @override
-  String get exploreOntology => 'Ontologies';
-
-  @override
-  String get exploreRegistryIntro =>
-      'Search for a provider or leave the field empty to browse all. Select a capability to see its published mappings.';
-
-  @override
   String get exploreClass => 'Class';
 
   @override

@@ -73,9 +73,11 @@ Registry is the initial destination when backend authorization grants access. Th
 
 ### Semantic Explorer
 
-Search installed ontology labels and optionally filter by asserted type. Open a term to see its definition, alternative labels and technical identifiers. The map shows one direct relationship at a time. A property without an asserted class type remains visible on its own. An empty page says nothing about other relationships. Drag nodes, zoom or reset locally. Switch to the list for full labels. Narrow screens put details beneath the graph.
+With both Explorer and Registry read access, opening Semantic Explorer loads the first page of current providers automatically. Typing filters the results after a short pause. Submit to search immediately or clear the field to restore the first page. Select a provider to filter capabilities across published versions, then open a capability to inspect mappings for that exact offering revision. Each mapped term retains its published evidence and edition. The graph does not infer a link to the installed vocabulary from a shared name, or run the provider. Changed revisions require a new search.
 
-Users with both Explorer and Registry read access can also select Providers. An empty provider search lists current providers. Select one to filter capabilities across published versions, then open a capability to inspect mappings for that exact offering revision. Each mapped term retains its published evidence and edition. The graph does not infer a link to the installed vocabulary from a shared name, or run the provider. Changed revisions require a new search.
+With Explorer access alone, Studio opens the installed ontology search without requesting Registry data. Filter labels by asserted type and open a term to see its definition, alternative labels and technical identifiers. The map shows one direct relationship at a time. A property without an asserted class type remains visible on its own. An empty page says nothing about other relationships.
+
+Drag nodes, zoom or reset locally. Switch to the list for full labels. Narrow screens put details beneath the graph.
 
 ### Provider search
 
