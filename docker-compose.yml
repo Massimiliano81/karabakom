@@ -56,6 +56,7 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${DEMO_KEYCLOAK_ADMIN_USER:-demo-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${DEMO_KEYCLOAK_ADMIN_PASSWORD:-}
     volumes:
+      - ./tests/keycloak/themes/karabakom:/opt/keycloak/themes/karabakom:ro
       - ./tests/keycloak/realm.json:/opt/keycloak/data/import/realm.json:ro
       - type: ${DEMO_TLS_TYPE:-bind}
         source: ${DEMO_TLS_DIR:-./.local-demo/tls}

@@ -144,6 +144,21 @@ Logback compresses rolled files as `application.YYYY-MM-DD.index.log.gz`. Cleanu
 
 Application events are JSON lines with a millisecond timestamp, level, logger, event in `message` and optional fields in `kvpList`. Use the correlation UUID to match a REST response's `X-Request-Id`. Request bodies, query text and exception messages are excluded from these events. The console can also carry other diagnostics. Security decisions use the existing key=value format on stderr. Docker may collect both streams together. Protect that output separately and forward audit records according to site policy. Governance receipts remain authoritative. Do not enable development probes on a live installation.
 
+### Keycloak login theme
+
+For a fresh demo the root Compose profile mounts the
+[Studio theme](../tests/keycloak/themes/karabakom/login/theme.properties)
+and the imported `karabakom-demo` realm selects it automatically.
+
+For a **persisted** demo, use the same project, TLS, data and environment
+settings as in the Windows instructions below. Run
+`docker compose --profile demo up -d --no-deps keycloak` to apply the
+new theme mount. A restart alone cannot add a mount. Keep existing volumes.
+In the Keycloak admin console select **karabakom-demo → Realm settings →
+Themes → Login theme → karabakom** and save. Under **Localization** enable
+English and Italian if needed. Leave the master realm untouched. Test SSO
+in a private window. See the [verification and rollback steps](../tests/keycloak/README.md#studio-login-theme).
+
 ### Disposable Windows demonstration at this checkout
 
 The current ignored `.local-demo/` material and Docker volumes `karabakom_karabakom-demo-installation`, `karabakom_karabakom-demo-tls`, `karabakom_karabakom-demo-keycloak-tls` and `karabakom_karabakom-demo-keycloak-data` belong only to the R1.1.E rehearsal. The Server URL is `https://localhost:8443`, Studio Web is `https://localhost:8443/studio/`, and Keycloak is `https://192.168.1.33:9443`. The latter address is specific to this Windows host and its current network; if it changes, issue a new SAN-correct certificate and update the exact Keycloak hostname and YAML issuer together. The Keycloak profile uses a disposable administrator password in its container environment, visible to Docker administrators; do not use a production credential. The installed public Web redirect is exactly `https://localhost:8443/studio/auth.html`; Desktop uses `http://127.0.0.1:8398/callback` only for the OAuth return.

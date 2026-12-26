@@ -48,6 +48,40 @@ TLS-verified connection, then run `project-jwks.ps1 -InputPath <download> -Outpu
 to make the public-only local file. Verify the
 issuer, file ownership and signing-key rotation before activating it.
 
+## Studio login theme
+
+The [karabakom login theme](themes/karabakom/login/theme.properties) inherits
+the built-in Keycloak 26.4.7 login templates. Keycloak still renders and
+submits the form, including challenges, validation, password visibility
+and recovery when configured. The panel uses a static SVG derived from the
+Studio graph and a byte-identical copy of the Studio K. No scripts,
+third-party fonts or public asset hosts are added. Local Administrator
+sign-in stays in Studio.
+
+The root demo Compose profile and this directory's HTTPS launcher mount
+`themes/karabakom` read-only under `/opt/keycloak/themes/karabakom`.
+A fresh demo realm selects the theme and offers English and Italian.
+For a separate deployment, install the same directory on each Keycloak
+node before selecting the theme. Keep theme files writable only by trusted
+deployment administrators.
+
+For an existing demo follow the [deployment instructions](../../docs/platform-deployment.md#keycloak-login-theme).
+To roll back, first select the previous login theme and save, then remove
+the mount if needed. No user or client reimport is necessary.
+
+### Check the rendered login
+
+1. Start a private browser session and select SSO in Studio Web. Repeat
+   from Studio Desktop with no existing browser session.
+2. On the expected Keycloak origin check the K, split panel, language
+   selector and password visibility button. Try Italian and English.
+   At 390 px check the compact header, tab order and scrolling.
+3. In a disposable realm check an invalid login, a valid sign-in and the
+   return to Studio. Check additional challenges where configured.
+   Confirm that the master realm and local administrator path are unchanged.
+4. The isolated proof below checks the theme stylesheet reference on both
+   demo authorization pages before continuing the existing protocol tests.
+
 ## Reproduce the isolated HTTPS protocol proof
 
 Run `start-https.ps1` in PowerShell with Docker and OpenSSL available. The script

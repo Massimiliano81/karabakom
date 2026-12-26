@@ -1,5 +1,9 @@
 {
   "realm": "karabakom-demo",
+  "loginTheme": "karabakom",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["en", "it"],
+  "defaultLocale": "en",
   "enabled": true,
   "accessTokenLifespan": 300,
   "clients": [

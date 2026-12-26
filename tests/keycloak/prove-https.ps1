@@ -38,6 +38,9 @@ try {
     $redirect = 'https://localhost:8397/studio/auth.html'
     $uri = "$issuer/protocol/openid-connect/auth?client_id=karabakom-studio-web&response_type=code&scope=openid&redirect_uri=$([uri]::EscapeDataString($redirect))&code_challenge_method=S256&code_challenge=$challenge"
     $html = & curl.exe --silent --show-error --cacert $Certificate -c $cookies $uri
+    if ($Realm -eq 'karabakom-demo' -and ($html -join ' ') -notmatch '/login/karabakom/css/karabakom\.css') {
+        throw 'Karabakom login theme missing from the Web authorization page'
+    }
     $action = [Net.WebUtility]::HtmlDecode(([regex]::Match(($html -join "`n"), '<form[^>]+action="([^"]+)"')).Groups[1].Value)
     if (-not $action) { throw 'No Keycloak login form' }
     $headers = & curl.exe --silent --show-error --cacert $Certificate -b $cookies -c $cookies -D - -o NUL --data-urlencode 'username=demo-human' --data-urlencode "password=$password" $action
@@ -51,6 +54,9 @@ try {
     $desktopRedirect = 'http://127.0.0.1:8398/callback'
     $desktopUri = "$issuer/protocol/openid-connect/auth?client_id=karabakom-studio-desktop&response_type=code&scope=openid&redirect_uri=$([uri]::EscapeDataString($desktopRedirect))&code_challenge_method=S256&code_challenge=$desktopChallenge"
     $desktopHtml = & curl.exe --silent --show-error --cacert $Certificate -c $desktopCookies $desktopUri
+    if ($Realm -eq 'karabakom-demo' -and ($desktopHtml -join ' ') -notmatch '/login/karabakom/css/karabakom\.css') {
+        throw 'Karabakom login theme missing from the desktop authorization page'
+    }
     $desktopAction = [Net.WebUtility]::HtmlDecode(([regex]::Match(($desktopHtml -join "`n"), '<form[^>]+action="([^"]+)"')).Groups[1].Value)
     if (-not $desktopAction) { throw 'No desktop login form' }
     $desktopHeaders = & curl.exe --silent --show-error --cacert $Certificate -b $desktopCookies -c $desktopCookies -D - -o NUL --data-urlencode 'username=demo-human' --data-urlencode "password=$password" $desktopAction

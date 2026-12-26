@@ -1,5 +1,20 @@
 # Accepted first-public-release roadmap
 
+## Keycloak sign-in before R3
+
+**26 December 2026 · Studio branding for demo SSO in review.**
+The [theme](tests/keycloak/README.md#studio-login-theme) uses the Studio
+mark, a static network graphic and English and Italian labels. The demo
+realm selects it at first import. [Existing realms](docs/platform-deployment.md#keycloak-login-theme)
+require a one-time selection. Client grants, redirects, Studio local login
+and Keycloak form templates are unchanged.
+
+The realm delta, Compose YAML, logo and SVG passed local checks. A Chromium
+fixture using representative login markup and the parent login stylesheet
+passed six sizes in each language, including an error message. Docker,
+PowerShell and live Keycloak were unavailable. Verify both SSO clients
+during the paired Web and Windows walkthrough. R3 remains on hold.
+
 ## Studio navigation and permissions
 
 **26 December 2026 · Design approved at `9533ffe9`. Flutter implementation in review.**
