@@ -28,7 +28,7 @@ Use the [TypeScript SDK](libraries/karabakom-consumer-typescript/README.md) to s
 
 ## Python consumer preview
 
-[Install the Python client](libraries/karabakom-consumer-python/README.md) to search authorized services via REST or MCP and inspect contracts via MCP. The [example](libraries/karabakom-consumer-python/example.py) uses a token supplied by the application. No provider is invoked.
+[Install the Python client](libraries/karabakom-consumer-python/README.md) to search authorized services via REST or MCP and inspect contracts via MCP. The [basic example](libraries/karabakom-consumer-python/example.py) uses an application token. The optional [Luna agent](libraries/karabakom-consumer-python/luna_agent.py) uses machine credentials and OpenAI Agents tools for discovery. No provider is invoked.
 
 ## Container deployment preview
 

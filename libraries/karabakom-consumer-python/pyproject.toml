@@ -14,3 +14,6 @@ dependencies = []
 
 [tool.setuptools.package-data]
 karabakom_consumer = ["py.typed"]
+
+[project.optional-dependencies]
+openai = ["openai-agents>=0.30,<0.31", "openai>=3.76,<4", "httpx2>=2.18,<3"]

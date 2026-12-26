@@ -202,3 +202,8 @@ class Client(_Transport):
         if not _matches(result, ConceptOutput):
             raise KarabakomError('INVALID_RESPONSE')
         return result
+
+
+from .machine import Karabakom
+
+__all__.append('Karabakom')
