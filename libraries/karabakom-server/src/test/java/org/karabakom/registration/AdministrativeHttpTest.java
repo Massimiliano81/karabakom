@@ -933,6 +933,33 @@ public final class AdministrativeHttpTest {
         assertNotNull(new Installation(directory).verify());
     }
 
+    @Test void agentBootstrapOnlyPublishesConfiguredTransports() throws Exception {
+        String path = "/.well-known/karabakom";
+        var rest = new AgentBootstrapHttp(null);
+        var get = new Fake("GET", path, null);
+        get.request.set("Host", "unexpected.invalid");
+        rest.handle(get);
+        assertEquals(200, get.code);
+        assertEquals("no-store", get.response.getFirst("Cache-Control"));
+        var index = JsonParser.parseString(get.body()).getAsJsonObject();
+        assertEquals(Set.of("version", "authentication", "rest", "instructions"), index.keySet());
+        assertEquals("1", index.get("version").getAsString());
+        assertEquals("/api/v1/auth/configuration", index.get("authentication").getAsString());
+        assertEquals("/api/v1/discovery/choices", index.getAsJsonObject("rest").get("choices").getAsString());
+        assertEquals("/api/v1/discovery/search", index.getAsJsonObject("rest").get("search").getAsString());
+        assertFalse(get.body().contains("unexpected.invalid"));
+        var combined = new Fake("GET", path, null);
+        String resource = "https://agent.example:8553/custom";
+        new AgentBootstrapHttp(URI.create(resource)).handle(combined);
+        index.addProperty("mcp", resource);
+        assertEquals(index, JsonParser.parseString(combined.body()));
+        for (String suffix : new String[]{"/", "?debug", "/extra", ""}) {
+            var denied = new Fake(suffix.isEmpty() ? "POST" : "GET", path + suffix, null);
+            rest.handle(denied);
+            assertEquals(404, denied.code);
+        }
+    }
+
     @Test void publicBootstrapConfigurationIsMinimalAndReadOnly() throws Exception {
         var handler = new AuthenticationConfigurationHttp(null);
         var request = new Fake("GET", "/api/v1/auth/configuration", null);

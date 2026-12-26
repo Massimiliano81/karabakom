@@ -2,6 +2,24 @@
 
 The optional discovery launcher shares the existing HTTPS listener, startup verifier, runtime registry and TDB2 owner. It evaluates exact published contracts for authorized consumers and reports compatibility, governance, binding and availability separately. The combined launcher also exposes this operation to authorized MCP clients.
 
+## Start from an HTTPS origin
+
+Send an unauthenticated GET to `/.well-known/karabakom` on a discovery-enabled HTTPS installation.
+The [version 1 index](discovery-v1.yaml) contains technical paths and instructions only. The optional
+`mcp` field is the configured HTTPS resource URI when the companion is enabled. Configure a reverse
+proxy to pass this exact path to the REST server, preserving the existing Studio redirect at the root.
+The administrative setup listener and installations without discovery do not publish the index.
+
+1. GET the same-origin `authentication` path to read issuer information. Use your provisioned
+   machine identity and trusted issuer to obtain a REST access token. Studio client IDs are for interactive access.
+2. With the installation bearer token and JSON content type, POST `{}` to `rest.choices`.
+3. Select an authorized key from `outputs` by its label. POST the returned `composition` and
+   `outputs: [{"meaning": "<selected key>"}]` to `rest.search`. Check all result groups and truncation.
+4. For MCP, independently verify the advertised resource and obtain its own token. Never send REST credentials there.
+
+The public index grants no access. A missing index can indicate an older release, a disabled profile or
+a proxy routing issue. It gives no evidence about the contents of the catalog.
+
 ## Consumer access
 
 Under `karabakom.security.authorization`, add a `consumers` map keyed by the JWT client ID for the configured issuer. Each entry requires `enabled`, `permissions` and an exact list of enterprise `resources`. Search requires both the signed scope and local permission `discovery:read`. The optional boolean `allow-unavailable` authorizes catalog searches. Provider and operator grants contribute no consumer rights. Activation requires restart.

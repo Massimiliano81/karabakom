@@ -142,6 +142,7 @@ public final class ServerApplication {
             RegistrationService.Management management = factory == null
                     ? (profile == null ? null : service.attach((RegistrationService.ManagementFactory)SemanticRegistry::new))
                     : service.attach(factory);
+            URI mcpResource = null;
             RuntimeRegistry providerRuntime = null;
             if (profile != null && profile != Profile.REGISTRATION) {
                 var registry = new SemanticRegistry(security, store, store, store, store, store, owners);
@@ -167,8 +168,11 @@ public final class ServerApplication {
                         }
                         if (mcpPolicy.enabled() && mcpPolicy.port() == port)
                             throw new IllegalArgumentException("MCP and REST require separate ports");
-                        if (mcpPolicy.enabled()) companion = (tls, verifier, search) ->
-                                McpListener.start(mcpPolicy, tls, verifier, search)::close;
+                        if (mcpPolicy.enabled()) {
+                            mcpResource = mcpPolicy.resourceUri();
+                            companion = (tls, verifier, search) ->
+                                    McpListener.start(mcpPolicy, tls, verifier, search)::close;
+                        }
                     }
                 }
                 } catch (IOException | RuntimeException | Error failure) {
@@ -199,6 +203,8 @@ public final class ServerApplication {
             server.createContext("/health/", health);
             server.createContext("/", primary::handle);
             if (admin != null) server.createContext("/api/v1/admin/", admin);
+            if (server instanceof HttpsServer && routes instanceof RegistrationService.DiscoveryRoutes)
+                server.createContext(AgentBootstrapHttp.PATH, new AgentBootstrapHttp(mcpResource));
             if (args[2].equals("https")) server.createContext("/api/v1/auth/configuration",
                     new AuthenticationConfigurationHttp(ProviderPolicy.require(Path.of(args[0]).resolve("karabakom.yaml"))));
             if (args[2].equals("https")) server.createContext("/api/v1/auth/session", new AuthenticatedIdentityHttp(

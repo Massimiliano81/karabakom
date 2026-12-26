@@ -156,7 +156,7 @@ class RegistrationTest {
                 HttpResponse.BodyHandlers.discarding()).statusCode());
         assertEquals(404, http.send(HttpRequest.newBuilder(base.resolve("/studio/%2e%2e/karabakom.yaml")).GET().build(),
                 HttpResponse.BodyHandlers.discarding()).statusCode());
-        for (String denied : List.of("/api/v1/registrations", "/api/v1/discovery/search", "/api/v1/registry"))
+        for (String denied : List.of("/.well-known/karabakom", "/api/v1/registrations", "/api/v1/discovery/search", "/api/v1/registry"))
             assertEquals(404, http.send(HttpRequest.newBuilder(base.resolve(denied)).GET().build(),
                     HttpResponse.BodyHandlers.ofString()).statusCode());
         var login = http.send(HttpRequest.newBuilder(base.resolve("/api/v1/admin/login"))

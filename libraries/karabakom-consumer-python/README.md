@@ -2,6 +2,26 @@
 
 Read authorized service descriptions and contracts from Karabakom. The client never invokes providers. Requires Python 3.11+ with standard TLS support. No runtime dependencies. Development preview for v1 Discovery and Exploration and Karabakom MCP 2026-07-28. No PyPI release.
 
+## Start without a capability identifier
+
+Use a trusted HTTPS origin and a supplier of installation tokens with `discovery:read`.
+The REST client's `bootstrap()` reads `/.well-known/karabakom` without calling the supplier.
+`choices()` performs this check automatically, then posts an empty JSON object to the authorized
+same-origin choices endpoint. Select a key from the returned output map for the following search.
+The application handles token acquisition and renewal. Existing direct searches do not require the index.
+An optional MCP address is informational and requires its own trusted audience and token.
+
+```python
+from karabakom_consumer import RestClient
+
+client = RestClient(origin, token_supplier)
+choices = client.choices()
+for iri, label in choices["outputs"].items():
+    print(label, iri)
+# After selecting an output by its meaning
+result = client.search({"composition": choices["composition"], "outputs": [{"meaning": selected_iri}]})
+```
+
 ## Quickstart
 
 From this directory run `python -m pip install .` or install the locally built wheel in a clean environment. Supply the exact HTTPS MCP resource URL in `KB_MCP_URL`, the installed composition digest in `KB_COMPOSITION` and an exact capability IRI in `KB_CAPABILITY`. Supply `KB_TOKEN` privately through your authorization system. Use a short-lived access token for this MCP resource with matching local permissions and scopes `discovery:read describe:read`. Optionally set `KB_CA_FILE` to a trusted PEM CA bundle. Run `python example.py`. Never commit credentials or include them in logs.
@@ -25,7 +45,7 @@ except KarabakomError as error:
 ## Public API
 
 - `Client(endpoint, token, *, ca_file=None, timeout=10)` takes the exact MCP HTTPS endpoint. Pass a bearer token without its prefix or a zero-argument supplier called for each request. The application owns acquisition and renewal. The timeout is in seconds per socket operation. TLS certificate and host checks are always enabled. Redirects are never followed.
-- `RestClient(origin, token, *, ca_file=None, timeout=10)` supports search only. Supply the HTTPS origin without a path and a separate installation-audience token with `discovery:read`. Do not reuse the MCP token.
+- `RestClient(origin, token, *, ca_file=None, timeout=10)` supports search and choices. Supply the HTTPS origin without a path and a separate installation-audience token with `discovery:read`. Do not reuse the MCP token.
 - Both expose `search(Search) -> Response`. Provide composition plus a capability or required outputs, for example `{"composition": digest, "outputs": [{"meaning": output_iri}]}`. Results retain server order, groups, availability, revision identifiers, technical fields and permitted evidence. Treat conditional and rejected groups separately. Inspect `truncated` and respect the server limit. By default only live services qualify. Explicit `includeUnavailable=True` requires the local catalog grant and may return `NO_ACTIVE_INSTANCE`. No automatic fallback or retry occurs.
 - `Client.describe(DetailInput) -> DetailOutput` requires `describe:read`. Use `{"kind": "CONTRACT", "iri": item["contract"]}` or the matching OFFERING or BINDING revision. Parameters are authorized references. Compare composition and snapshot before combining results. Capability identifiers are returned in candidates. Direct capability description is unsupported.
 - `Client.concepts(ConceptInput) -> ConceptOutput` requires `concepts:read`. For example `client.concepts({"mode": "LABEL", "value": "temperature"})` returns the current composition and authorized concept matches.

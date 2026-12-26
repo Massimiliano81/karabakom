@@ -49,6 +49,43 @@ public final class ConsumerClient implements AutoCloseable {
                 .followRedirects(HttpClient.Redirect.NEVER).build();
     }
 
+    public record RestRoutes(String method, String scope, String choices, String search) {}
+
+    public record Bootstrap(String version, String authentication, RestRoutes rest, String instructions, String mcp) {
+        public Bootstrap {
+            if (!"1".equals(version) || !"/api/v1/auth/configuration".equals(authentication)
+                    || !new RestRoutes("POST", "discovery:read", "/api/v1/discovery/choices",
+                            "/api/v1/discovery/search").equals(rest))
+                throw new IllegalArgumentException("Invalid bootstrap");
+        }
+    }
+
+    public record Choices(String composition, String snapshot, int maxResults,
+                          Map<String,String> inputs, Map<String,String> outputs) {
+        public Choices {
+            if (!composition.matches("[a-f0-9]{64}") || snapshot.isEmpty() || maxResults < 1 || maxResults > 10)
+                throw new IllegalArgumentException("Invalid choices");
+            inputs = Map.copyOf(inputs);
+            outputs = Map.copyOf(outputs);
+        }
+    }
+
+    /** Fetch public metadata without requesting a token. Never follow an advertised MCP URI. */
+    public Bootstrap bootstrap() throws ConsumerException, InterruptedException {
+        if (mcp) throw new IllegalStateException("Bootstrap requires the REST origin");
+        var request = HttpRequest.newBuilder(endpoint.resolve("/.well-known/karabakom"))
+                .timeout(timeout).header("Accept", "application/json").GET().build();
+        return send(request, null, Bootstrap.class);
+    }
+
+    /** Validate the public index before sending a bearer token to same-origin choices. */
+    public Choices choices() throws ConsumerException, InterruptedException {
+        var path = bootstrap().rest().choices();
+        return post(HttpRequest.newBuilder(endpoint.resolve(path)).timeout(timeout)
+                .header("Content-Type", "application/json").header("Accept", "application/json"),
+                Map.of(), null, Choices.class);
+    }
+
     /** Preserve server order and visibility in all three result groups. */
     public Response search(Search request) throws ConsumerException, InterruptedException {
         var result = call("semantic_search", request, Response.class);
@@ -83,16 +120,26 @@ public final class ConsumerClient implements AutoCloseable {
             builder.header("Mcp-Method", "tools/call").header("Mcp-Name", tool)
                     .header("MCP-Protocol-Version", VERSION).header("Accept", "application/json, text/event-stream");
         } else builder.header("Accept", "application/json");
+        return post(builder, body, mcp ? id : null, type);
+    }
+
+    private <T> T post(HttpRequest.Builder builder, Object body, String id, Class<T> type)
+            throws ConsumerException, InterruptedException {
         String token = tokens.get();
         if (token == null || !token.matches("[A-Za-z0-9._~+/-]+=*"))
             throw new IllegalArgumentException("Expected a bearer token");
         var request = builder.header("Authorization", "Bearer " + token)
                 .POST(HttpRequest.BodyPublishers.ofString(JSON.toJson(body))).build();
+        return send(request, id, type);
+    }
+
+    private <T> T send(HttpRequest request, String id, Class<T> type)
+            throws ConsumerException, InterruptedException {
         try {
             var reply = http.send(request, HttpResponse.BodyHandlers.limiting(
                     HttpResponse.BodyHandlers.ofByteArray(), 4L * 1024 * 1024));
             return decode(reply.statusCode(), reply.headers().firstValue("Content-Type").orElse(""),
-                    reply.body(), mcp ? id : null, type);
+                    reply.body(), id, type);
         } catch (ConsumerException failure) {
             throw failure;
         } catch (HttpTimeoutException failure) {

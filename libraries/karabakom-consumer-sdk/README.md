@@ -2,6 +2,25 @@
 
 Read authorized services, contracts and concepts using Java 27. This preview uses the JDK HTTPS client and Gson 2.15.0. No Spring, provider SDK, server libraries or AI service are required. The client never invokes providers.
 
+## Start without a capability identifier
+
+Use a trusted HTTPS origin and a supplier of installation tokens with `discovery:read`.
+The REST client's `bootstrap()` reads `/.well-known/karabakom` without calling the supplier.
+`choices()` performs this check automatically, then posts an empty JSON object to the authorized
+same-origin choices endpoint. Select a key from the returned output map for the following search.
+The application handles token acquisition and renewal. Existing direct searches do not require the index.
+An optional MCP address is informational and requires its own trusted audience and token.
+
+```java
+try (var client = ConsumerClient.rest(origin, tokenSupplier, Duration.ofSeconds(10))) {
+    var choices = client.choices();
+    System.out.println(choices.outputs());
+    // After selecting an output by its meaning
+    var result = client.search(Search.builder().composition(choices.composition())
+            .outputs(java.util.List.of(Field.builder().meaning(selectedIri).build())).build());
+}
+```
+
 ## Install locally
 
 Run from the repository root with a Java 27 JDK and Maven.
@@ -55,7 +74,7 @@ java -cp "$SDK:$GSON" examples/consumer-sdk/SearchServices.java
 
 ## API and compatibility
 
-- `ConsumerClient.mcp(resource, tokens, timeout)` supports Karabakom's MCP 2026-07-28 HTTPS JSON tools. `ConsumerClient.rest(origin, tokens, timeout)` supports v1 search only. For REST, pass an HTTPS origin without a path and an installation-audience token. Keep the two audiences separate. Each call obtains a token without the Bearer prefix from the supplied function. The application owns renewal. Use try-with-resources. The positive duration controls connection and request timeouts.
+- `ConsumerClient.mcp(resource, tokens, timeout)` supports Karabakom's MCP 2026-07-28 HTTPS JSON tools. `ConsumerClient.rest(origin, tokens, timeout)` supports v1 search and choices. For REST, pass an HTTPS origin without a path and an installation-audience token. Keep the two audiences separate. Each call obtains a token without the Bearer prefix from the supplied function. The application owns renewal. Use try-with-resources. The positive duration controls connection and request timeouts.
 - `search(Search)` needs `discovery:read`. Provide composition plus a capability or required outputs such as `outputs(List.of(Field.builder().meaning(outputIri).build()))`. Read `compatible()`, `conditional()`, `rejected()` and `truncated()`. Each candidate carries its capability, exact offering and contract references and any visible binding. The server decides membership and ranking. Omitted or false `includeUnavailable` selects live services. Explicit true requires a catalog grant and may return NO_ACTIVE_INSTANCE. Never infer permission to execute from a match.
 - `describe(new DetailInput(Kind.CONTRACT, match.contract()))` needs `describe:read`. OFFERING and BINDING take the corresponding exact revisions. Check the composition and snapshot before combining responses. Direct capability description is unsupported. Retrieve the capability identifier from the candidate.
 - `concepts(ConceptInput.builder().mode(Mode.LABEL).value("temperature").build())` needs `concepts:read` and returns concept matches and composition. All operations also require corresponding local grants.

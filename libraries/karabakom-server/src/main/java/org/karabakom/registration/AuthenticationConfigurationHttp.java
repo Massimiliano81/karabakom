@@ -30,9 +30,13 @@ final class AuthenticationConfigurationHttp implements HttpHandler {
     }
 
     @Override public void handle(HttpExchange exchange) throws IOException {
+        serve(exchange, "/api/v1/auth/configuration", response);
+    }
+
+    static void serve(HttpExchange exchange, String path, byte[] response) throws IOException {
         try {
             if (!(exchange instanceof HttpsExchange) || !Objects.equals(exchange.getRequestMethod(), "GET")
-                    || !Objects.equals(exchange.getRequestURI().getRawPath(), "/api/v1/auth/configuration")
+                    || !Objects.equals(exchange.getRequestURI().getRawPath(), path)
                     || exchange.getRequestURI().getRawQuery() != null) {
                 exchange.sendResponseHeaders(404, -1);
                 return;

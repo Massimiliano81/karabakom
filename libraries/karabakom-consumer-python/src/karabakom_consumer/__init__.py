@@ -6,13 +6,13 @@ import json
 import math
 import re
 import ssl
-from typing import Literal, NotRequired, get_args, get_origin, is_typeddict
+from typing import Literal, NotRequired, TypedDict, get_args, get_origin, is_typeddict
 from urllib.parse import urlsplit
 from uuid import uuid4
 
 from .models import Candidate, ConceptInput, ConceptOutput, DetailInput, DetailOutput, Field, Response, Search
 
-__all__ = ['Client', 'RestClient', 'KarabakomError', 'Search', 'Field', 'Response', 'Candidate',
+__all__ = ['Client', 'RestClient', 'Choices', 'KarabakomError', 'Search', 'Field', 'Response', 'Candidate',
            'ConceptInput', 'ConceptOutput', 'DetailInput', 'DetailOutput']
 _VERSION = '2026-07-28'
 _LIMIT = 4 * 1024 * 1024
@@ -63,11 +63,14 @@ class _Transport:
         token = self._token() if callable(self._token) else self._token
         if not isinstance(token, str) or not re.fullmatch(r'[A-Za-z0-9._~+/-]+=*', token):
             raise ValueError('Expected a bearer token')
+        return self._request('POST', path, data, {'Authorization': 'Bearer ' + token,
+                                                  'Content-Type': 'application/json', **headers})
+
+    def _request(self, method, path, data, headers):
         conn = http.client.HTTPSConnection(self._url.hostname, self._url.port,
                                            context=self._tls, timeout=self._timeout)
         try:
-            conn.request('POST', path, data, {'Authorization': 'Bearer ' + token,
-                                            'Content-Type': 'application/json', **headers})
+            conn.request(method, path, data, headers)
             reply = conn.getresponse()
             raw = reply.read(_LIMIT + 1)
             if reply.status != 200:
@@ -109,8 +112,45 @@ class _Transport:
         return result
 
 
+class Choices(TypedDict):
+    composition: str
+    snapshot: str
+    maxResults: int
+    inputs: dict[str, str]
+    outputs: dict[str, str]
+
+
 class RestClient(_Transport):
     """Search using a REST origin and a token for the installation audience."""
+
+    def bootstrap(self) -> dict:
+        """Read the public v1 index without invoking the token supplier."""
+        if self._url.path not in ('', '/'):
+            raise ValueError('Supply the REST origin without a path')
+        index = self._request('GET', '/.well-known/karabakom', None, {'Accept': 'application/json'})
+        rest = index.get('rest')
+        if (index.get('version') != '1' or index.get('authentication') != '/api/v1/auth/configuration'
+                or ('instructions' in index and not isinstance(index['instructions'], str))
+                or ('mcp' in index and not isinstance(index['mcp'], str))
+                or not isinstance(rest, dict) or rest.get('method') != 'POST'
+                or rest.get('scope') != 'discovery:read'
+                or rest.get('choices') != '/api/v1/discovery/choices'
+                or rest.get('search') != '/api/v1/discovery/search'):
+            raise KarabakomError('INVALID_RESPONSE')
+        return index
+
+    def choices(self) -> Choices:
+        """Bootstrap and read authorized input/output meanings from the same origin."""
+        path = self.bootstrap()['rest']['choices']
+        result = self._post(path, {}, {'Accept': 'application/json'})
+        if (not isinstance(result.get('composition'), str)
+                or not re.fullmatch('[a-f0-9]{64}', result['composition'])
+                or not isinstance(result.get('snapshot'), str) or not result['snapshot']
+                or type(result.get('maxResults')) is not int or not 1 <= result['maxResults'] <= 10
+                or any(not isinstance(result.get(k), dict)
+                       or not all(isinstance(v, str) for v in result[k].values()) for k in ('inputs', 'outputs'))):
+            raise KarabakomError('INVALID_RESPONSE')
+        return result
 
     def _call(self, tool, request):
         if self._url.path not in ('', '/'):

@@ -125,3 +125,28 @@ test("timeout interrupts pending transport", async t => {
   }));
   await assert.rejects(new RestClient(origin, { ...options, timeoutMs: 5 }).search(query), { code: "TIMEOUT" });
 });
+
+test("bootstrap GET is public and choices cannot redirect the token", async t => {
+  const index = { version: "1", authentication: "/api/v1/auth/configuration",
+    rest: { method: "POST", scope: "discovery:read", choices: "/api/v1/discovery/choices",
+      search: "/api/v1/discovery/search" } };
+  const choices = { composition: query.composition, snapshot: "s", maxResults: 10,
+    inputs: {}, outputs: { "urn:one": "One" } };
+  const token = t.mock.fn(() => "fixture");
+  const calls = t.mock.method(globalThis, "fetch", async (_, init) =>
+    Response.json(init.method === "GET" ? index : choices));
+  const client = new RestClient(origin, { token });
+  await assert.rejects(new Client(origin + "/mcp", { token }).readChoices(), TypeError);
+  assert.equal(calls.mock.callCount(), 0);
+  assert.deepEqual(await client.choices(), choices);
+  const [[url, get], [target, post]] = calls.mock.calls.map(c => c.arguments);
+  assert.equal(url, origin + "/.well-known/karabakom");
+  assert.equal(get.headers.Authorization, undefined);
+  assert.equal(get.redirect, "manual");
+  assert.equal(target, origin + index.rest.choices);
+  assert.equal(post.headers.Authorization, "Bearer fixture");
+  assert.equal(post.body, "{}");
+  index.rest.choices = "https://other.invalid";
+  await assert.rejects(client.choices(), KarabakomError);
+  assert.equal(token.mock.callCount(), 1);
+});

@@ -32,6 +32,26 @@ class ClientTests(unittest.TestCase):
         self.reply.read.return_value = json.dumps(EMPTY).encode()
         self.client = RestClient('https://example.test', 'fixture', timeout=7)
 
+    def test_bootstrap_before_authenticated_choices(self):
+        index = dict(version='1', authentication='/api/v1/auth/configuration',
+                     rest=dict(method='POST', scope='discovery:read', choices='/api/v1/discovery/choices',
+                               search='/api/v1/discovery/search'))
+        choices = dict(composition='a' * 64, snapshot='s', maxResults=10, inputs={}, outputs={'urn:one': 'One'})
+        token = Mock(return_value='fixture')
+        client = RestClient('https://example.test', token)
+        self.reply.read.side_effect = [json.dumps(item).encode() for item in (index, choices)]
+        self.assertEqual(client.choices(), choices)
+        get, post = self.conn.request.call_args_list
+        self.assertEqual(get.args[:3], ('GET', '/.well-known/karabakom', None))
+        self.assertNotIn('Authorization', get.args[3])
+        self.assertEqual(post.args[:3], ('POST', '/api/v1/discovery/choices', b'{}'))
+        self.assertEqual(post.args[3]['Authorization'], 'Bearer fixture')
+        index['rest']['choices'] = 'https://other.invalid'
+        self.reply.read.side_effect = [json.dumps(index).encode()]
+        with self.assertRaises(KarabakomError):
+            client.choices()
+        token.assert_called_once()
+
     def test_https(self):
         for url in ('http://a', 'https://x@y', 'https://a/?x', 'https://a#x', 'https://a\\b'):
             with self.assertRaises(ValueError):

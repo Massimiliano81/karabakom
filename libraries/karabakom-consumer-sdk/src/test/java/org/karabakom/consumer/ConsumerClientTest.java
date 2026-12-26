@@ -24,6 +24,29 @@ class ConsumerClientTest {
         return ConsumerClient.decode(status, "application/json", body.getBytes(StandardCharsets.UTF_8), null, Response.class);
     }
 
+    @Test void bootstrapPinsRestAndPreservesAuthorizedChoices() throws Exception {
+        String index = """
+                {"version":"1","authentication":"/api/v1/auth/configuration","rest":{"method":"POST",
+                 "scope":"discovery:read","choices":"/api/v1/discovery/choices","search":"/api/v1/discovery/search"}}
+                """;
+        var type = ConsumerClient.Bootstrap.class;
+        var metadata = ConsumerClient.decode(200, "application/json", index.getBytes(StandardCharsets.UTF_8), null, type);
+        assertEquals("/api/v1/discovery/choices", metadata.rest().choices());
+        for (String invalid : List.of(index.replace("/api/v1/discovery/choices", "https://other.invalid"),
+                index.replace("1", "2")))
+            assertThrows(ConsumerException.class, () -> ConsumerClient.decode(200, "application/json",
+                    invalid.getBytes(StandardCharsets.UTF_8), null, type));
+        String choices = """
+                {"composition":"%s","snapshot":"s","maxResults":10,"inputs":{},"outputs":{"urn:one":"One"}}
+                """.formatted("a".repeat(64));
+        var result = ConsumerClient.decode(200, "application/json", choices.getBytes(StandardCharsets.UTF_8),
+                null, ConsumerClient.Choices.class);
+        assertEquals(Map.of("urn:one", "One"), result.outputs());
+        try (var client = ConsumerClient.mcp(ORIGIN, () -> fail("unexpected token"), TIMEOUT)) {
+            assertThrows(IllegalStateException.class, client::choices);
+        }
+    }
+
     @Test void originAndTimeout() {
         for (var origin : List.of("http://x", "https://x?y", "https://x#y", "https://x/y",
                 "https://user@x", "https://x:0", "https://x:65536"))

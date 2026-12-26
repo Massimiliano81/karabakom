@@ -96,18 +96,21 @@ abstract class Transport {
       throw new TypeError("Invalid timeoutMs");
   }
 
-  async #post(data: string, headers: Record<string, string>): Promise<unknown> {
+  async #post(data: string, headers: Record<string, string>, url = this.#url): Promise<unknown> {
     let token: string;
     try { token = typeof this.#token === "function" ? await this.#token() : this.#token; }
     catch { throw new KarabakomError("TOKEN_UNAVAILABLE"); }
     if (typeof token !== "string" || !/^[A-Za-z0-9._~+/-]+=*$/.test(token))
       throw new KarabakomError("INVALID_TOKEN");
+    return this.#request(url, { method: "POST", body: data,
+      headers: { ...headers, "Content-Type": "application/json", Authorization: "Bearer " + token } });
+  }
+
+  async #request(url: string, init: RequestInit): Promise<unknown> {
     const signal = AbortSignal.timeout(this.#timeout);
     try {
-      const response = await fetch(this.#url, {
-        method: "POST", redirect: "manual", credentials: "omit", cache: "no-store", signal,
-        headers: { ...headers, "Content-Type": "application/json", Authorization: "Bearer " + token },
-        body: data
+      const response = await fetch(url, {
+        ...init, redirect: "manual", credentials: "omit", cache: "no-store", signal
       });
       const value = await body(response);
       if (response.status !== 200)
@@ -118,6 +121,30 @@ abstract class Transport {
       if (error instanceof KarabakomError) throw error;
       throw new KarabakomError(signal.aborted ? "TIMEOUT" : "TRANSPORT_ERROR");
     }
+  }
+
+  protected async readIndex(): Promise<Bootstrap> {
+    if (this.#mcp) throw new TypeError("Bootstrap requires the REST origin");
+    const url = new URL("/.well-known/karabakom", this.#url);
+    const value = await this.#request(url.href, { method: "GET", headers: { Accept: "application/json" } });
+    if (!object(value) || value.version !== "1" || value.authentication !== "/api/v1/auth/configuration" ||
+        !object(value.rest) || value.rest.method !== "POST" || value.rest.scope !== "discovery:read" ||
+        value.rest.choices !== "/api/v1/discovery/choices" || value.rest.search !== "/api/v1/discovery/search" ||
+        ("instructions" in value && typeof value.instructions !== "string") ||
+        ("mcp" in value && typeof value.mcp !== "string")) invalid();
+    return value as unknown as Bootstrap;
+  }
+
+  protected async readChoices(): Promise<Choices> {
+    const index = await this.readIndex();
+    const url = new URL(index.rest.choices, this.#url);
+    const value = await this.#post("{}", { Accept: "application/json" }, url.href);
+    const labels = (v: unknown) => object(v) && Object.values(v).every(label => typeof label === "string");
+    if (!object(value) || typeof value.composition !== "string" || !/^[a-f0-9]{64}$/.test(value.composition) ||
+        typeof value.snapshot !== "string" || !value.snapshot || typeof value.maxResults !== "number" ||
+        !Number.isInteger(value.maxResults) || value.maxResults < 1 || value.maxResults > 10 ||
+        !labels(value.inputs) || !labels(value.outputs)) invalid();
+    return value as unknown as Choices;
   }
 
   protected async call(tool: string, input: unknown): Promise<unknown> {
@@ -156,9 +183,27 @@ abstract class Transport {
   }
 }
 
+export interface Bootstrap {
+  version: "1";
+  authentication: string;
+  rest: { method: "POST"; scope: string; choices: string; search: string };
+  instructions?: string;
+  mcp?: string;
+}
+
+export interface Choices {
+  composition: string;
+  snapshot: string;
+  maxResults: number;
+  inputs: Record<string, string>;
+  outputs: Record<string, string>;
+}
+
 /** Installation-audience REST search. Supply an HTTPS origin without a path. */
 export class RestClient extends Transport {
   constructor(origin: string, options: Options) { super(origin, options, false); }
+  bootstrap(): Promise<Bootstrap> { return this.readIndex(); }
+  choices(): Promise<Choices> { return this.readChoices(); }
 }
 
 /** Supply the exact configured MCP resource and a token for that audience. */
