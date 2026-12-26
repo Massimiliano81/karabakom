@@ -218,12 +218,18 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
         sys.exit(0)
     if os.getenv("D40_INDUSTRIAL_CHECK") == "1":
         run("PackagedNativeCheck", "prepare", installation)
-        run("D40IndustrialCatalog", installation)
-        run("D40IndustrialFixture", "prepare", installation, HERE / "d40-industrial")
-        run("D40NativeFixture", "publish", installation)
-        run("D40IndustrialFixture", "publish-imported", installation, HERE / "d40-industrial")
+        showcase = "--showcase" in sys.argv
+        if showcase and (os.getenv("D40_INDUSTRIAL_SKIP_SUCCESSOR") != "1"
+                         or os.getenv("STUDIO_DEMO_QUEUES") == "1"):
+            raise ValueError("Showcase cannot use historical revisions or test queues")
+        sources = ROOT / "demo/manufacturing" if showcase else HERE / "d40-industrial"
+        overrides = [sources] if showcase else []
+        run("D40IndustrialCatalog", installation, *overrides)
+        run("D40IndustrialFixture", "prepare", installation, sources)
+        run("D40NativeFixture", "publish", installation, *overrides)
+        run("D40IndustrialFixture", "publish-imported", installation, sources)
         os.environ["AR72_BATCH"] = "R13B"
-        os.environ["D40_INDUSTRIAL_REST"] = "1"
+        os.environ["D40_INDUSTRIAL_REST"] = "showcase" if showcase else "1"
         run("PackagedFourOriginCheck", "providers-rest", installation)
         run("D40IndustrialFixture", "verify-field-owner-denial", installation)
         run("D40IndustrialFixture", "verify-discovery-before", installation)
@@ -231,6 +237,8 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
             if os.getenv("AR1012_SCALE") == "1":
                 run("D40IndustrialFixture", "measure-collection", installation)
                 run("PackagedDiscoveryBounds", installation, "industrial")
+            if showcase:
+                run("D40IndustrialFixture", "studio-issuer", installation)
             if os.getenv("STUDIO_DEMO_QUEUES") == "1":
                 run("D40IndustrialFixture", "studio-queues", installation, HERE / "d40-industrial")
             print("D40_INDUSTRIAL_CAPTURE_FIXTURE publishedOrigins=4 successor=deferred", flush=True)

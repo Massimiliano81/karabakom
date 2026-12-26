@@ -69,7 +69,19 @@ public final class D40NativeFixture {
               "required":["equipmentRecords"]}
             """; }
 
-    private static SemanticDescriptionBuilder builder() {
+    private static SemanticDescriptionBuilder builder(Path sources) throws Exception {
+        var schemas = sources == null ? null : JsonParser.parseString(
+                Files.readString(sources.resolve("equipment-native.json"))).getAsJsonObject();
+        if (schemas != null) {
+            for (String key : List.of("detailInput","detailOutput","listInput","listOutput"))
+                if (!schemas.has(key) || !schemas.get(key).isJsonObject())
+                    throw new IllegalArgumentException("Missing showcase schema: " + key);
+        }
+        var detail = schemas == null ? null : schemas.getAsJsonObject("detailOutput");
+        var line = schemas == null ? null : schemas.getAsJsonObject("listInput");
+        var listing = schemas == null ? null : schemas.getAsJsonObject("listOutput");
+        var item = listing == null ? null : listing.getAsJsonObject("properties")
+                .getAsJsonObject("equipmentRecords").getAsJsonObject("items");
         var b = new SemanticDescriptionBuilder()
                 .type(G,P+"asset","asset/Application")
                 .label(G,P+"asset","Industrial Asset Service","en")
@@ -110,30 +122,35 @@ public final class D40NativeFixture {
                 .literal(G,P+"spec1","interface/dialectVersion","json-schema-2020-12","string");
         operation(b,1,"GetEquipmentDetails","Get equipment details",
                 "Retrieves equipment master data using its unique identifier.",
-                "GET","/equipment/{equipmentId}",detailInput(),detailOutput(),
+                "GET","/equipment/{equipmentId}",schemas == null ? detailInput() : schemas.get("detailInput").toString(),
+                schemas == null ? detailOutput() : detail.toString(),
                 "equipmentId","equipmentId");
         operation(b,2,"ListProductionLineEquipment","List production line equipment",
                 "Identifies equipment associated with a production line.",
                 "GET","/plants/{plantId}/production-lines/{productionLineId}/equipment",
-                listInput(),listOutput(),"plantId","equipmentRecords");
+                schemas == null ? listInput() : line.toString(),
+                schemas == null ? listOutput() : listing.toString(),"plantId","equipmentRecords");
         for (String field : List.of("equipmentName","equipmentType","plantId","productionLineName",
-                "manufacturerName")) additionalField(b,1,field,false,false);
-        additionalField(b,2,"productionLineId",true,false);
+                "manufacturerName")) additionalField(b,1,field,false,false,detail);
+        additionalField(b,2,"productionLineId",true,false,line);
         b.technicalContainer(P+"binding12",P+"container2","RESULT","/equipmentRecords","JSON Pointer");
         for (String field : List.of("equipmentId","equipmentName","equipmentType"))
-            additionalField(b,2,field,false,true);
+            additionalField(b,2,field,false,true,item);
         return b;
     }
 
     private static void additionalField(SemanticDescriptionBuilder b,int n,String field,
-            boolean input,boolean withinCollection) {
+            boolean input,boolean withinCollection,com.google.gson.JsonObject schema) {
+        // Historical D40 slots stay optional. For lists, required applies to each member.
+        boolean required = schema != null && schema.getAsJsonArray("required")
+                .contains(new com.google.gson.JsonPrimitive(field));
         String s = Integer.toString(n);
         String slot = P+"slot"+s+field;
         String selector = P+"selector"+s+field;
         b.type(G,slot,"capability/ContractParameter")
                 .label(G,slot,field,"")
                 .link(G,slot,"capability/direction",ROOT+"capability/"+(input?"INPUT":"OUTPUT"))
-                .literal(G,slot,"capability/minimumCardinality","0","integer")
+                .literal(G,slot,"capability/minimumCardinality",required ? "1" : "0","integer")
                 .literal(G,slot,"capability/valueDatatype","http://www.w3.org/2001/XMLSchema#string","anyURI")
                 .link(G,P+(n == 1 ? "contract1" : "listContract1"),"capability/hasParameter",slot);
         if (withinCollection) b.technicalCorrespondenceWithinContainer(P+"binding1"+s,
@@ -195,7 +212,7 @@ public final class D40NativeFixture {
                         "RESULT","/"+firstOutput,"JSON Pointer");
     }
 
-    static void publish(Path dir) throws Exception {
+    static void publish(Path dir,Path sources) throws Exception {
         var installation = new Installation(dir);
         var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
         UUID registration;
@@ -205,7 +222,7 @@ public final class D40NativeFixture {
                     "industrial-asset-service-client","industrial-asset-service",
                     "registration:submit registration:read registration:context:read"),UUID.randomUUID());
             String composition = service.context(principal,UUID.randomUUID()).get("composition").getAsString();
-            var bytes = builder().prepare(composition,"d40").payload();
+            var bytes = builder(sources).prepare(composition,"d40").payload();
             registration = service.submit(principal,"1",composition,
                     "d40-industrial-native",bytes,UUID.randomUUID()).receipt().registrationId();
             state = ((SemanticRegistry)service.attach(SemanticRegistry::new))
@@ -236,6 +253,6 @@ public final class D40NativeFixture {
 
     public static void main(String[] args) throws Exception {
         if (!"publish".equals(args[0])) throw new IllegalArgumentException(args[0]);
-        publish(Path.of(args[1]));
+        publish(Path.of(args[1]),args.length == 3 ? Path.of(args[2]) : null);
     }
 }

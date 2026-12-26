@@ -33,6 +33,9 @@ public final class D40IndustrialCatalog {
             "DiagnosticAssessmentText",Set.of("Diagnostic assessment"),
             "AllocatedMaintenanceWindow",Set.of("Maintenance window"));
     private record Related(String candidate,String difference) {}
+    private record Vocabulary(List<Concept> concepts,java.util.Map<String,Set<String>> labels,
+                              java.util.Map<String,Related> related) {}
+
     private static String humanToken(com.nimbusds.jose.jwk.RSAKey key, String subject) throws Exception {
         var now = Instant.now();
         var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256)
@@ -220,11 +223,14 @@ public final class D40IndustrialCatalog {
             var humanSteward = security.authenticate(humanToken(key,"catalog-steward"),UUID.randomUUID());
             var humanApprover = security.authenticate(humanToken(key,"catalog-approver"),UUID.randomUUID());
             var catalog = new EnterpriseSemanticCatalog(store,security);
-            for (var concept : CONCEPTS) {
+            var vocabulary = args.length == 1 ? new Vocabulary(CONCEPTS,FIELD_LABELS,RELATED)
+                    : new com.google.gson.Gson().fromJson(
+                            java.nio.file.Files.readString(Path.of(args[1],"catalog.json")),Vocabulary.class);
+            for (var concept : vocabulary.concepts()) {
                 System.out.println("D40_ENTERPRISE_CATALOG assessing="+concept.local());
                 var definition = new EnterpriseSemanticCatalog.Definition(NAMESPACE,concept.local(),concept.kind(),
                         concept.label(),concept.definition(),null,null,
-                        FIELD_LABELS.getOrDefault(concept.local(),Set.of()),
+                        vocabulary.labels().getOrDefault(concept.local(),Set.of()),
                         Set.of(),Set.of());
                 var base = store.current().id();
                 var comparison = new org.karabakom.registry.EnglishCatalogAssessment().assess(
@@ -238,7 +244,7 @@ public final class D40IndustrialCatalog {
                         org.karabakom.registry.CatalogSemanticAssessment.Outcome.COMPETING
                         && candidates.size() == 1;
                 var candidate = related ? candidates.getFirst() : null;
-                var distinction = RELATED.get(concept.local());
+                var distinction = vocabulary.related().get(concept.local());
                 if (!related && distinction != null)
                     throw new AssertionError("Expected exact related comparison changed: "+concept.local());
                 if (related && (distinction == null
@@ -288,7 +294,7 @@ public final class D40IndustrialCatalog {
                     catalog.approveRelatedDistinct(humanApprover,NAMESPACE,base,proposalId,UUID.randomUUID());
                 }
             }
-            System.out.println("D40_ENTERPRISE_CATALOG activated="+CONCEPTS.size());
+            System.out.println("D40_ENTERPRISE_CATALOG activated="+vocabulary.concepts().size());
         }
     }
 }

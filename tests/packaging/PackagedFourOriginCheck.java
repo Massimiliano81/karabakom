@@ -4430,7 +4430,8 @@ public final class PackagedFourOriginCheck {
                 System.out.println("D40_NATIVE_WEB_REST provider=industrial-asset-service");
                 return;
             }
-            if ("1".equals(System.getenv("D40_INDUSTRIAL_REST"))) {
+            boolean showcase = "showcase".equals(System.getenv("D40_INDUSTRIAL_REST"));
+            if (showcase || "1".equals(System.getenv("D40_INDUSTRIAL_REST"))) {
                 var ids = all.getAsJsonArray("items").asList().stream()
                         .map(row -> row.getAsJsonObject().get("providerId").getAsString()).sorted().toList();
                 if (!ids.equals(List.of("equipment-diagnostics", "industrial-asset-service",
@@ -4483,7 +4484,10 @@ public final class PackagedFourOriginCheck {
                     }
                     for (String field : switch (id) {
                         case "maintenance-management-api" -> List.of("equipmentId","workOrderId","REQUEST_BODY:","RESPONSE_BODY:","PARAMETER:path");
-                        case "equipment-diagnostics" -> List.of("equipmentId","vibration","bearingTemperature","severity","recommendedAction");
+                        case "equipment-diagnostics" -> showcase
+                                ? List.of("equipmentId","vibration","bearingTemperature","diagnosticSeverity",
+                                        "diagnosticAssessmentText","recommendedAction")
+                                : List.of("equipmentId","vibration","bearingTemperature","severity","recommendedAction");
                         case "maintenance-planning-agent" -> List.of("equipmentId","maintenanceWindow","maintenancePlanDescription");
                         default -> List.of("equipmentId","equipmentRecords","productionLineId","array");
                     }) if (!serialized.contains(field))

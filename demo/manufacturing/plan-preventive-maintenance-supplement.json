@@ -1,0 +1,27 @@
+{
+  "skillId": "planPreventiveMaintenance",
+  "schemaDialect": "json-schema-2020-12",
+  "inputSchema": {
+    "type": "object", "additionalProperties": false,
+    "properties": {
+      "equipmentId": {"type": "string", "description": "A unique identifier assigned to an industrial equipment asset."},
+      "diagnosticAssessmentText": {"type": "string", "description": "A written description of a diagnostic assessment for industrial equipment."},
+      "diagnosticSeverity": {"type": "string", "enum": ["Low", "Medium", "High"], "description": "The assessed seriousness of an identified equipment condition."},
+      "maintenanceWindow": {"type": "object", "description": "The allocated time interval associated with a maintenance plan.", "additionalProperties": false,
+        "properties": {
+          "availableFrom": {"type": "string", "format": "date-time", "description": "The UTC start timestamp of an allocated interval."},
+          "availableUntil": {"type": "string", "format": "date-time", "description": "The UTC end timestamp of an allocated interval."}
+        }, "required": ["availableFrom", "availableUntil"]}
+    },
+    "required": ["equipmentId", "diagnosticAssessmentText", "diagnosticSeverity"]
+  },
+  "outputSchema": {
+    "type": "object", "additionalProperties": false,
+    "properties": {
+      "maintenancePlanDescription": {"type": "string", "description": "A written description of a proposed maintenance plan."},
+      "recommendedStartAt": {"type": "string", "format": "date-time", "description": "The UTC start timestamp recommended for planned maintenance."},
+      "estimatedDurationMinutes": {"type": "integer", "minimum": 1, "description": "The expected time required to complete a maintenance activity."}
+    },
+    "required": ["maintenancePlanDescription"]
+  }
+}

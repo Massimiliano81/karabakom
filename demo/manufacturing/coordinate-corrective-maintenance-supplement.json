@@ -1,0 +1,26 @@
+{
+  "skillId": "coordinateCorrectiveMaintenance",
+  "schemaDialect": "json-schema-2020-12",
+  "inputSchema": {
+    "type": "object", "additionalProperties": false,
+    "properties": {
+      "equipmentId": {"type": "string", "description": "A unique identifier assigned to an industrial equipment asset."},
+      "maintenanceRecommendation": {"type": "string", "description": "A proposed maintenance action intended to preserve or restore equipment functionality."},
+      "maintenancePriority": {"type": "string", "enum": ["Low", "Medium", "High"], "description": "The relative urgency assigned to a maintenance activity."},
+      "maintenanceWindow": {"type": "object", "description": "The allocated time interval associated with a maintenance plan.", "additionalProperties": false,
+        "properties": {
+          "availableFrom": {"type": "string", "format": "date-time", "description": "The UTC start timestamp of an allocated interval."},
+          "availableUntil": {"type": "string", "format": "date-time", "description": "The UTC end timestamp of an allocated interval."}
+        }, "required": ["availableFrom", "availableUntil"]}
+    },
+    "required": ["equipmentId", "maintenanceRecommendation", "maintenancePriority"]
+  },
+  "outputSchema": {
+    "type": "object", "additionalProperties": false,
+    "properties": {
+      "maintenancePlanDescription": {"type": "string", "description": "A written description of a proposed maintenance plan."},
+      "maintenanceWorkOrderReference": {"type": "string", "description": "A reference to an applicable authorized maintenance work order."}
+    },
+    "required": ["maintenancePlanDescription"]
+  }
+}

@@ -7,7 +7,14 @@ try {
     $tag = 'karabakom:ux17-d555bb3'
     $candidate = 'karabakom-ar1010-manufacturing-d-ux17-d555bb3'
     $source = 'karabakom-ar1010-manufacturing-d'
-    if ($env:AR1012_WALKTHROUGH -eq '1') {
+    if ($env:KARABAKOM_DEMO_PROFILE) {
+        if ($env:KARABAKOM_DEMO_PROFILE -cne 'showcase' -or $env:AR1012_WALKTHROUGH -eq '1') {
+            throw 'Choose either showcase or the historical walkthrough.'
+        }
+        $source = 'karabakom-ar1010-manufacturing-showcase'
+        $tag = 'karabakom:demo-2'
+        $candidate = "$source-studio"
+    } elseif ($env:AR1012_WALKTHROUGH -eq '1') {
         $source = 'karabakom-ar1010-manufacturing-g'
         $tag = 'karabakom:ar-10-12-g'
         $candidate = "$source-studio"

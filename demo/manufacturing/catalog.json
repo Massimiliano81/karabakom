@@ -1,0 +1,318 @@
+{
+  "concepts": [
+    {
+      "local": "IndustrialEquipment",
+      "label": "Industrial equipment",
+      "definition": "A physical asset used to perform an industrial production or support function.",
+      "kind": "OWL_CLASS"
+    },
+    {
+      "local": "EquipmentIdentifier",
+      "label": "Equipment identifier",
+      "definition": "A unique identifier assigned to an industrial equipment asset.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "EquipmentName",
+      "label": "Equipment name",
+      "definition": "The human-readable name assigned to industrial equipment.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "EquipmentType",
+      "label": "Equipment type",
+      "definition": "The designated kind of industrial equipment asset.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "PlantIdentifier",
+      "label": "Plant identifier",
+      "definition": "The unique identifier assigned to a manufacturing plant.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "ManufacturerName",
+      "label": "Manufacturer name",
+      "definition": "The recorded name of the company that built the asset.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "EquipmentRecords",
+      "label": "Equipment records",
+      "definition": "A collection of industrial equipment master data records.",
+      "kind": "OWL_CLASS"
+    },
+    {
+      "local": "ProductionLine",
+      "label": "Production line",
+      "definition": "A coordinated arrangement of equipment used to perform a manufacturing process.",
+      "kind": "OWL_CLASS"
+    },
+    {
+      "local": "ProductionLineIdentifier",
+      "label": "Production line identifier",
+      "definition": "The unique identifier assigned to a manufacturing production line.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "ProductionLineName",
+      "label": "Production line name",
+      "definition": "The human-readable name assigned to a manufacturing production line.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "EquipmentCondition",
+      "label": "Equipment condition",
+      "definition": "The assessed physical or operational condition of industrial equipment.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "VibrationMeasurement",
+      "label": "Vibration measurement",
+      "definition": "A measured vibration value associated with industrial equipment.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "BearingTemperature",
+      "label": "Bearing temperature",
+      "definition": "The measured temperature of an equipment bearing.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "DiagnosticAssessment",
+      "label": "Diagnostic assessment",
+      "definition": "An evaluation of industrial equipment condition based on diagnostic measurements.",
+      "kind": "OWL_CLASS"
+    },
+    {
+      "local": "DiagnosticAssessmentText",
+      "label": "Diagnostic assessment text",
+      "definition": "A written description of a diagnostic assessment for industrial equipment.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "DiagnosticSeverity",
+      "label": "Diagnostic severity",
+      "definition": "The assessed seriousness of an identified equipment condition.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "MaintenanceRecommendation",
+      "label": "Maintenance recommendation",
+      "definition": "A proposed maintenance action intended to preserve or restore equipment functionality.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "MaintenanceWorkOrder",
+      "label": "Maintenance work order",
+      "definition": "An authorized record describing maintenance work to be performed.",
+      "kind": "OWL_CLASS"
+    },
+    {
+      "local": "MaintenancePriority",
+      "label": "Maintenance priority",
+      "definition": "The relative urgency assigned to a maintenance activity.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "MaintenanceWindow",
+      "label": "Maintenance window",
+      "definition": "A time interval allocated for maintenance activities.",
+      "kind": "OWL_CLASS"
+    },
+    {
+      "local": "AllocatedMaintenanceWindow",
+      "label": "Allocated maintenance window",
+      "definition": "The allocated time interval associated with a maintenance plan.",
+      "kind": "OBJECT_PROPERTY"
+    },
+    {
+      "local": "MaintenancePlan",
+      "label": "Maintenance plan",
+      "definition": "A coordinated set of proposed maintenance activities and their scheduling information.",
+      "kind": "OWL_CLASS"
+    },
+    {
+      "local": "MaintenancePlanDescription",
+      "label": "Maintenance plan description",
+      "definition": "A written description of a proposed maintenance plan.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "EstimatedMaintenanceDuration",
+      "label": "Estimated maintenance duration",
+      "definition": "The expected time required to complete a maintenance activity.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "MaintenanceDescription",
+      "label": "Maintenance description",
+      "definition": "A description of the maintenance work requested or authorized for an asset.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "PlannedMaintenanceStart",
+      "label": "Planned start",
+      "definition": "The proposed start time for a maintenance activity.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "MaintenanceWorkOrderIdentifier",
+      "label": "Work order ID",
+      "definition": "The unique identifier of an authorized maintenance work order.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "MaintenanceWorkOrderStatus",
+      "label": "Work order status",
+      "definition": "The current lifecycle state of an authorized maintenance work order.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "MaintenanceWorkOrderCreatedAt",
+      "label": "Created at",
+      "definition": "The time at which a maintenance work order was created.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "MaintenanceValidationError",
+      "label": "Validation error",
+      "definition": "A description of a rejected maintenance request validation condition.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "MaintenanceWorkOrderNotFound",
+      "label": "Work order not found",
+      "definition": "A message indicating that no maintenance work order exists for the requested identifier.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "AvailableFrom",
+      "label": "Available from",
+      "definition": "The UTC start timestamp of an allocated interval.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "AvailableUntil",
+      "label": "Available until",
+      "definition": "The UTC end timestamp of an allocated interval.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "RecommendedStartAt",
+      "label": "Recommended start at",
+      "definition": "The UTC start timestamp recommended for planned maintenance.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "MaintenanceWorkOrderReference",
+      "label": "Maintenance work order reference",
+      "definition": "A reference to an applicable authorized maintenance work order.",
+      "kind": "DATATYPE_PROPERTY"
+    },
+    {
+      "local": "GetEquipmentDetails",
+      "label": "Get equipment details",
+      "definition": "Retrieves equipment master data using its unique identifier.",
+      "kind": "CAPABILITY"
+    },
+    {
+      "local": "ListProductionLineEquipment",
+      "label": "List production line equipment",
+      "definition": "Identifies equipment associated with a production line.",
+      "kind": "CAPABILITY"
+    },
+    {
+      "local": "CreateMaintenanceWorkOrder",
+      "label": "Create maintenance work order",
+      "definition": "Creates an authorized maintenance work order for industrial equipment.",
+      "kind": "CAPABILITY"
+    },
+    {
+      "local": "GetMaintenanceWorkOrder",
+      "label": "Get maintenance work order",
+      "definition": "Retrieves a maintenance work order by its identifier.",
+      "kind": "CAPABILITY"
+    },
+    {
+      "local": "AnalyzeEquipmentCondition",
+      "label": "Analyze equipment condition",
+      "definition": "Evaluates equipment condition using available diagnostic measurements.",
+      "kind": "CAPABILITY"
+    },
+    {
+      "local": "RecommendMaintenanceAction",
+      "label": "Recommend maintenance action",
+      "definition": "Determines an appropriate maintenance recommendation from a diagnostic assessment.",
+      "kind": "CAPABILITY"
+    },
+    {
+      "local": "PlanPreventiveMaintenance",
+      "label": "Plan preventive maintenance",
+      "definition": "Produces a proposed maintenance plan based on equipment condition, diagnostic severity and available maintenance windows.",
+      "kind": "CAPABILITY"
+    },
+    {
+      "local": "CoordinateCorrectiveMaintenance",
+      "label": "Coordinate corrective maintenance",
+      "definition": "Coordinates the information required to organize corrective maintenance activities for degraded industrial equipment.",
+      "kind": "CAPABILITY"
+    }
+  ],
+  "labels": {
+    "EquipmentIdentifier": [
+      "Equipment ID"
+    ],
+    "EstimatedMaintenanceDuration": [
+      "Estimated duration minutes"
+    ],
+    "MaintenancePriority": [
+      "Priority"
+    ],
+    "MaintenanceRecommendation": [
+      "Recommended action"
+    ],
+    "VibrationMeasurement": [
+      "Vibration"
+    ],
+    "DiagnosticSeverity": [
+      "Severity"
+    ],
+    "DiagnosticAssessmentText": [
+      "Diagnostic assessment"
+    ],
+    "AllocatedMaintenanceWindow": [
+      "Maintenance window"
+    ]
+  },
+  "related": {
+    "EquipmentRecords": {
+      "candidate": "IndustrialEquipment",
+      "difference": "Equipment records are a collection of master data entries, whereas industrial equipment is a physical asset."
+    },
+    "DiagnosticAssessment": {
+      "candidate": "IndustrialEquipment",
+      "difference": "A diagnostic assessment is an evidence-based evaluation, whereas industrial equipment is the physical asset being evaluated."
+    },
+    "DiagnosticSeverity": {
+      "candidate": "EquipmentCondition",
+      "difference": "Diagnostic severity rates seriousness, whereas equipment condition identifies the assessed operational state."
+    },
+    "ListProductionLineEquipment": {
+      "candidate": "ProductionLine",
+      "difference": "This capability lists assets associated with a line, whereas a production line is the manufacturing arrangement."
+    },
+    "GetMaintenanceWorkOrder": {
+      "candidate": "MaintenanceWorkOrder",
+      "difference": "This capability retrieves an authorized record, whereas a maintenance work order is the record itself."
+    },
+    "RecommendMaintenanceAction": {
+      "candidate": "DiagnosticAssessment",
+      "difference": "This capability determines a recommended action, whereas a diagnostic assessment is the evaluation considered by that decision."
+    },
+    "CoordinateCorrectiveMaintenance": {
+      "candidate": "IndustrialEquipment",
+      "difference": "This capability coordinates corrective work, whereas industrial equipment is the physical asset receiving work."
+    }
+  }
+}

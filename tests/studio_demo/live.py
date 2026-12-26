@@ -11,10 +11,11 @@ import time
 import urllib.request
 import uuid
 
-from demo import BASE, NAME, VOL, copy_volume, docker, inspect_server, rehearse, local_opener, TLS
+from demo import SHOWCASE, BASE, NAME, VOL, copy_volume, docker, inspect_server, rehearse, local_opener, TLS
 
 WALKTHROUGH = os.getenv("AR1012_WALKTHROUGH") == "1"
-LIVE = NAME + ("-manufacturing-g" if WALKTHROUGH else "-manufacturing-d")
+PROFILE = "showcase" if SHOWCASE else ("g" if WALKTHROUGH else "d")
+LIVE = NAME + "-manufacturing-" + PROFILE
 ISSUER = "https://localhost:19443/realms/karabakom-demo"
 ROOT = "/var/lib/karabakom"
 LABEL = "org.karabakom.demo.source"
@@ -170,8 +171,9 @@ def grant(original, subject):
         request("admin/logout",token,method="POST")
 
 
-UX = LIVE + ("-studio" if WALKTHROUGH else "-ux17-d555bb3")
-UX_IMAGE = "karabakom:ar-10-12-g" if WALKTHROUGH else "karabakom:ux17-d555bb3"
+UX = LIVE + ("-studio" if WALKTHROUGH or SHOWCASE else "-ux17-d555bb3")
+UX_IMAGE = {"showcase": "karabakom:demo-2", "g": "karabakom:ar-10-12-g",
+            "d": "karabakom:ux17-d555bb3"}[PROFILE]
 
 
 def ready(name):
@@ -248,7 +250,7 @@ def main():
     if args.action == "prepare":
         if not original["State"]["Running"] or request("auth/configuration").get("bootstrap") is not False:
             raise RuntimeError("Start the original configured server first")
-        fixture = rehearse(True, queues=True)
+        fixture = rehearse(True, queues=not SHOWCASE)
         install(original,fixture)
     elif args.action == "grant":
         grant(original,args.subject)

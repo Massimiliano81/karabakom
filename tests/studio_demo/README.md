@@ -1,5 +1,31 @@
 # Studio Manufacturing demo
 
+## Showcase
+
+Use a fresh PowerShell session with the prerequisites below. Set the profile
+for the whole session. The [showcase sources](../../demo/manufacturing/README.md)
+are independent of the historical D and G scenarios. Leave AR1012_WALKTHROUGH unset.
+
+```powershell
+$env:KARABAKOM_DEMO_PROFILE = 'showcase'
+.\demo.ps1 rehearse
+```
+
+Rehearsal is disposable. To use the dedicated Windows host, first return to
+the original configured server. Run each step separately and stop on error.
+Prepare once only. Resume switches servers and upgrade builds a Studio clone.
+
+```powershell
+.\demo.ps1 live prepare
+.\demo.ps1 live resume
+.\demo.ps1 upgrade
+```
+
+The source is `karabakom-ar1010-manufacturing-showcase` and the clone adds
+`-studio`. To return from the clone run `.\demo.ps1 live rollback`, then
+`.\demo.ps1 live original`. Verify the original before running
+`Remove-Item Env:KARABAKOM_DEMO_PROFILE`. Existing installations are preserved.
+
 ## AR.10.12.G — Paired Manufacturing walkthrough
 
 Use a fresh PowerShell session in this checkout on the dedicated Windows demo host. See the [walkthrough record](../../docs/analysis/ar-10-12-g-studio.md) for what still needs human observation. The original configured `karabakom-ar1010` server must be running, with trusted TLS, Keycloak and both public clients available. If an earlier UX clone is running, return to its source and then the original using the instructions for that checkout before switching. Keep the existing volumes.

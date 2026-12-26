@@ -1023,7 +1023,7 @@ public final class D40IndustrialFixture {
         }
     }
 
-    private static void studioQueues(Path dir, Path sources) throws Exception {
+    private static String studioIssuer(Path dir) throws Exception {
         // Only the disposable fixture uses its own signing material. Bind the new
         // revision to the destination policy before admission, never edit evidence.
         String issuer = "https://localhost:19443/realms/karabakom-demo";
@@ -1034,6 +1034,11 @@ public final class D40IndustrialFixture {
         Files.writeString(config,yaml.replace("issuer-uri: https://identity.example.org/machines",
                 "issuer-uri: " + issuer));
         new Installation(dir).apply();
+        return issuer;
+    }
+
+    private static void studioQueues(Path dir, Path sources) throws Exception {
+        String issuer = studioIssuer(dir);
         var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
         var doc = com.google.gson.JsonParser.parseString(Files.readString(
                 sources.resolve("maintenance-management-openapi-v2.json"))).getAsJsonObject();
@@ -1105,6 +1110,7 @@ public final class D40IndustrialFixture {
     }
 
     public static void main(String[] args) throws Exception {
+        if (args[0].equals("studio-issuer")) { studioIssuer(Path.of(args[1])); return; }
         if (args[0].equals("studio-queues")) { studioQueues(Path.of(args[1]),Path.of(args[2])); return; }
         var dir = Path.of(args[1]);
         var sources = args.length > 2 ? Path.of(args[2]) : null;

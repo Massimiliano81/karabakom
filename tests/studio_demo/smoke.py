@@ -10,6 +10,8 @@ import tempfile
 import live
 from live import docker, VOL, TLS, NAME, ROOT, LIVE, ISSUER
 
+if live.SHOWCASE:
+    raise RuntimeError("Run historical queue tests without the showcase profile")
 if os.getenv("GITHUB_ACTIONS") != "true" or os.getenv("RUNNER_ENVIRONMENT") != "github-hosted":
     raise RuntimeError("Only on a disposable GitHub runner")
 if docker("ps","-aq") or docker("volume","ls","-q"):

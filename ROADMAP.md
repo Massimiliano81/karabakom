@@ -1,5 +1,23 @@
 # Accepted first-public-release roadmap
 
+## Manufacturing demo before R3
+
+**26 December 2026 · Plan approved. DEMO.2 in review.**
+
+| Step | Scope | State |
+| --- | --- | --- |
+| DEMO.1 | Audit contracts, terminology and artificial queue entries | Complete |
+| DEMO.2 | [Separate showcase sources](demo/manufacturing/README.md), align diagnostic handoffs, required fields and work order revisions | In review |
+| DEMO.3 | Add varied, realistic equipment and consistent operational examples | Next |
+| DEMO.4 | Prepare meaningful approval and Triage cases | Planned |
+| DEMO.5 | Verify provider availability and live discovery | Planned |
+| DEMO.6 | Verify the integrated demonstration | Planned |
+
+Select the [showcase profile](tests/studio_demo/README.md#showcase) explicitly.
+Historical tests retain their original data. No existing registry is migrated.
+Human Web and Windows checks, distribution rights, independent review and
+local Docker and hardware checks remain open. R3 has not started.
+
 ## Keycloak sign-in before R3
 
 **26 December 2026 · Studio branding for demo SSO in review.**

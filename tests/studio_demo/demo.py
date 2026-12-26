@@ -14,6 +14,12 @@ import tempfile
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
+PROFILE = os.getenv("KARABAKOM_DEMO_PROFILE", "")
+if PROFILE not in ("", "showcase"):
+    raise ValueError("Unknown KARABAKOM_DEMO_PROFILE")
+SHOWCASE = PROFILE == "showcase"
+if SHOWCASE and os.getenv("AR1012_WALKTHROUGH") == "1":
+    raise ValueError("Choose either showcase or the historical walkthrough")
 NAME = "karabakom-ar1010"
 VOL = "karabakom-ar1010-installation"
 BASE = "https://localhost:8443"
@@ -98,6 +104,10 @@ def copy_volume(server, source, target):
 def rehearse(retain=False, offerings_only=False, queues=False):
     env = {k: v for k, v in os.environ.items() if not k.startswith(
         ("D40_", "D46_", "D36B_", "R13B_", "AR72_", "CP6_"))}
+    if SHOWCASE:
+        if queues:
+            raise ValueError("Historical queues are test data")
+        env.pop("AR1012_SCALE", None)
     mvn = "mvn.cmd" if os.name == "nt" else "mvn"
     subprocess.run([mvn, "-B", "-ntp", "-pl", "libraries/karabakom-server", "-am",
                     "package", "-Dtest=" + TEST, "-Dsurefire.failIfNoSpecifiedTests=false"],
@@ -122,13 +132,14 @@ def rehearse(retain=False, offerings_only=False, queues=False):
         env["STUDIO_DEMO_QUEUES"] = "1" if queues else "0"
         env.update(D40_INDUSTRIAL_CHECK="1", D40_INDUSTRIAL_DIR=str(Path(work) / "fixture"),
                    D40_INDUSTRIAL_SKIP_SUCCESSOR="1")
-        subprocess.run([sys.executable, "-B", "tests/packaging/verify-four-origin-canonical.py"],
+        options = ["--showcase"] if SHOWCASE else []
+        subprocess.run([sys.executable, "-B", "tests/packaging/verify-four-origin-canonical.py", *options],
                        env=env, cwd=ROOT, check=True)
         if retain:
             installation = Path(work) / "fixture" / "shared"
             if not (installation / "karabakom.yaml").is_file():
                 raise RuntimeError("Missing retained installation")
-            print("Isolated installation (private test data):", installation)
+            print("Isolated installation (private data):", installation)
             return installation
     print("Isolated rehearsal complete. Live Registry unchanged.")
 

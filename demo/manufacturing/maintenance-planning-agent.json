@@ -1,0 +1,25 @@
+{
+  "name": "Maintenance Planning Agent",
+  "description": "Coordinates maintenance planning using equipment information, diagnostic assessments and work order capabilities.",
+  "version": "1.2.0",
+  "capabilities": {},
+  "securitySchemes": {"bearer": {"type": "http", "scheme": "bearer"}},
+  "securityRequirements": [{"schemes": {"bearer": {"list": []}}}],
+  "supportedInterfaces": [{"url": "https://planning.example.invalid/a2a", "protocolBinding": "JSONRPC", "protocolVersion": "1.0"}],
+  "defaultInputModes": ["application/json"],
+  "defaultOutputModes": ["application/json"],
+  "skills": [
+    {
+      "id": "planPreventiveMaintenance",
+      "name": "Plan preventive maintenance",
+      "description": "Produces a proposed maintenance plan based on equipment condition, diagnostic severity and available maintenance windows.",
+      "tags": []
+    },
+    {
+      "id": "coordinateCorrectiveMaintenance",
+      "name": "Coordinate corrective maintenance",
+      "description": "Coordinates the information required to organize corrective maintenance activities for degraded industrial equipment.",
+      "tags": []
+    }
+  ]
+}

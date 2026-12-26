@@ -1,0 +1,110 @@
+{
+  "detailInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "equipmentId": {
+        "type": "string",
+        "title": "Equipment ID",
+        "description": "A unique identifier assigned to an industrial equipment asset."
+      }
+    },
+    "required": [
+      "equipmentId"
+    ]
+  },
+  "detailOutput": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "equipmentId": {
+        "type": "string",
+        "title": "Equipment ID",
+        "description": "A unique identifier assigned to an industrial equipment asset."
+      },
+      "equipmentName": {
+        "type": "string",
+        "description": "The human-readable name assigned to industrial equipment."
+      },
+      "equipmentType": {
+        "type": "string",
+        "description": "The designated kind of industrial equipment asset."
+      },
+      "plantId": {
+        "type": "string",
+        "title": "Plant identifier",
+        "description": "The unique identifier assigned to a manufacturing plant."
+      },
+      "productionLineName": {
+        "type": "string",
+        "description": "The human-readable name assigned to a manufacturing production line."
+      },
+      "manufacturerName": {
+        "type": "string",
+        "description": "The recorded name of the company that built the asset."
+      }
+    },
+    "required": [
+      "equipmentId",
+      "equipmentName",
+      "equipmentType",
+      "plantId"
+    ]
+  },
+  "listInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "plantId": {
+        "type": "string",
+        "title": "Plant identifier",
+        "description": "The unique identifier assigned to a manufacturing plant."
+      },
+      "productionLineId": {
+        "type": "string",
+        "title": "Production line identifier",
+        "description": "The unique identifier assigned to a manufacturing production line."
+      }
+    },
+    "required": [
+      "plantId",
+      "productionLineId"
+    ]
+  },
+  "listOutput": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "equipmentRecords": {
+        "type": "array",
+        "description": "A collection of industrial equipment master data records.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "equipmentId": {
+              "type": "string",
+              "title": "Equipment ID",
+              "description": "A unique identifier assigned to an industrial equipment asset."
+            },
+            "equipmentName": {
+              "type": "string",
+              "description": "The human-readable name assigned to industrial equipment."
+            },
+            "equipmentType": {
+              "type": "string",
+              "description": "The designated kind of industrial equipment asset."
+            }
+          },
+          "required": [
+            "equipmentId",
+            "equipmentName"
+          ]
+        }
+      }
+    },
+    "required": [
+      "equipmentRecords"
+    ]
+  }
+}
