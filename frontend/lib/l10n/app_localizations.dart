@@ -1139,7 +1139,7 @@ abstract class AppLocalizations {
   /// No description provided for @labNoChoices.
   ///
   /// In en, this message translates to:
-  /// **'No output is selectable from the services you can see. Refresh after new services are published.'**
+  /// **'No output is selectable. Check that providers are online and you have access to published services, then select Refresh.'**
   String get labNoChoices;
 
   /// No description provided for @labResults.

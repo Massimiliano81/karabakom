@@ -121,6 +121,36 @@ Ctrl+C. After an abrupt termination, visibility can persist until the lease
 expires. Restart the runner if the server is replaced. A new publication
 requires fresh revision references. Never reuse the disposable check tokens.
 
+## Verify Studio access
+
+Use the Server and Studio built from the same commit. Back up the current
+installation before an upgrade. Preserve the issuer, keys, client identities
+and existing approvals. The local setup scripts assume localhost and are
+not a migration procedure for an externally hosted realm.
+
+- Check the intended account in Users & Roles. The demo grant command assigns
+  Registry Operator alone. Discovery Lab also needs Semantic Consumer and
+  the assigned resources for the four providers. Use only the exact
+  `discoveryResources` from this installation's new `showcase-pins.json`,
+  after comparing them with `registration.assignments`. Older files lack
+  this list. In that case select the resource keys assigned to the four
+  demo providers in the current installation. Preserve unrelated grants.
+  Do not import fixture identities or enable unavailable results to mask
+  missing providers.
+- Verify `registry:read` and `discovery:read` in the signed Studio token and
+  in `effectivePermissions` from `GET /api/v1/auth/session`. Recheck the
+  [additional Studio scopes](../../tests/keycloak/README.md#existing-studio-realms).
+- Check `POST /api/v1/discovery/choices` while the provider processes
+  are active. Follow the [Studio checks](../../tests/studio_demo/README.md#studio-checks-after-publication).
+  A stopped runner can explain empty lists for an active-only account.
+- If a provider detail fails, compare Server and proxy responses using the
+  same authorized session. Under `/api/v1/registry/providers/` check
+  `POST search-light`, then `GET {id}/summary-light`, followed by
+  `POST {id}/publications-light/search` and `POST {id}/capabilities-light/search`.
+  Preserve the provider ID, `Provider-Visibility: CURRENT`, the list ETag
+  and subsequent `If-Match`. Record HTTP status and request ID for the first
+  failed call. Never include credentials in a report.
+
 ## Review a maintenance update
 
 A fresh showcase starts with the published 2.1.0 API. The provider submits

@@ -36,6 +36,30 @@ containing three blocked operations in Triage. Use a human account with the
 appropriate Registry Operator and Semantic Steward permissions. The local
 administrator manages roles. Preparation does not grant them to a live user.
 
+### Studio checks after publication
+
+DEMO.7 repeats the Studio Web reads on a temporary copy of the closed
+showcase after the approval and triage cases have been prepared. The copy
+uses the Studio configuration and a disposable signed interactive token.
+The account is created only on the copy. This does not test a browser login
+through a live Keycloak realm or the public reverse proxy.
+
+1. With Registry Operator and Semantic Consumer, check the exact provider
+   IDs in the current list. For each, the summary, publications, capabilities
+   and both capability descriptions must agree on the same revision.
+2. With no active providers the four details remain available. Discovery Lab
+   has no choices for this user, who can only discover active services.
+3. With all four providers active, expect 14 input and 23 output
+   meanings on the unmodified showcase. Choose `equipmentName`. Without
+   an identifier the service reports a missing input. Add the equipment
+   identifier (displayed as `application/json/equipmentId` in the rehearsal)
+   to find `GetEquipmentDetails` from `industrial-asset-service`.
+4. Look for `SHOWCASE_OFFLINE details=4 choices=0 PASS` and
+   `SHOWCASE_STUDIO providers=4 capabilities=8 discovery=PASS`.
+
+For an existing installation, [check the deployment](../../demo/manufacturing/README.md#verify-studio-access)
+before changing the catalog. Keep historical D and G data separate.
+
 Rehearsal is disposable. To use the dedicated Windows host, first return to
 the original configured server. Run each step separately and stop on error.
 Prepare once only. Resume switches servers and upgrade builds a Studio clone.

@@ -19,6 +19,12 @@ def main():
     pins = json.loads((work / "showcase-pins.json").read_text())
     ca = work / "showcase-ca.pem"
     ca.write_text(ssl.DER_cert_to_PEM_cert((work / "listener.cer").read_bytes()), encoding="ascii")
+    if "studio" in tokens:
+        from check_studio import verify
+        verify(origin, ca, tokens["studio"], pins, active=False)
+        with providers.online(origin, pins, tokens.__getitem__, str(ca)):
+            verify(origin, ca, tokens["studio"], pins, active=True)
+        return
     consumer = RestClient(origin, tokens["search"], ca_file=str(ca))
 
     def search(active):

@@ -141,7 +141,7 @@
   "labSearch": "Cerca servizi",
   "labReset": "Azzera",
   "labNote": "Scegli solo il tipo di dato. La ricerca non contatta i servizi.",
-  "labNoChoices": "Nessun risultato selezionabile nei servizi visibili. Aggiorna dopo la pubblicazione di nuovi servizi.",
+  "labNoChoices": "Nessun risultato selezionabile. Verifica che i provider siano attivi e che tu abbia accesso ai servizi pubblicati, poi premi Aggiorna.",
   "labResults": "Risultati",
   "labHint": "Scegli il risultato desiderato e premi “Cerca servizi”.",
   "labEmpty": "Nessun servizio disponibile per questa richiesta. Prova un altro risultato.",

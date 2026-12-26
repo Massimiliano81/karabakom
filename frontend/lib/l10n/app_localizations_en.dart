@@ -561,7 +561,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get labNoChoices =>
-      'No output is selectable from the services you can see. Refresh after new services are published.';
+      'No output is selectable. Check that providers are online and you have access to published services, then select Refresh.';
 
   @override
   String get labResults => 'Results';

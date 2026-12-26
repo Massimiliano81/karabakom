@@ -246,6 +246,17 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
                 os.environ["KARABAKOM_TLS_BIND"] = "127.0.0.1"
                 run("ShowcaseRuntime", installation, sys.executable)
                 run("D40IndustrialFixture", "showcase-queues", installation, sources)
+                # The synthetic interactive account must never enter a retained showcase.
+                with tempfile.TemporaryDirectory(prefix="studio-read-") as isolated:
+                    clone = shutil.copytree(installation, Path(isolated) / "shared")
+                    for name in ("listener.cer", "showcase-pins.json"):
+                        shutil.copyfile(directory / name, Path(isolated) / name)
+                    os.environ["KARABAKOM_DEMO_PROFILE"] = "showcase"
+                    sys.path.insert(0, str(ROOT / "tests/studio_demo"))
+                    from live import configuration
+                    config = clone / "karabakom.yaml"
+                    config.write_text(configuration(config.read_text(encoding="utf-8")), encoding="utf-8")
+                    run("ShowcaseRuntime", clone, sys.executable, "studio")
             if os.getenv("STUDIO_DEMO_QUEUES") == "1":
                 run("D40IndustrialFixture", "studio-queues", installation, HERE / "d40-industrial")
             print("D40_INDUSTRIAL_CAPTURE_FIXTURE publishedOrigins=4 successor=deferred", flush=True)

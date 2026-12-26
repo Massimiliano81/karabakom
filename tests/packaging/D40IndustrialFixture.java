@@ -169,15 +169,19 @@ public final class D40IndustrialFixture {
     }
 
     static String reviewerToken(RSAKey key) throws Exception {
+        return studioToken(key,RegistrationCheck.REVIEW_CLIENT,RegistrationCheck.REVIEWER,"1".equals(System.getenv("R14_APPROVALS_DEMO"))
+                ? "openid registry:read registry:approve registry:reject" : "openid registry:read registry:approve");
+    }
+
+    static String studioToken(RSAKey key,String client,String subject,String scope) throws Exception {
         var now = Instant.now();
         var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256)
                 .type(new JOSEObjectType("at+jwt")).keyID(key.getKeyID()).build(),
                 new JWTClaimsSet.Builder().issuer(RegistrationCheck.ISSUER)
-                        .audience("karabakom").subject(RegistrationCheck.REVIEWER)
-                        .claim("client_id",RegistrationCheck.REVIEW_CLIENT).claim("azp",RegistrationCheck.REVIEW_CLIENT)
+                        .audience("karabakom").subject(subject)
+                        .claim("client_id",client).claim("azp",client)
                         .claim("gty","authorization_code")
-                        .claim("scope","1".equals(System.getenv("R14_APPROVALS_DEMO"))
-                                ? "openid registry:read registry:approve registry:reject" : "openid registry:read registry:approve")
+                        .claim("scope",scope)
                         .issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(600))).build());
         jwt.sign(new RSASSASigner(key));
         return jwt.serialize();

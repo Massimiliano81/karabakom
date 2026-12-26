@@ -2,7 +2,7 @@
 
 ## Manufacturing demo before R3
 
-**26 December 2026 · DEMO.4 accepted with documented limitations. DEMO.5 and DEMO.6 in review.**
+**26 December 2026 · DEMO.4 and DEMO.6 accepted with recorded limitations. DEMO.5 and DEMO.7 in review.**
 
 | Step | Scope | State |
 | --- | --- | --- |
@@ -11,8 +11,12 @@
 | DEMO.3 | [Offline manufacturing scenarios](demo/manufacturing/README.md#explore-the-snapshot) across three plants, six lines and twelve machines | Accepted with limitations |
 | DEMO.4 | [Two pending approvals and three blocked operations](demo/manufacturing/README.md#review-a-maintenance-update) in one proposed maintenance revision | Accepted with limitations |
 | DEMO.5 | [Verify four providers and live discovery over HTTPS](demo/manufacturing/README.md#live-discovery) | In review |
-| DEMO.6 | [Open Semantic Explorer and Statistics to authorized Studio users](docs/provider-security.md#studio-read-permissions) | In review |
-| DEMO.7 | Verify the integrated demonstration, including Discovery Lab choices and provider details | Next |
+| DEMO.6 | [Open Semantic Explorer and Statistics to authorized Studio users](docs/provider-security.md#studio-read-permissions) | Accepted with limitations |
+| DEMO.7 | [Integrated Discovery Lab and provider checks](tests/studio_demo/README.md#studio-checks-after-publication) | In review |
+
+DEMO.7 covers an isolated HTTPS installation and Flutter tests. Verify the
+[deployed demo](demo/manufacturing/README.md#verify-studio-access) with its
+actual issuer, proxy and user before closing the reported provider 404.
 
 Select the [showcase profile](tests/studio_demo/README.md#showcase) explicitly.
 Historical tests retain their original data. No existing registry is migrated.

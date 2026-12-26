@@ -568,7 +568,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get labNoChoices =>
-      'Nessun risultato selezionabile nei servizi visibili. Aggiorna dopo la pubblicazione di nuovi servizi.';
+      'Nessun risultato selezionabile. Verifica che i provider siano attivi e che tu abbia accesso ai servizi pubblicati, poi premi Aggiorna.';
 
   @override
   String get labResults => 'Risultati';

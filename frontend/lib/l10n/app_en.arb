@@ -173,7 +173,7 @@
   "labSearch": "Find services",
   "labReset": "Clear",
   "labNote": "Select the type of information only. Search does not contact services.",
-  "labNoChoices": "No output is selectable from the services you can see. Refresh after new services are published.",
+  "labNoChoices": "No output is selectable. Check that providers are online and you have access to published services, then select Refresh.",
   "labResults": "Results",
   "labHint": "Choose a result and select “Find services”.",
   "labEmpty": "No services available for this request. Try a different result.",

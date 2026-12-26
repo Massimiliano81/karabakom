@@ -120,7 +120,7 @@ def rehearse(retain=False, offerings_only=False, queues=False):
                 raise RuntimeError("The live showcase requires Python 3.11 or later for the SDKs")
             scenarios()
     mvn = "mvn.cmd" if os.name == "nt" else "mvn"
-    subprocess.run([mvn, "-B", "-ntp", "-pl", "libraries/karabakom-server", "-am",
+    subprocess.run([mvn, "-B", "-ntp", "-pl", "libraries/karabakom-server,libraries/karabakom-consumer-sdk", "-am",
                     "package", "-Dtest=" + TEST, "-Dsurefire.failIfNoSpecifiedTests=false"],
                    env=env, cwd=ROOT, check=True)
     import xml.etree.ElementTree as ET

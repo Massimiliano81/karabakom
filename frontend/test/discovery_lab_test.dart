@@ -162,11 +162,17 @@ void main() {
     await tap(t, 'Find services');
     expect(auth.calls.single[1], 'urn:b');
   });
-  testWidgets('no authorized output', (t) async {
+  testWidgets('refresh restores choices when services become visible', (t) async {
     auth.outputs.clear();
     await start(t);
-    expect(find.textContaining('No output is selectable'), findsOneWidget);
+    expect(find.textContaining('providers are online'), findsOneWidget);
     expect(find.text('Find services'), findsNothing);
+    auth.outputs['urn:track'] = 'Shipment status';
+    await t.tap(find.byTooltip('Refresh'));
+    await t.pumpAndSettle();
+    await choose(t);
+    await tap(t, 'Find services');
+    expect(auth.calls.single[1], 'urn:track');
   });
   testWidgets('reject changed snapshot', (t) async {
     await start(t);
