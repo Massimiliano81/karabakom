@@ -1,13 +1,14 @@
 # Accepted first-public-release roadmap
 
-## Studio navigation and permissions proposal
+## Studio navigation and permissions
 
-**25 December 2026 · Awaiting maintainer approval.**
+**26 December 2026 · Design approved at `9533ffe9`. Flutter implementation in review.**
+
 Download [studio-navigation.html](docs/analysis/studio-navigation.html) and
 open it locally. Compare Current and Proposed, expand a role and switch
 between the three sample profiles. The comparison bar and simulated
 accounts are prototype controls only. Other destinations are previews.
-The current view models the existing hierarchy and inline permission lists.
+Current in the prototype models the prior hierarchy and inline permission lists.
 
 - Place Discovery Lab directly in navigation and Explorer before Editor.
   Omit unavailable destinations, empty groups and the inactive Audit Trail
@@ -18,17 +19,41 @@ The current view models the existing hierarchy and inline permission lists.
   role with no current operations. Counts refer to role operations before
   resource restrictions. An unavailable list must remain distinct from zero.
 - Use the existing [shell](frontend/lib/app/application_shell.dart) and
-  [role catalog](frontend/lib/app/users_roles_screen.dart) if approved.
+  [role catalog](frontend/lib/app/users_roles_screen.dart) for the approved interface.
   Continue to use the live session and server permissions. Never derive
   access from the sample profiles. Preserve bootstrap, unsaved edits,
   session clearing, resource scopes and independent approval controls.
 
-Documentation-only prototype. Local Chromium checks covered Italian and
+Prototype only. Local Chromium checks covered Italian and
 English, both variants and three example profiles at 320, 390, 800 and
 1366 pixels. Checked keyboard disclosure, mobile menu dismissal, role
 counts, destination selection and horizontal fit. No network calls.
-No Flutter or server changes. This does not qualify the live workflows.
-Next obtain a design decision before implementation. R3 remains on hold.
+These prototype checks do not qualify the live workflows.
+
+### Flutter implementation
+
+Studio uses the session and role catalog already returned by the server.
+Opening a permission list makes no request. The collapsed sidebar opens
+the selected group, including after a language change. Switching screens
+or signing out asks before discarding role, resource or identity drafts.
+Session teardown remains authoritative. See [Studio guidance](frontend/README.md#r110b2-users--roles).
+
+Flutter 3.44.8 analysis and release Web build passed with local assets
+and the existing CupertinoIcons warning. An earlier analyzer invocation
+reported a shutdown exception after its clean result. The repeat exited
+successfully. Both locales have all 1,132 message keys. The full Flutter
+run remains **NOT PASS** with 207 passes and four visual failures in
+Registry, Login, pending access and Users & Roles. The menu and roles
+changes affect the comparisons. Reference images remain unchanged.
+A separate copy with identical application sources and the same lockfile
+passed 17 targeted functional tests, including the final added identity
+draft cancellation and discard checks. Only the screenshot comparisons
+in the Users & Roles scenario were omitted in that separate run.
+
+Next complete the [paired human review](#final-studio-readability-review-before-release)
+on Web and Windows, including the authorized reviewer and outstanding
+visual checks. Keep the independent review, local Docker and hardware
+checks and redistribution decisions open. R3 has not started.
 
 ## Studio language and declaration fixes before R3
 
@@ -37,7 +62,7 @@ cover OpenAPI field names, English and Italian login, message coverage
 and the explanation for Local Administrators when Triage is empty.
 Permissions, matching and publication are unchanged.
 
-Next review the proposed menu and permission display with the maintainer.
+The approved menu and permission display are tracked above.
 Keep the paired human Web and Windows walkthrough, authorized reviewer
 session, visual comparisons, independent review, local Docker and hardware
 checks and redistribution decisions open. R3 has not started.
@@ -685,18 +710,19 @@ The approved first-release navigation follows this order.
 
 - Registry
 - Tools
-  - Semantic Editor
   - Semantic Explorer
+  - Semantic Editor
   - Semantic Quality
-- Playground
-  - Discovery Lab
-  - SPARQL Console (deferred beyond R1)
+- Discovery Lab
 - Statistics (Local Administrator)
 - Administration
   - Identity Provider
   - Users & Roles
   - Ontologies
+  - Artificial Intelligence
   - Policies (existing controls only)
+
+The SPARQL Console remains deferred beyond R1.
 
 Preserve the [approved login and Enterprise Compact header](docs/studio-design-conventions.md),
 original logo, pagination and green/orange/red/gray lease indicators. Keep the

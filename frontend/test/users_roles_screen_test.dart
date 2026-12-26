@@ -11,7 +11,104 @@ import 'package:karabakom_studio/auth/auth_service.dart';
 import 'studio_fonts.dart';
 import 'user_fixture.dart';
 
+class _Session extends AuthenticationService {
+  _Session() {
+    administrator = true;
+    administratorBootstrap = false;
+    administratorRoles = {'ALL'};
+    administratorNavigation = {'administration', 'discovery', 'registry'};
+    administratorPermissionsReported = true;
+    administratorPermissions = {'concepts:read', 'discovery:read'};
+  }
+
+  final calls = <String>[];
+  @override
+  Future<http.Response> administratorRequest(
+    String method,
+    String path, [
+    Map<String, dynamic>? body,
+  ]) async {
+    calls.add(method);
+    final data = switch (Uri.parse(path).path) {
+      '/api/v1/admin/roles' => {
+        'roles': [
+          {
+            'id': 'REGISTRY_OPERATOR',
+            'assignable': true,
+            'permissions': ['registry:read'],
+          },
+          {'id': 'AUDITOR', 'assignable': true, 'permissions': []},
+          {'id': 'ALL', 'assignable': false},
+        ],
+      },
+      '/api/v1/admin/users' => {
+        'users': [ordinary()],
+        'total': 1,
+      },
+      '/api/v1/admin/users/$userId' => ordinary(),
+      _ => {
+        'revision': 'r',
+        'bootstrap': false,
+        'readOnly': false,
+        'status': 'configured',
+      },
+    };
+    return http.Response(jsonEncode(data), 200);
+  }
+}
+
 void main() {
+  testWidgets('role operations are optional, local and scoped to the screen', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1500, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final auth = _Session();
+    addTearDown(auth.dispose);
+    await tester.pumpWidget(StudioApp(authenticationService: auth));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('Semantic Explorer')).dy,
+      lessThan(tester.getTopLeft(find.text('Semantic Editor')).dy),
+    );
+    expect(find.byTooltip('Audit Trail'), findsNothing);
+    expect(find.byTooltip('Playground'), findsNothing);
+    await tester.tap(find.byTooltip('Users & Roles'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Roles').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Permissions unavailable'), findsOneWidget);
+    expect(find.text('No assigned operations'), findsOneWidget);
+    expect(find.text('registry:read'), findsNothing);
+    expect(find.text('discovery:read'), findsNothing);
+    final before = auth.calls.length;
+    await tester.tap(find.text('Permissions (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('registry:read'), findsOneWidget);
+    expect(find.text('discovery:read'), findsNothing);
+    await tester.tap(find.text('Permissions (2)'));
+    await tester.pumpAndSettle();
+    expect(find.text('discovery:read'), findsOneWidget);
+    await tester.tap(find.byTooltip('Interface language'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Italiano').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Permessi (1)'), findsOneWidget);
+    expect(find.text('registry:read'), findsOneWidget);
+    tester.view.physicalSize = const Size(390, 950);
+    await tester.pumpAndSettle();
+    expect(find.byType(DataTable), findsNothing);
+    await tester.tap(find.text('Permessi (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('registry:read'), findsOneWidget);
+    expect(auth.calls.length, before);
+    auth.clear();
+    await tester.pumpAndSettle();
+    expect(find.text('registry:read'), findsNothing);
+    expect(find.text('discovery:read'), findsNothing);
+  });
+
   setUpAll(() => loadStudioFonts(['Roboto', 'Segoe UI']));
 
   testWidgets(
@@ -226,6 +323,12 @@ void main() {
       await tester.tap(find.text('Semantic Reviewer').last);
       await tester.pumpAndSettle();
       await capture('role-assignment-wide');
+      await tester.tap(find.byTooltip('Identity Provider'));
+      await tester.pumpAndSettle();
+      expect(find.text('Discard unsaved changes?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Save changes'), findsOneWidget);
       await tester.tap(find.text('Save changes'));
       await tester.pumpAndSettle();
       final patch = requests.singleWhere((r) => r.method == 'PATCH');

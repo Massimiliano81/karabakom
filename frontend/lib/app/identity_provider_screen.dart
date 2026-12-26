@@ -15,10 +15,10 @@ class IdentityProviderScreen extends StatefulWidget {
   final AuthenticationService authenticationService;
 
   @override
-  State<IdentityProviderScreen> createState() => _IdentityProviderScreenState();
+  State<IdentityProviderScreen> createState() => IdentityProviderScreenState();
 }
 
-class _IdentityProviderScreenState extends State<IdentityProviderScreen> {
+class IdentityProviderScreenState extends State<IdentityProviderScreen> {
   static const _route = '/api/v1/admin/identity-provider';
   static const _names = [
     'providerName',
@@ -182,28 +182,33 @@ class _IdentityProviderScreenState extends State<IdentityProviderScreen> {
 
   Future<void> _refresh() async {
     if (_loading || _saving || _testing || _importing) return;
-    if (_dirty) {
-      final s = AppLocalizations.of(context)!;
-      final discard = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(s.idpDiscardTitle),
-          content: Text(s.idpDiscardPrompt),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(s.idpCancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(s.idpDiscardAction),
-            ),
-          ],
-        ),
-      );
-      if (discard != true || !mounted) return;
-    }
-    await _load();
+    if (await _confirmDiscard(refresh: true) && mounted) await _load();
+  }
+
+  Future<bool> canLeave() async =>
+      !_saving && !_importing && await _confirmDiscard(refresh: false);
+
+  Future<bool> _confirmDiscard({required bool refresh}) async {
+    if (!_dirty) return true;
+    final s = AppLocalizations.of(context)!;
+    return await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(s.idpDiscardTitle),
+            content: Text(refresh ? s.idpDiscardPrompt : s.idpLeavePrompt),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(s.idpCancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(refresh ? s.idpDiscardAction : s.usersDiscard),
+              ),
+            ],
+          ),
+        ) ??
+        false;
   }
 
   String _message(Object error) => error is _RequestFailure

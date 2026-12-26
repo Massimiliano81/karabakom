@@ -14,10 +14,10 @@ class UsersRolesScreen extends StatefulWidget {
   final AuthenticationService authenticationService;
 
   @override
-  State<UsersRolesScreen> createState() => _UsersRolesScreenState();
+  State<UsersRolesScreen> createState() => UsersRolesScreenState();
 }
 
-class _UsersRolesScreenState extends State<UsersRolesScreen> {
+class UsersRolesScreenState extends State<UsersRolesScreen> {
   static const _limit = 20;
   final search = TextEditingController();
   final resources = List.generate(3, (_) => TextEditingController());
@@ -187,7 +187,7 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
     }
   }
 
-  Future<bool> _allowDiscard() async {
+  Future<bool> canLeave() async {
     if (saving) return false;
     if (!dirty) return true;
     final s = AppLocalizations.of(context)!;
@@ -212,7 +212,7 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
   }
 
   Future<void> _select(Map<String, dynamic> user) async {
-    if (!await _allowDiscard()) return;
+    if (!await canLeave()) return;
     final current = ++selectionEpoch;
     setState(() {
       selected = null;
@@ -405,7 +405,7 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
     Map<String, dynamic> action,
   ) async {
     final s = AppLocalizations.of(context)!;
-    if (!await _allowDiscard()) return;
+    if (!await canLeave()) return;
     if (!mounted) return;
     final accepted = await showDialog<bool>(
       context: context,
@@ -492,7 +492,7 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
                       counterText: '',
                     ),
                     onSubmitted: (_) async {
-                      if (await _allowDiscard()) {
+                      if (await canLeave()) {
                         offset = 0;
                         _load();
                       }
@@ -527,7 +527,7 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
                           )
                           .toList(),
                   onChanged: (value) async {
-                    if (await _allowDiscard()) {
+                    if (await canLeave()) {
                       setState(() {
                         state = value;
                         offset = 0;
@@ -539,7 +539,7 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
                 IconButton(
                   tooltip: s.usersRefresh,
                   onPressed: () async {
-                    if (await _allowDiscard()) _load();
+                    if (await canLeave()) _load();
                   },
                   icon: const Icon(Icons.refresh),
                 ),
@@ -672,7 +672,7 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
                   onPressed: offset == 0
                       ? null
                       : () async {
-                          if (await _allowDiscard()) {
+                          if (await canLeave()) {
                             offset -= _limit;
                             _load();
                           }
@@ -684,7 +684,7 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
                   onPressed: offset + _limit >= total || offset + _limit > 10000
                       ? null
                       : () async {
-                          if (await _allowDiscard()) {
+                          if (await canLeave()) {
                             offset += _limit;
                             _load();
                           }
@@ -742,7 +742,7 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
               child: IconButton(
                 tooltip: s.usersCloseDetails,
                 onPressed: () async {
-                  if (await _allowDiscard() && mounted) {
+                  if (await canLeave() && mounted) {
                     setState(() => selected = null);
                   }
                 },
@@ -914,35 +914,62 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
   }
 
   Widget _roles(AppLocalizations s) => LayoutBuilder(
-    builder: (context, constraints) => constraints.maxWidth < 700
-        ? Column(
-            children: catalog
-                .map(
-                  (role) => Card(
-                    child: ListTile(
-                      title: Text(_role('${role['id']}', s)),
-                      subtitle: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+    builder: (context, constraints) {
+      final cards =
+          constraints.maxWidth < MediaQuery.textScalerOf(context).scale(800);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (cards)
+            for (final role in catalog)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(StudioLayout.section),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: StudioLayout.gap,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Text(_description('${role['id']}', s)),
-                          const SizedBox(height: 6),
                           Text(
-                            '${s.usersPermissions}: ${_strings(role['permissions']).join(', ')}',
+                            _role('${role['id']}', s),
+                            style: Theme.of(context).textTheme.titleSmall,
                           ),
+                          _assignment(role, s),
                         ],
                       ),
-                      trailing: Text(
-                        role['assignable'] == true
-                            ? s.usersAssignable
-                            : s.usersReserved,
-                      ),
-                    ),
+                      Text(_description('${role['id']}', s)),
+                      _permissions(role),
+                    ],
                   ),
-                )
-                .toList(),
-          )
-        : _roleTable(s),
+                ),
+              )
+          else
+            _roleTable(s),
+          const SizedBox(height: StudioLayout.gap),
+          Text(s.usersRolesHint),
+          Text(s.usersRoleScope),
+        ],
+      );
+    },
   );
+
+  Widget _assignment(Map<String, dynamic> role, AppLocalizations s) =>
+      role['assignable'] == true
+      ? _badge(s.usersAssignable, const Color(0xFF176B36))
+      : _badge(s.usersReserved, const Color(0xFF46556B));
+
+  Widget _permissions(Map<String, dynamic> role) {
+    final values = role['permissions'];
+    return PermissionDetails(
+      key: ValueKey(role['id']),
+      permissions:
+          values is List && values.every((v) => v is String && v.isNotEmpty)
+          ? _strings(values)
+          : null,
+    );
+  }
 
   Widget _roleTable(AppLocalizations s) => Card(
     child: Padding(
@@ -956,47 +983,23 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
           columns: [
             DataColumn(label: Text(s.usersRolesTab)),
             DataColumn(label: Text(s.usersRoleDescription)),
-            DataColumn(label: Text(s.usersPermissions)),
             DataColumn(label: Text(s.usersStatus)),
+            DataColumn(label: Text(s.usersPermissions)),
           ],
           rows: catalog.map((role) {
             final id = '${role['id']}';
             return DataRow(
+              key: ValueKey(id),
               cells: [
-                DataCell(
-                  Text(
-                    _role(id, s),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
+                DataCell(Text(_role(id, s))),
                 DataCell(
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 380),
-                    child: Tooltip(
-                      message: _description(id, s),
-                      child: Text(
-                        _description(id, s),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
+                    child: Text(_description(id, s)),
                   ),
                 ),
-                DataCell(
-                  Text(
-                    _strings(role['permissions']).join(', '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                DataCell(
-                  Text(
-                    role['assignable'] == true
-                        ? s.usersAssignable
-                        : s.usersReserved,
-                  ),
-                ),
+                DataCell(_assignment(role, s)),
+                DataCell(SizedBox(width: 212, child: _permissions(role))),
               ],
             );
           }).toList(),
@@ -1048,7 +1051,7 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
         if (conflicted != null)
           TextButton(
             onPressed: () async {
-              if (await _allowDiscard() && mounted && conflicted != null) {
+              if (await canLeave() && mounted && conflicted != null) {
                 setState(() => _apply(conflicted!));
               }
             },
@@ -1093,4 +1096,60 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
 class _UsersFailure implements Exception {
   const _UsersFailure(this.code);
   final int code;
+}
+
+/// Displays server-reported operation names without changing assignments.
+class PermissionDetails extends StatefulWidget {
+  const PermissionDetails({super.key, required this.permissions});
+  final List<String>? permissions;
+
+  @override
+  State<PermissionDetails> createState() => _PermissionDetailsState();
+}
+
+class _PermissionDetailsState extends State<PermissionDetails> {
+  bool expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppLocalizations.of(context)!;
+    final values = widget.permissions;
+    if (values == null) return Text(s.usersPermissionMissing);
+    if (values.isEmpty) return Text(s.grantNone);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          expanded: expanded,
+          child: TextButton.icon(
+            onPressed: () => setState(() => expanded = !expanded),
+            icon: Icon(expanded ? Icons.expand_less : Icons.expand_more),
+            label: Text('${s.usersPermissionLabel} (${values.length})'),
+          ),
+        ),
+        if (expanded)
+          Padding(
+            padding: const EdgeInsets.only(bottom: StudioLayout.gap),
+            child: Wrap(
+              spacing: StudioLayout.gap,
+              runSpacing: StudioLayout.small,
+              children: [
+                for (final permission in values)
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surfaceContainer,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(StudioLayout.small),
+                      child: Text(permission),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
 }

@@ -541,9 +541,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get semanticQuality => 'Qualità semantica';
 
   @override
-  String get playground => 'Area di prova';
-
-  @override
   String get labLead =>
       'Trova i servizi che possono fornirti il risultato che cerchi.';
 
@@ -1505,7 +1502,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get usersRolesHint =>
-      'I permessi del Registry valgono per tutto il registro, inclusi i provider e le capability futuri.';
+      'I permessi del registro valgono anche per i provider e le capacità future.';
 
   @override
   String get usersRoleAll => 'TUTTI';
@@ -1546,9 +1543,21 @@ class AppLocalizationsIt extends AppLocalizations {
       'Consultazione degli audit riservata a una versione futura.';
 
   @override
-  String usersAdminStatus(String roles, String permissions) {
-    return '$roles · Permessi applicativi $permissions';
-  }
+  String get usersRoleScope =>
+      'Per la ricerca e la revisione contano anche le risorse e le revisioni assegnate.';
+
+  @override
+  String get usersAdminRole => 'Ruolo amministratore';
+
+  @override
+  String get usersPermissionLabel => 'Permessi';
+
+  @override
+  String get usersPermissionMissing => 'Permessi non disponibili';
+
+  @override
+  String get idpLeavePrompt =>
+      'Uscendo perderai le modifiche al provider di identità.';
 
   @override
   String get usersResourceAccess =>
@@ -1655,9 +1664,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get policies => 'Criteri';
-
-  @override
-  String get auditTrail => 'Registro di controllo';
 
   @override
   String versionLabel(String version) {

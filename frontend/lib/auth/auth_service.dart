@@ -126,6 +126,7 @@ class AuthenticationService extends ChangeNotifier {
   bool registryRead = false;
   String? accountState;
   Set<String> effectivePermissions = {};
+  bool administratorPermissionsReported = false;
   Set<String> administratorPermissions = {};
   Set<String> administratorRoles = {};
   Set<String> administratorNavigation = {};
@@ -561,6 +562,7 @@ class AuthenticationService extends ChangeNotifier {
     registryRead = false;
     accountState = null;
     effectivePermissions = {};
+    administratorPermissionsReported = false;
     administratorPermissions = {};
     administratorRoles = {};
     administratorNavigation = {};
@@ -958,6 +960,11 @@ class AuthenticationService extends ChangeNotifier {
     }
     final status = jsonDecode(response.body) as Map<String, dynamic>;
     administratorBootstrap = status['bootstrap'] != false;
+    administratorPermissionsReported =
+        status['permissions'] is List &&
+        (status['permissions'] as List).every(
+          (item) => item is String && item.isNotEmpty,
+        );
     administratorPermissions = (status['permissions'] as List<dynamic>? ?? [])
         .whereType<String>()
         .toSet();

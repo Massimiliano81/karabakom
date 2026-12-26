@@ -10,7 +10,43 @@ import 'package:karabakom_studio/l10n/app_localizations.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+class _Consumer extends AuthenticationService {
+  @override
+  bool get canDiscover => true;
+
+  @override
+  Future<http.Response> discoveryChoices() async => http.Response('{}', 403);
+}
+
 void main() {
+  testWidgets('discovery-only navigation has a single direct destination', (
+    tester,
+  ) async {
+    final auth = _Consumer()..accountState = 'ACTIVE';
+    addTearDown(auth.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: ApplicationShell(
+          authenticationService: auth,
+          onLogout: () async {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Discovery Lab'), findsOneWidget);
+    for (final name in [
+      'Registry',
+      'Playground',
+      'Tools',
+      'Semantic Editor',
+      'Statistics',
+      'Administration',
+    ]) {
+      expect(find.byTooltip(name), findsNothing);
+    }
+  });
+
   testWidgets('Login starts with English text and Material 3 light theme', (
     tester,
   ) async {
@@ -116,11 +152,25 @@ void main() {
     expect(find.text('Artificial Intelligence'), findsNothing);
     expect(find.text('Registry'), findsNothing);
     expect(find.text('OIDC Configuration'), findsOneWidget);
-    await tester.tap(find.byTooltip('User menu'));
+    expect(find.text('Audit Trail'), findsNothing);
+    expect(find.text('Policies'), findsNothing);
+    expect(find.text('Tools'), findsNothing);
+    expect(find.text('No assigned operations'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).first, 'Draft issuer');
     await tester.pumpAndSettle();
-    expect(find.text('Local administrator'), findsOneWidget);
-    await tester.tap(find.text('Sign out'));
-    await tester.pumpAndSettle();
+    for (final action in ['Cancel', 'Discard changes']) {
+      await tester.tap(find.byTooltip('User menu'));
+      await tester.pumpAndSettle();
+      expect(find.text('Local administrator'), findsOneWidget);
+      await tester.tap(find.text('Sign out'));
+      await tester.pumpAndSettle();
+      expect(find.text('Discard unsaved changes?'), findsOneWidget);
+      await tester.tap(find.text(action));
+      await tester.pumpAndSettle();
+      if (action == 'Cancel') {
+        expect(find.text('Draft issuer'), findsOneWidget);
+      }
+    }
     expect(find.text('Administrator secret'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     service.dispose();
@@ -152,6 +202,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('No available destinations'), findsOneWidget);
+    expect(find.text('Tools'), findsNothing);
+    expect(find.text('Semantic Editor'), findsNothing);
     expect(find.text('Artificial Intelligence'), findsNothing);
     expect(find.byIcon(Icons.domain_outlined), findsNothing);
     expect(find.text(label), findsNothing);
@@ -233,6 +285,7 @@ void main() {
     await service.signInAsAdministrator('synthetic');
     await tester.pumpWidget(StudioApp(authenticationService: service));
     await tester.pumpAndSettle();
+    expect(find.text('Permissions unavailable'), findsOneWidget);
     expect(reads, 0);
     await tester.ensureVisible(find.text('Artificial Intelligence'));
     await tester.pumpAndSettle();

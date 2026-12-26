@@ -1088,12 +1088,6 @@ abstract class AppLocalizations {
   /// **'Semantic Quality'**
   String get semanticQuality;
 
-  /// No description provided for @playground.
-  ///
-  /// In en, this message translates to:
-  /// **'Playground'**
-  String get playground;
-
   /// No description provided for @labLead.
   ///
   /// In en, this message translates to:
@@ -2930,11 +2924,35 @@ abstract class AppLocalizations {
   /// **'Audit read is not implemented; this is a reserved future capability.'**
   String get usersAuditorDescription;
 
-  /// No description provided for @usersAdminStatus.
+  /// No description provided for @usersRoleScope.
   ///
   /// In en, this message translates to:
-  /// **'{roles} · Application permissions: {permissions}'**
-  String usersAdminStatus(String roles, String permissions);
+  /// **'Search and review also depend on assigned resources and revisions.'**
+  String get usersRoleScope;
+
+  /// No description provided for @usersAdminRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Administrator role'**
+  String get usersAdminRole;
+
+  /// No description provided for @usersPermissionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions'**
+  String get usersPermissionLabel;
+
+  /// No description provided for @usersPermissionMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions unavailable'**
+  String get usersPermissionMissing;
+
+  /// No description provided for @idpLeavePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaving will discard changes to the identity provider.'**
+  String get idpLeavePrompt;
 
   /// No description provided for @usersResourceAccess.
   ///
@@ -3127,12 +3145,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Policies'**
   String get policies;
-
-  /// No description provided for @auditTrail.
-  ///
-  /// In en, this message translates to:
-  /// **'Audit Trail'**
-  String get auditTrail;
 
   /// No description provided for @versionLabel.
   ///

@@ -42,10 +42,18 @@ class _ApplicationShellState extends State<ApplicationShell> {
   String selected = 'registry';
   final _ai = GlobalKey<AiWorkspaceState>();
 
+  final _users = GlobalKey<UsersRolesScreenState>();
+  final _identity = GlobalKey<IdentityProviderScreenState>();
+
+  Future<bool> _canLeave() =>
+      _ai.currentState?.canLeave() ??
+      _users.currentState?.canLeave() ??
+      _identity.currentState?.canLeave() ??
+      Future.value(true);
+
   Future<void> _select(String value) async {
     if (value == selected) return;
-    final workspace = _ai.currentState;
-    if (workspace != null && !await workspace.canLeave()) return;
+    if (!await _canLeave()) return;
     if (mounted) setState(() => selected = value);
   }
 
@@ -117,7 +125,7 @@ class _ApplicationShellState extends State<ApplicationShell> {
         String label,
         IconData icon, {
         bool selected = false,
-        VoidCallback? onSelected,
+        required VoidCallback onSelected,
       }) {
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: StudioLayout.gap),
@@ -141,19 +149,22 @@ class _ApplicationShellState extends State<ApplicationShell> {
                           ? const TextStyle(fontWeight: FontWeight.w700)
                           : null,
                     ),
-              onTap: onSelected == null
-                  ? null
-                  : () {
-                      if (narrow) Navigator.of(context).pop();
-                      onSelected();
-                    },
+              onTap: () {
+                if (narrow) Navigator.of(context).pop();
+                onSelected();
+              },
             ),
           ),
         );
       }
 
-      Widget group(String label, IconData icon, List<Widget> children) {
-        final isExpanded = !collapsedGroups.contains(label);
+      Widget group(
+        String id,
+        String label,
+        IconData icon,
+        List<Widget> children,
+      ) {
+        final isExpanded = !collapsedGroups.contains(id);
         return Column(
           children: [
             Padding(
@@ -186,10 +197,13 @@ class _ApplicationShellState extends State<ApplicationShell> {
                           isExpanded ? Icons.expand_less : Icons.expand_more,
                         ),
                   onTap: () => setState(() {
-                    if (isExpanded) {
-                      collapsedGroups.add(label);
+                    if (compact) {
+                      expanded = true;
+                      collapsedGroups.remove(id);
+                    } else if (isExpanded) {
+                      collapsedGroups.add(id);
                     } else {
-                      collapsedGroups.remove(label);
+                      collapsedGroups.remove(id);
                     }
                   }),
                 ),
@@ -214,33 +228,37 @@ class _ApplicationShellState extends State<ApplicationShell> {
                 selected: selected == 'registry',
                 onSelected: () => _select('registry'),
               ),
-            group(s.tools, Icons.build_outlined, [
-              item(
-                s.semanticEditor,
-                Icons.edit_outlined,
-                selected: canRegistry && selected == 'editor',
-                onSelected: canRegistry ? () => _select('editor') : null,
-              ),
-              if (canExplore)
-                item(
-                  s.semanticExplorer,
-                  Icons.account_tree_outlined,
-                  selected: selected == 'explorer',
-                  onSelected: () => _select('explorer'),
-                ),
-              if (canRegistry)
-                item(
-                  s.semanticQuality,
-                  Icons.assessment_outlined,
-                  selected: selected == 'quality',
-                  onSelected: () => _select('quality'),
-                ),
-            ]),
-            if (canDiscover)
-              group(s.playground, Icons.science_outlined, [
-                item(s.discoveryLab, Icons.science_outlined,
-                    selected: lab, onSelected: () => _select('lab')),
+            if (canExplore || canRegistry)
+              group('tools', s.tools, Icons.build_outlined, [
+                if (canExplore)
+                  item(
+                    s.semanticExplorer,
+                    Icons.account_tree_outlined,
+                    selected: selected == 'explorer',
+                    onSelected: () => _select('explorer'),
+                  ),
+                if (canRegistry) ...[
+                  item(
+                    s.semanticEditor,
+                    Icons.edit_outlined,
+                    selected: selected == 'editor',
+                    onSelected: () => _select('editor'),
+                  ),
+                  item(
+                    s.semanticQuality,
+                    Icons.assessment_outlined,
+                    selected: selected == 'quality',
+                    onSelected: () => _select('quality'),
+                  ),
+                ],
               ]),
+            if (canDiscover)
+              item(
+                s.discoveryLab,
+                Icons.science_outlined,
+                selected: lab,
+                onSelected: () => _select('lab'),
+              ),
             if (statistics)
               item(
                 s.statsTitle,
@@ -249,42 +267,47 @@ class _ApplicationShellState extends State<ApplicationShell> {
                 onSelected: () => _select('statistics'),
               ),
             if (admin) ...[
-              group(s.administration, Icons.admin_panel_settings_outlined, [
-                item(
-                  s.identityProvider,
-                  Icons.vpn_key_outlined,
-                  selected: selected == 'identity',
-                  onSelected: () => _select('identity'),
-                ),
-                if (usersAvailable)
+              group(
+                'administration',
+                s.administration,
+                Icons.admin_panel_settings_outlined,
+                [
                   item(
-                    s.usersAndRoles,
-                    Icons.group_outlined,
-                    selected: usersSelected,
-                    onSelected: () => _select('users'),
+                    s.identityProvider,
+                    Icons.vpn_key_outlined,
+                    selected: selected == 'identity',
+                    onSelected: () => _select('identity'),
                   ),
-                if (widget.authenticationService.canManageOntologies)
-                  item(
-                    s.ontTitle,
-                    Icons.account_tree_outlined,
-                    selected: selected == 'ontologies',
-                    onSelected: () => _select('ontologies'),
-                  ),
-                if (widget.authenticationService.canManageAiProviders)
-                  item(
-                    s.aiAdministration,
-                    Icons.hub_outlined,
-                    selected: selected == 'ai',
-                    onSelected: () => _select('ai'),
-                  ),
-                item(
-                  s.policies,
-                  Icons.policy_outlined,
-                  selected: selected == 'policies',
-                  onSelected: usersAvailable ? () => _select('policies') : null,
-                ),
-                item(s.auditTrail, Icons.history_outlined),
-              ]),
+                  if (usersAvailable)
+                    item(
+                      s.usersAndRoles,
+                      Icons.group_outlined,
+                      selected: usersSelected,
+                      onSelected: () => _select('users'),
+                    ),
+                  if (widget.authenticationService.canManageOntologies)
+                    item(
+                      s.ontTitle,
+                      Icons.account_tree_outlined,
+                      selected: selected == 'ontologies',
+                      onSelected: () => _select('ontologies'),
+                    ),
+                  if (widget.authenticationService.canManageAiProviders)
+                    item(
+                      s.aiAdministration,
+                      Icons.hub_outlined,
+                      selected: selected == 'ai',
+                      onSelected: () => _select('ai'),
+                    ),
+                  if (usersAvailable)
+                    item(
+                      s.policies,
+                      Icons.policy_outlined,
+                      selected: selected == 'policies',
+                      onSelected: () => _select('policies'),
+                    ),
+                ],
+              ),
             ],
           ],
         ),
@@ -380,9 +403,7 @@ class _ApplicationShellState extends State<ApplicationShell> {
               style: menuStyle,
               tooltip: s.userMenu,
               onSelected: (value) async {
-                if (value == 'logout' &&
-                    (await _ai.currentState?.canLeave() ?? true) &&
-                    mounted) {
+                if (value == 'logout' && await _canLeave() && mounted) {
                   await widget.onLogout();
                 }
               },
@@ -502,25 +523,33 @@ class _ApplicationShellState extends State<ApplicationShell> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              s.usersAdminStatus(
-                                widget.authenticationService.administratorRoles
-                                        .contains('ALL')
-                                    ? s.usersRoleAll
-                                    : s.usersUnavailable,
-                                adminPermissions.isEmpty
-                                    ? s.usersUnavailable
-                                    : adminPermissions.join(', '),
-                              ),
-                              style: Theme.of(context).textTheme.bodySmall,
+                            Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: StudioLayout.section,
+                              children: [
+                                Text(
+                                  '${s.usersAdminRole} · ${widget.authenticationService.administratorRoles.contains("ALL") ? s.usersRoleAll : s.usersUnavailable}',
+                                ),
+                                PermissionDetails(
+                                  key: ValueKey(usersSelected),
+                                  permissions:
+                                      widget
+                                          .authenticationService
+                                          .administratorPermissionsReported
+                                      ? adminPermissions
+                                      : null,
+                                ),
+                              ],
                             ),
                             const SizedBox(height: 12),
                             usersSelected && usersAvailable
                                 ? UsersRolesScreen(
+                                    key: _users,
                                     authenticationService:
                                         widget.authenticationService,
                                   )
                                 : IdentityProviderScreen(
+                                    key: _identity,
                                     authenticationService:
                                         widget.authenticationService,
                                   ),

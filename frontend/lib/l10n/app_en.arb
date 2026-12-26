@@ -165,7 +165,6 @@
   "qualityIssue": "The association needs review.",
   "qualityProposed": "Proposed meaning",
   "semanticQuality": "Semantic Quality",
-  "playground": "Playground",
   "labLead": "Find services that can provide the result you need.",
   "labOutput": "What do you need?",
   "labInput": "What do you already have?",
@@ -479,17 +478,11 @@
   "usersReviewerDescription": "Independent mapping review. Registry approval is separate.",
   "usersConsumerDescription": "Discovery and capability inspection within assigned resources.",
   "usersAuditorDescription": "Audit read is not implemented; this is a reserved future capability.",
-  "usersAdminStatus": "{roles} · Application permissions: {permissions}",
-  "@usersAdminStatus": {
-    "placeholders": {
-      "roles": {
-        "type": "String"
-      },
-      "permissions": {
-        "type": "String"
-      }
-    }
-  },
+  "usersRoleScope": "Search and review also depend on assigned resources and revisions.",
+  "usersAdminRole": "Administrator role",
+  "usersPermissionLabel": "Permissions",
+  "usersPermissionMissing": "Permissions unavailable",
+  "idpLeavePrompt": "Leaving will discard changes to the identity provider.",
   "usersResourceAccess": "Discovery and mapping review",
   "usersResourceHint": "These operations require separate resource or revision assignments.",
   "usersRegistryResources": "Registry resources",
@@ -522,7 +515,6 @@
   "usersRestrictedMessage": "Your active account has no currently usable application permissions.",
   "usersCheckAccess": "Check access",
   "policies": "Policies",
-  "auditTrail": "Audit Trail",
   "versionLabel": "Version {version}",
   "@versionLabel": {
     "placeholders": {

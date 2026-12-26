@@ -535,9 +535,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get semanticQuality => 'Semantic Quality';
 
   @override
-  String get playground => 'Playground';
-
-  @override
   String get labLead => 'Find services that can provide the result you need.';
 
   @override
@@ -1532,9 +1529,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'Audit read is not implemented; this is a reserved future capability.';
 
   @override
-  String usersAdminStatus(String roles, String permissions) {
-    return '$roles · Application permissions: $permissions';
-  }
+  String get usersRoleScope =>
+      'Search and review also depend on assigned resources and revisions.';
+
+  @override
+  String get usersAdminRole => 'Administrator role';
+
+  @override
+  String get usersPermissionLabel => 'Permissions';
+
+  @override
+  String get usersPermissionMissing => 'Permissions unavailable';
+
+  @override
+  String get idpLeavePrompt =>
+      'Leaving will discard changes to the identity provider.';
 
   @override
   String get usersResourceAccess => 'Discovery and mapping review';
@@ -1640,9 +1649,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get policies => 'Policies';
-
-  @override
-  String get auditTrail => 'Audit Trail';
 
   @override
   String versionLabel(String version) {
