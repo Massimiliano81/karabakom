@@ -6,6 +6,34 @@ The publication harness is shared with the historical scenarios. It takes
 these sources explicitly and creates a fresh registry. Existing D and G data
 stay in their own volumes. Missing showcase files fail preparation.
 
+## Explore the snapshot
+
+The [fictional readings and work orders](scenarios.json) are fixed at 17 December
+2026, 11:00 UTC. Three plants each have two lines and two machines per line.
+Vibration is in mm/s and bearing temperature in degrees Celsius. Assessments
+are recorded examples with equipment-specific context. No thresholds are inferred.
+
+From the repository root with Python 3.10 or later, list the fleet and then
+inspect an individual sequence of requests and responses.
+
+```sh
+python -B demo/manufacturing/scenarios.py
+python -B demo/manufacturing/scenarios.py --equipment EQ-P204
+```
+
+| Equipment | What to look for |
+| --- | --- |
+| EQ-C205 | A stable conveyor stays under observation. No plan or order follows. |
+| EQ-E502 | The extractor has a proposed preventive plan with no order. |
+| EQ-S501 | An open corrective order has no scheduled start. |
+| EQ-P204 | A two-hour bearing inspection fits the 06:00–08:00 UTC window on 18 December. |
+| EQ-P801 | A spare bench allows medium work priority despite high diagnostic severity. |
+
+For a scheduled order the start is the beginning of the available window.
+The equipment ID accompanies the assessment. Order creation is a separate
+example of an authorized request. The lookup uses API 2.1.0.
+These examples are local to the demo and are never inserted as Registry data.
+
 ## What the contracts mean
 
 1. List equipment by plant and production line. Each returned record identifies
@@ -27,3 +55,7 @@ this phase. Never mount the preparation directory or its signing keys in Studio.
 
 Run `python -B tests/studio_demo/test_showcase.py` from the repository root
 to check handoffs and API revisions without starting a server.
+
+The full offline contract check additionally uses Python `jsonschema[format]`
+4.18 or later for tests only. Run `python -B -m unittest discover -s tests/studio_demo`.
+The demo itself uses the standard library.

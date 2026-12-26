@@ -1,0 +1,303 @@
+{
+  "asOf": "2026-12-17T11:00:00Z",
+  "lines": [
+    {
+      "plantId": "PLANT-01",
+      "plantName": "North Manufacturing Plant",
+      "productionLineId": "LINE-03",
+      "productionLineName": "Packaging Line 3",
+      "equipment": [
+        {
+          "equipmentId": "EQ-P204",
+          "equipmentName": "Cooling Water Pump P-204",
+          "equipmentType": "Centrifugal pump",
+          "manufacturerName": "Northstar Industrial Systems",
+          "measuredAt": "2026-12-17T07:00:00Z",
+          "vibration": 8.2,
+          "bearingTemperature": 84.5,
+          "equipmentCondition": "Degraded",
+          "diagnosticSeverity": "High",
+          "diagnosticAssessmentText": "Drive-end vibration and temperature rose together. Bearing wear is suspected. The standby pump is carrying the load.",
+          "recommendedAction": "Inspect the drive-end bearing and replace it if wear is confirmed.",
+          "maintenancePriority": "High",
+          "mode": "Corrective",
+          "estimatedDurationMinutes": 120,
+          "maintenancePlanDescription": "Inspect P-204, allow for bearing replacement and verify vibration before returning to service.",
+          "maintenanceWindow": {
+            "availableFrom": "2026-12-18T06:00:00Z",
+            "availableUntil": "2026-12-18T08:00:00Z"
+          },
+          "order": {
+            "workOrderId": "WO-2026-00482",
+            "createdAt": "2026-12-17T10:00:00Z",
+            "status": "Scheduled"
+          }
+        },
+        {
+          "equipmentId": "EQ-C205",
+          "equipmentName": "Carton Conveyor C-205",
+          "equipmentType": "Belt conveyor",
+          "manufacturerName": "Ridgeway Motion",
+          "measuredAt": "2026-12-17T07:12:00Z",
+          "vibration": 1.3,
+          "bearingTemperature": 36.2,
+          "equipmentCondition": "Normal",
+          "diagnosticSeverity": "Low",
+          "diagnosticAssessmentText": "The drive roller remains within its usual operating range.",
+          "recommendedAction": "Continue routine roller monitoring.",
+          "maintenancePriority": "Low",
+          "mode": "Monitor"
+        }
+      ]
+    },
+    {
+      "plantId": "PLANT-01",
+      "plantName": "North Manufacturing Plant",
+      "productionLineId": "LINE-04",
+      "productionLineName": "Filling Line 4",
+      "equipment": [
+        {
+          "equipmentId": "EQ-M401",
+          "equipmentName": "Filler Drive M-401",
+          "equipmentType": "Electric motor",
+          "manufacturerName": "Ridgeway Motion",
+          "measuredAt": "2026-12-17T07:24:00Z",
+          "vibration": 3.6,
+          "bearingTemperature": 58.4,
+          "equipmentCondition": "Watch",
+          "diagnosticSeverity": "Medium",
+          "diagnosticAssessmentText": "A gradual rise in vibration after the last format change suggests a coupling check.",
+          "recommendedAction": "Check coupling alignment during the next format change.",
+          "maintenancePriority": "Medium",
+          "mode": "Preventive",
+          "estimatedDurationMinutes": 45,
+          "maintenancePlanDescription": "Check M-401 alignment and record a new vibration baseline.",
+          "maintenanceWindow": {
+            "availableFrom": "2026-12-18T12:00:00Z",
+            "availableUntil": "2026-12-18T13:00:00Z"
+          },
+          "order": {
+            "workOrderId": "WO-2026-00483",
+            "createdAt": "2026-12-17T10:07:00Z",
+            "status": "Scheduled"
+          }
+        },
+        {
+          "equipmentId": "EQ-P402",
+          "equipmentName": "Rinse Pump P-402",
+          "equipmentType": "Centrifugal pump",
+          "manufacturerName": "Northstar Industrial Systems",
+          "measuredAt": "2026-12-17T07:36:00Z",
+          "vibration": 1.8,
+          "bearingTemperature": 43.7,
+          "equipmentCondition": "Normal",
+          "diagnosticSeverity": "Low",
+          "diagnosticAssessmentText": "Bearing temperature and vibration are stable at the current rinse flow.",
+          "recommendedAction": "Keep the standard inspection interval.",
+          "maintenancePriority": "Low",
+          "mode": "Monitor"
+        }
+      ]
+    },
+    {
+      "plantId": "PLANT-02",
+      "plantName": "East Components Plant",
+      "productionLineId": "LINE-05",
+      "productionLineName": "Machining Cell 5",
+      "equipment": [
+        {
+          "equipmentId": "EQ-S501",
+          "equipmentName": "Milling Spindle S-501",
+          "equipmentType": "Machine tool spindle",
+          "manufacturerName": "Aster Precision",
+          "measuredAt": "2026-12-17T08:00:00Z",
+          "vibration": 6.9,
+          "bearingTemperature": 77.1,
+          "equipmentCondition": "Degraded",
+          "diagnosticSeverity": "High",
+          "diagnosticAssessmentText": "A new vibration peak coincides with poor surface finish. The spindle is out of service.",
+          "recommendedAction": "Inspect the spindle assembly and check runout.",
+          "maintenancePriority": "High",
+          "mode": "Corrective",
+          "estimatedDurationMinutes": 180,
+          "maintenancePlanDescription": "Measure S-501 runout, inspect the bearings and verify the finish on a sample part.",
+          "order": {
+            "workOrderId": "WO-2026-00484",
+            "createdAt": "2026-12-17T10:14:00Z",
+            "status": "Open"
+          }
+        },
+        {
+          "equipmentId": "EQ-E502",
+          "equipmentName": "Mist Extractor E-502",
+          "equipmentType": "Extraction fan",
+          "manufacturerName": "Windmere Air",
+          "measuredAt": "2026-12-17T08:12:00Z",
+          "vibration": 3.1,
+          "bearingTemperature": 48.2,
+          "equipmentCondition": "Watch",
+          "diagnosticSeverity": "Medium",
+          "diagnosticAssessmentText": "Slowly increasing fan vibration suggests deposits on the impeller.",
+          "recommendedAction": "Inspect the impeller for deposits at the next planned stop.",
+          "maintenancePriority": "Low",
+          "mode": "Preventive",
+          "estimatedDurationMinutes": 30,
+          "maintenancePlanDescription": "Inspect and clean E-502, then compare vibration with its baseline.",
+          "maintenanceWindow": {
+            "availableFrom": "2026-12-19T07:00:00Z",
+            "availableUntil": "2026-12-19T08:00:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "plantId": "PLANT-02",
+      "plantName": "East Components Plant",
+      "productionLineId": "LINE-06",
+      "productionLineName": "Surface Finishing Line 6",
+      "equipment": [
+        {
+          "equipmentId": "EQ-F601",
+          "equipmentName": "Drying Fan F-601",
+          "equipmentType": "Recirculation fan",
+          "manufacturerName": "Windmere Air",
+          "measuredAt": "2026-12-17T08:24:00Z",
+          "vibration": 1.5,
+          "bearingTemperature": 62.4,
+          "equipmentCondition": "Normal",
+          "diagnosticSeverity": "Low",
+          "diagnosticAssessmentText": "The temperature is typical for the heated enclosure. No vibration trend is apparent.",
+          "recommendedAction": "Continue the usual trend review.",
+          "maintenancePriority": "Low",
+          "mode": "Monitor"
+        },
+        {
+          "equipmentId": "EQ-G602",
+          "equipmentName": "Transfer Gearbox G-602",
+          "equipmentType": "Helical gearbox",
+          "manufacturerName": "Ridgeway Motion",
+          "measuredAt": "2026-12-17T08:36:00Z",
+          "vibration": 7.4,
+          "bearingTemperature": 81.3,
+          "equipmentCondition": "Degraded",
+          "diagnosticSeverity": "High",
+          "diagnosticAssessmentText": "Intermittent knocking accompanies rising vibration. The transfer drive has been stopped.",
+          "recommendedAction": "Inspect the gear train and oil condition.",
+          "maintenancePriority": "High",
+          "mode": "Corrective",
+          "estimatedDurationMinutes": 150,
+          "maintenancePlanDescription": "Inspect G-602 gears and lubricant and verify operation under a controlled load.",
+          "maintenanceWindow": {
+            "availableFrom": "2026-12-18T08:30:00Z",
+            "availableUntil": "2026-12-18T11:30:00Z"
+          },
+          "order": {
+            "workOrderId": "WO-2026-00485",
+            "createdAt": "2026-12-17T10:21:00Z",
+            "status": "Scheduled"
+          }
+        }
+      ]
+    },
+    {
+      "plantId": "PLANT-03",
+      "plantName": "South Assembly Plant",
+      "productionLineId": "LINE-07",
+      "productionLineName": "Assembly Line 7",
+      "equipment": [
+        {
+          "equipmentId": "EQ-C701",
+          "equipmentName": "Pallet Conveyor C-701",
+          "equipmentType": "Chain conveyor",
+          "manufacturerName": "Ridgeway Motion",
+          "measuredAt": "2026-12-17T09:00:00Z",
+          "vibration": 3.8,
+          "bearingTemperature": 52.6,
+          "equipmentCondition": "Watch",
+          "diagnosticSeverity": "Medium",
+          "diagnosticAssessmentText": "Periodic vibration follows the chain cycle. The conveyor still indexes correctly.",
+          "recommendedAction": "Check chain tension and sprocket wear.",
+          "maintenancePriority": "Medium",
+          "mode": "Preventive",
+          "estimatedDurationMinutes": 60,
+          "maintenancePlanDescription": "Inspect C-701 chain tension and verify indexing after adjustment.",
+          "order": {
+            "workOrderId": "WO-2026-00486",
+            "createdAt": "2026-12-17T10:28:00Z",
+            "status": "Open"
+          }
+        },
+        {
+          "equipmentId": "EQ-B702",
+          "equipmentName": "Vacuum Blower B-702",
+          "equipmentType": "Rotary blower",
+          "manufacturerName": "Windmere Air",
+          "measuredAt": "2026-12-17T09:12:00Z",
+          "vibration": 2.2,
+          "bearingTemperature": 56.8,
+          "equipmentCondition": "Normal",
+          "diagnosticSeverity": "Low",
+          "diagnosticAssessmentText": "Vibration is stable and the blower maintains its usual vacuum level.",
+          "recommendedAction": "Continue routine condition checks.",
+          "maintenancePriority": "Low",
+          "mode": "Monitor"
+        }
+      ]
+    },
+    {
+      "plantId": "PLANT-03",
+      "plantName": "South Assembly Plant",
+      "productionLineId": "LINE-08",
+      "productionLineName": "Endurance Test Line 8",
+      "equipment": [
+        {
+          "equipmentId": "EQ-P801",
+          "equipmentName": "Test Loop Pump P-801",
+          "equipmentType": "Circulation pump",
+          "manufacturerName": "Northstar Industrial Systems",
+          "measuredAt": "2026-12-17T09:24:00Z",
+          "vibration": 7.8,
+          "bearingTemperature": 79.7,
+          "equipmentCondition": "Degraded",
+          "diagnosticSeverity": "High",
+          "diagnosticAssessmentText": "A sharp change in vibration under load prompted a stop. A spare test bench is available.",
+          "recommendedAction": "Inspect the coupling and bearings before reuse.",
+          "maintenancePriority": "Medium",
+          "mode": "Corrective",
+          "estimatedDurationMinutes": 90,
+          "maintenancePlanDescription": "Inspect P-801 and verify the test loop flow before releasing the bench.",
+          "maintenanceWindow": {
+            "availableFrom": "2026-12-19T09:00:00Z",
+            "availableUntil": "2026-12-19T11:00:00Z"
+          },
+          "order": {
+            "workOrderId": "WO-2026-00487",
+            "createdAt": "2026-12-17T10:35:00Z",
+            "status": "Scheduled"
+          }
+        },
+        {
+          "equipmentId": "EQ-M802",
+          "equipmentName": "Dynamometer Motor M-802",
+          "equipmentType": "Electric motor",
+          "manufacturerName": "Aster Precision",
+          "measuredAt": "2026-12-17T09:36:00Z",
+          "vibration": 3.4,
+          "bearingTemperature": 60.9,
+          "equipmentCondition": "Watch",
+          "diagnosticSeverity": "Medium",
+          "diagnosticAssessmentText": "Temperature has drifted upward across comparable duty cycles. Cooling airflow needs review.",
+          "recommendedAction": "Check the cooling path during the next calibration stop.",
+          "maintenancePriority": "Medium",
+          "mode": "Preventive",
+          "estimatedDurationMinutes": 40,
+          "maintenancePlanDescription": "Inspect M-802 cooling passages and compare temperatures at the reference load.",
+          "maintenanceWindow": {
+            "availableFrom": "2026-12-19T13:00:00Z",
+            "availableUntil": "2026-12-19T14:00:00Z"
+          }
+        }
+      ]
+    }
+  ]
+}

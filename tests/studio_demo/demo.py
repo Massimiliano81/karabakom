@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import urllib.request
 
@@ -101,6 +102,12 @@ def copy_volume(server, source, target):
     print("Verified cold copy:", target)
 
 
+def scenarios(equipment=None):
+    options = ["--equipment", equipment] if equipment is not None else []
+    subprocess.run([sys.executable, "-B", ROOT / "demo/manufacturing/scenarios.py", *options],
+                   check=True)
+
+
 def rehearse(retain=False, offerings_only=False, queues=False):
     env = {k: v for k, v in os.environ.items() if not k.startswith(
         ("D40_", "D46_", "D36B_", "R13B_", "AR72_", "CP6_"))}
@@ -108,6 +115,8 @@ def rehearse(retain=False, offerings_only=False, queues=False):
         if queues:
             raise ValueError("Historical queues are test data")
         env.pop("AR1012_SCALE", None)
+        if not offerings_only:
+            scenarios()
     mvn = "mvn.cmd" if os.name == "nt" else "mvn"
     subprocess.run([mvn, "-B", "-ntp", "-pl", "libraries/karabakom-server", "-am",
                     "package", "-Dtest=" + TEST, "-Dsurefire.failIfNoSpecifiedTests=false"],
@@ -121,7 +130,6 @@ def rehearse(retain=False, offerings_only=False, queues=False):
     if offerings_only:
         print("Three offering scenarios passed. Live Registry unchanged.")
         return
-    import sys
     from contextlib import nullcontext
     base = Path.home() / ".karabakom-demo"
     if retain:
@@ -146,9 +154,14 @@ def rehearse(retain=False, offerings_only=False, queues=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices="status start stop verify snapshot restore rehearse populate offerings".split())
+    parser.add_argument("action", choices="status start stop verify snapshot restore rehearse populate offerings scenarios".split())
     parser.add_argument("--snapshot")
+    parser.add_argument("--equipment")
     args = parser.parse_args()
+    if args.action == "scenarios":
+        return scenarios(args.equipment)
+    if args.equipment is not None:
+        parser.error("--equipment requires scenarios")
     if args.action in ("rehearse", "populate", "offerings"):
         return rehearse(args.action == "populate", args.action == "offerings")
     server = inspect_server()

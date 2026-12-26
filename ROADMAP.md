@@ -2,14 +2,14 @@
 
 ## Manufacturing demo before R3
 
-**26 December 2026 · Plan approved. DEMO.2 in review.**
+**26 December 2026 · DEMO.2 accepted with documented limitations. DEMO.3 in review.**
 
 | Step | Scope | State |
 | --- | --- | --- |
 | DEMO.1 | Audit contracts, terminology and artificial queue entries | Complete |
-| DEMO.2 | [Separate showcase sources](demo/manufacturing/README.md), align diagnostic handoffs, required fields and work order revisions | In review |
-| DEMO.3 | Add varied, realistic equipment and consistent operational examples | Next |
-| DEMO.4 | Prepare meaningful approval and Triage cases | Planned |
+| DEMO.2 | [Separate showcase sources](demo/manufacturing/README.md), align diagnostic handoffs, required fields and work order revisions | Accepted with limitations |
+| DEMO.3 | [Offline manufacturing scenarios](demo/manufacturing/README.md#explore-the-snapshot) across three plants, six lines and twelve machines | In review |
+| DEMO.4 | Prepare meaningful approval and Triage cases | Next |
 | DEMO.5 | Verify provider availability and live discovery | Planned |
 | DEMO.6 | Verify the integrated demonstration | Planned |
 

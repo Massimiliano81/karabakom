@@ -2,6 +2,17 @@
 
 ## Showcase
 
+Preview the [offline examples](../../demo/manufacturing/README.md#explore-the-snapshot)
+without Docker or a running server. These read-only commands work before setup.
+
+```powershell
+.\demo.ps1 scenarios
+.\demo.ps1 scenarios --equipment EQ-P204
+```
+
+Showcase preparation also checks the snapshot for inconsistent IDs, dates
+and schedules. The historical D and G preparations ignore the snapshot.
+
 Use a fresh PowerShell session with the prerequisites below. Set the profile
 for the whole session. The [showcase sources](../../demo/manufacturing/README.md)
 are independent of the historical D and G scenarios. Leave AR1012_WALKTHROUGH unset.
