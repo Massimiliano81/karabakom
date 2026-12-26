@@ -50,8 +50,42 @@ These examples are local to the demo and are never inserted as Registry data.
    creation timestamp to lookup, matching the creation response.
 
 The registry describes these operations. The addresses are placeholders.
-There are no live readings, executed orders or simulated approval queues in
-this phase. Never mount the preparation directory or its signing keys in Studio.
+The readings and order examples are offline. Never mount the preparation
+directory or its signing keys in Studio.
+
+## Review a maintenance update
+
+A fresh showcase starts with the published 2.1.0 API. The provider submits
+one proposed 2.2.0 revision assembled from the [two order operations](maintenance-management-openapi-v2.json)
+and [three proposed extensions](review-paths.json). The Registry qualifies
+each operation. The preparation checks the stored decisions after reopening
+the store and leaves human decisions untouched.
+
+In **Approvals**, inspect the two pending operations from
+`maintenance-management-api` before making any changes.
+
+| Operation | What to check |
+| --- | --- |
+| Create maintenance work order | The creation contract is carried forward. Priority is the urgency of work and the creation response includes its timestamp. |
+| Get maintenance work order | The optional creation time now appears on lookup too. It is separate from the planned start. |
+
+In **Triage**, open the single registration and inspect its three blocked
+operations. Two have unresolved meaning and one has an incomplete contract.
+The following explanations describe the source issues. Studio may group
+different semantic issues under the same reason.
+
+| Operation | Question for the provider |
+| --- | --- |
+| Get maintenance status | Does “status” refer to the order or the equipment? Name the state explicitly and declare its possible values. |
+| Record maintenance completion | The external form reference does not describe the submitted fields. Include the completion report schema in the request and resubmit. |
+| Get equipment maintenance priority | The field says priority but its description and annotation refer to diagnostic severity. Which value does the service actually return? |
+
+Use EQ-P801 to explain the last case. The pump has a high diagnostic severity
+and medium work priority because another bench is available. Both fields use
+the same three labels. Substituting one for the other changes the decision.
+The three incomplete proposals remain private. Provider corrections require
+a new submission. No automatic confirmation or artificial queue entries
+are used for this update.
 
 Run `python -B tests/studio_demo/test_showcase.py` from the repository root
 to check handoffs and API revisions without starting a server.

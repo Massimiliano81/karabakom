@@ -238,7 +238,7 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
                 run("D40IndustrialFixture", "measure-collection", installation)
                 run("PackagedDiscoveryBounds", installation, "industrial")
             if showcase:
-                run("D40IndustrialFixture", "studio-issuer", installation)
+                run("D40IndustrialFixture", "showcase-queues", installation, sources)
             if os.getenv("STUDIO_DEMO_QUEUES") == "1":
                 run("D40IndustrialFixture", "studio-queues", installation, HERE / "d40-industrial")
             print("D40_INDUSTRIAL_CAPTURE_FIXTURE publishedOrigins=4 successor=deferred", flush=True)

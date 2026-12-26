@@ -22,6 +22,12 @@ $env:KARABAKOM_DEMO_PROFILE = 'showcase'
 .\demo.ps1 rehearse
 ```
 
+The [maintenance review](../../demo/manufacturing/README.md#review-a-maintenance-update)
+should report `STUDIO_QUEUES pending=2 triage=3`. Expect one registration
+containing three blocked operations in Triage. Use a human account with the
+appropriate Registry Operator and Semantic Steward permissions. The local
+administrator manages roles. Preparation does not grant them to a live user.
+
 Rehearsal is disposable. To use the dedicated Windows host, first return to
 the original configured server. Run each step separately and stop on error.
 Prepare once only. Resume switches servers and upgrade builds a Studio clone.
@@ -31,6 +37,10 @@ Prepare once only. Resume switches servers and upgrade builds a Studio clone.
 .\demo.ps1 live resume
 .\demo.ps1 upgrade
 ```
+
+An existing showcase keeps its original data. Resume and upgrade do not
+seed the new queues. Use a fresh isolated installation to see these examples
+and preserve existing volumes.
 
 The source is `karabakom-ar1010-manufacturing-showcase` and the clone adds
 `-studio`. To return from the clone run `.\demo.ps1 live rollback`, then

@@ -1037,14 +1037,9 @@ public final class D40IndustrialFixture {
         return issuer;
     }
 
-    private static void studioQueues(Path dir, Path sources) throws Exception {
-        String issuer = studioIssuer(dir);
-        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
-        var doc = com.google.gson.JsonParser.parseString(Files.readString(
-                sources.resolve("maintenance-management-openapi-v2.json"))).getAsJsonObject();
+    private static void historicalPaths(com.google.gson.JsonObject doc, boolean walkthrough) {
         var operation = doc.getAsJsonObject("paths").getAsJsonObject("/maintenance/work-orders/{workOrderId}")
                 .getAsJsonObject("get");
-        boolean walkthrough = "1".equals(System.getenv("AR1012_WALKTHROUGH"));
         if (walkthrough) {
             var paths = doc.getAsJsonObject("paths");
             var template = paths.getAsJsonObject("/maintenance/work-orders/{workOrderId}");
@@ -1074,6 +1069,54 @@ public final class D40IndustrialFixture {
             operation.remove("summary");
             operation.addProperty("description","Locate fixture");
         }
+    }
+
+    private static Map<String,String> showcasePaths(com.google.gson.JsonObject doc, Path sources) throws Exception {
+        var paths = doc.getAsJsonObject("paths");
+        var additions = com.google.gson.JsonParser.parseString(
+                Files.readString(sources.resolve("review-paths.json"))).getAsJsonObject();
+        for (var entry : additions.entrySet()) {
+            if (paths.has(entry.getKey())) throw new IllegalArgumentException("Duplicate maintenance path");
+            paths.add(entry.getKey(),entry.getValue());
+        }
+        var contract = new org.karabakom.integration.OpenApiAdapter(true).normalizeContract(
+                source("openapi"),"2.2.0",doc.toString().getBytes(StandardCharsets.UTF_8));
+        var names = new java.util.HashMap<String,String>();
+        for (var operation : contract.operations())
+            names.put(operation.identity(),operation.attributes().get("operationId"));
+        return names;
+    }
+
+    private static void verifyShowcase(RegistryJournal journal, UUID receipt, Map<String,String> results,
+                                       Set<UUID> reviews) {
+        var expected = Map.of(
+                "createMaintenanceWorkOrder","PENDING_CONFIRMATION",
+                "getMaintenanceWorkOrder","PENDING_CONFIRMATION",
+                "getMaintenanceStatus","UNRESOLVED_SEMANTIC_TARGET",
+                "getEquipmentMaintenancePriority","UNRESOLVED_SEMANTIC_TARGET",
+                "recordMaintenanceCompletion","INCOMPLETE_TECHNICAL_CONTRACT");
+        if (!expected.equals(results) || reviews.size()!=2)
+            throw new AssertionError("Unexpected showcase results "+results);
+        var pending = journal.pendingPage("PENDING_CONFIRMATION",null,3,id -> true,
+                new org.karabakom.persistence.ProviderReadBudget());
+        // The raw Triage index also contains fully resolved multi-operation submissions.
+        var group = journal.qualification(receipt).orElseThrow();
+        var summary = com.google.gson.JsonParser.parseString(group.evidence()).getAsJsonObject();
+        if (!reviews.equals(Set.copyOf(pending)) || !"OFFERING_RESULTS".equals(group.state())
+                || summary.get("triage").getAsInt()!=3 || summary.get("acceptance").getAsInt()!=2
+                || journal.confirmation(receipt).isPresent() || journal.latest(receipt).isPresent())
+            throw new AssertionError("Expected two reviews and one grouped Triage registration");
+        System.out.println("SHOWCASE_REVIEW "+new java.util.TreeMap<>(results));
+    }
+
+    private static void studioQueues(Path dir, Path sources, boolean showcase) throws Exception {
+        String issuer = studioIssuer(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        var doc = com.google.gson.JsonParser.parseString(Files.readString(
+                sources.resolve("maintenance-management-openapi-v2.json"))).getAsJsonObject();
+        boolean walkthrough = !showcase && "1".equals(System.getenv("AR1012_WALKTHROUGH"));
+        Map<String,String> names = showcase ? showcasePaths(doc,sources) : Map.of();
+        if (!showcase) historicalPaths(doc,walkthrough);
         UUID receipt;
         try (var service = RegistrationService.open(dir)) {
             var provider = service.authenticate(RegistrationCheck.token(key,"maintenance-management-api-client",
@@ -1090,28 +1133,41 @@ public final class D40IndustrialFixture {
             var generation = page.generation();
             int pending = 0, triage = 0;
             var ids = new TreeSet<String>();
+            var results = new java.util.HashMap<String,String>();
+            var reviews = new TreeSet<UUID>();
             do {
                 for (var item : page.items()) {
                     if (!ids.add(item.offeringId())) throw new AssertionError("Repeated offering");
-                    if ("TRIAGE".equals(item.outcome()) && "UNRESOLVED_SEMANTIC_TARGET".equals(item.reason())) triage++;
-                    else if ("ACCEPTANCE".equals(item.outcome()) && item.reviewId()!=null
+                    String result;
+                    if ("TRIAGE".equals(item.outcome()) && item.reviewId()==null
+                            && ("UNRESOLVED_SEMANTIC_TARGET".equals(item.reason())
+                            || showcase && "INCOMPLETE_TECHNICAL_CONTRACT".equals(item.reason()))) {
+                        triage++;
+                        result = item.reason();
+                    } else if ("ACCEPTANCE".equals(item.outcome()) && item.reviewId()!=null
                             && "PENDING_CONFIRMATION".equals(journal.qualification(item.reviewId()).orElseThrow().state())
-                            && journal.confirmation(item.reviewId()).isEmpty() && journal.latest(item.reviewId()).isEmpty())
+                            && journal.confirmation(item.reviewId()).isEmpty() && journal.latest(item.reviewId()).isEmpty()) {
                         pending++;
-                    else throw new AssertionError("Unexpected offering state "+item.reason());
+                        reviews.add(item.reviewId());
+                        result = "PENDING_CONFIRMATION";
+                    } else throw new AssertionError("Unexpected offering state "+item.reason());
+                    if (showcase && results.put(names.get(item.selector()),result)!=null)
+                        throw new AssertionError("Repeated showcase operation");
                 }
                 page = page.nextOffset()==null ? null : journal.offeringPage(receipt,generation,page.nextOffset());
             } while (page!=null);
-            if (pending!=(walkthrough ? 97 : 1) || triage!=(walkthrough ? 3 : 1)
-                    || journal.approvalPolicy().automaticApprovals())
+            if (journal.approvalPolicy().automaticApprovals())
+                throw new AssertionError("Expected manual confirmation");
+            if (showcase) verifyShowcase(journal,receipt,results,reviews);
+            else if (pending!=(walkthrough ? 97 : 1) || triage!=(walkthrough ? 3 : 1))
                 throw new AssertionError("Unexpected queues pending="+pending+" triage="+triage);
             System.out.println("STUDIO_QUEUES pending="+pending+" triage="+triage+" receipt="+receipt);
         }
     }
 
     public static void main(String[] args) throws Exception {
-        if (args[0].equals("studio-issuer")) { studioIssuer(Path.of(args[1])); return; }
-        if (args[0].equals("studio-queues")) { studioQueues(Path.of(args[1]),Path.of(args[2])); return; }
+        if (args[0].equals("showcase-queues")) { studioQueues(Path.of(args[1]),Path.of(args[2]),true); return; }
+        if (args[0].equals("studio-queues")) { studioQueues(Path.of(args[1]),Path.of(args[2]),false); return; }
         var dir = Path.of(args[1]);
         var sources = args.length > 2 ? Path.of(args[2]) : null;
         if (args[0].equals("prepare")) prepare(dir,sources);

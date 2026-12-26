@@ -1,0 +1,81 @@
+{
+  "/maintenance/work-orders/{workOrderId}/status": {
+    "get": {
+      "operationId": "getMaintenanceStatus",
+      "summary": "Get maintenance status",
+      "description": "Returns the current state reported by the maintenance desk.",
+      "parameters": [
+        {"name": "workOrderId", "in": "path", "required": true, "schema": {"type": "string", "description": "Unique maintenance work order identifier."}}
+      ],
+      "responses": {
+        "200": {
+          "description": "Latest status for the service desk.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "status": {"type": "string", "description": "Current state."}
+                },
+                "required": ["status"]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/maintenance/work-orders/{workOrderId}/completion": {
+    "post": {
+      "operationId": "recordMaintenanceCompletion",
+      "x-form-template": "technician-completion-v1",
+      "summary": "Record maintenance completion",
+      "description": "Records a technician's completion report for an existing work order.",
+      "parameters": [
+        {"name": "workOrderId", "in": "path", "required": true, "schema": {"type": "string", "description": "Unique maintenance work order identifier."}}
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {"type": "object"}
+          }
+        }
+      },
+      "responses": {"204": {"description": "Completion report recorded."}}
+    }
+  },
+  "/maintenance/equipment/{equipmentId}/priority": {
+    "get": {
+      "operationId": "getEquipmentMaintenancePriority",
+      "summary": "Get equipment maintenance priority",
+      "description": "Returns the priority assigned to the next service for the specified equipment.",
+      "parameters": [
+        {"name": "equipmentId", "in": "path", "required": true, "schema": {"type": "string", "description": "A unique identifier assigned to an industrial equipment asset."}}
+      ],
+      "responses": {
+        "200": {
+          "description": "Priority assigned by maintenance planning.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "maintenancePriority": {
+                    "type": "string",
+                    "enum": ["Low", "Medium", "High"],
+                    "description": "The assessed seriousness of an identified equipment condition.",
+                    "x-karabakom": ["urn:fixture:work:DiagnosticSeverity"]
+                  }
+                },
+                "required": ["maintenancePriority"]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
