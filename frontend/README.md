@@ -71,6 +71,14 @@ R1.10.B.3 received maintainer visual acceptance for the Web and Windows login ch
 
 Registry is the initial destination when backend authorization grants access. The sidebar lists Registry first, then Tools (Semantic Explorer, Semantic Editor and Semantic Quality), Discovery Lab, Statistics and Administration. Each item retains its own access checks. The SPARQL console remains deferred. Hiding the inactive Audit Trail entry leaves server audit recording unchanged. Registry has Providers, Approvals and Triage tabs. Select a published version in Providers and expand Validation results, select the same action on a pending proposal in Approvals, or switch from Issues to Validation results in Triage. Results are historical and revision-specific. See the [Studio conventions](../docs/studio-design-conventions.md#exception-triage-and-validation).
 
+### Semantic Explorer
+
+Search installed ontology labels and optionally filter by asserted type. Open a term to see its definition, alternative labels and technical identifiers. The map shows one direct relationship at a time. A property without an asserted class type remains visible on its own. An empty page says nothing about other relationships. Drag nodes, zoom or reset locally. Switch to the list for full labels. Narrow screens put details beneath the graph.
+
+Users with both Explorer and Registry read access can also select Providers. An empty provider search lists current providers. Select one to filter capabilities across published versions, then open a capability to inspect mappings for that exact offering revision. Each mapped term retains its published evidence and edition. The graph does not infer a link to the installed vocabulary from a shared name, or run the provider. Changed revisions require a new search.
+
+### Provider search
+
 Providers sends literal search criteria and opaque cursors through the authenticated REST client. Backend composition controls whether the Domain filter and column appear. Search is debounced, cursor history is bounded to 32 page anchors, and the footer shows the current page. The visible page's opaque lease anchor drives a passive status refresh every 30 seconds. Navigation and page replacement invalidate pending results. Logout cancels Registry requests, and a denied response clears the protected page. An invalid or conflicting lease anchor clears the page and requires explicit Refresh.
 
 The table measures its parent width and uses horizontal scrolling below its readable minimum width. Filter controls wrap with 16 logical pixel spacing. The Web artifact is `build/web/` and the Windows bundle is under `build/windows/x64/runner/Release/`.

@@ -156,6 +156,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tools => 'Tools';
 
   @override
+  String get exploreOntology => 'Ontologies';
+
+  @override
+  String get exploreRegistryIntro =>
+      'Search for a provider or leave the field empty to browse all. Select a capability to see its published mappings.';
+
+  @override
+  String get exploreClass => 'Class';
+
+  @override
+  String get exploreProvider => 'Provider';
+
+  @override
+  String get exploreDetails => 'Node details';
+
+  @override
+  String get exploreTechnical => 'Technical details';
+
+  @override
+  String get exploreOffers => 'Offers';
+
+  @override
+  String get exploreBy => 'Offered by';
+
+  @override
+  String get exploreOnlyClass => 'Only class links are available here.';
+
+  @override
+  String get exploreZoomIn => 'Zoom in';
+
+  @override
+  String get exploreZoomOut => 'Zoom out';
+
+  @override
   String get exploreIntro => 'Find a term and see how it connects to others.';
 
   @override

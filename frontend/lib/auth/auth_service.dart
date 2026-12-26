@@ -686,6 +686,7 @@ class AuthenticationService extends ChangeNotifier {
     String mode,
     String value, {
     int offset = 0,
+    String? type,
   }) async {
     if (!canExploreConcepts || _server == null ||
         generation != _sessionGeneration) {
@@ -698,7 +699,8 @@ class AuthenticationService extends ChangeNotifier {
       'SUPERCLASSES': 4,
       'EQUIVALENT_CLASSES': 4,
     };
-    if (!limits.containsKey(mode) || value.trim().isEmpty ||
+    if ((type != null && mode != 'LABEL') ||
+        !limits.containsKey(mode) || value.trim().isEmpty ||
         value.length > 1024 || offset < 0 || offset > 4096 ||
         (mode == 'EXACT' && offset != 0)) {
       throw ArgumentError('Invalid concept request');
@@ -706,7 +708,10 @@ class AuthenticationService extends ChangeNotifier {
     final result = await _registryRead(
       'POST',
       '/api/v1/discovery/concepts',
-      body: {'mode': mode, 'value': value, 'limit': limits[mode], 'offset': offset},
+      body: {
+        'mode': mode, 'value': value, 'limit': limits[mode],
+        'offset': offset, 'type': ?type,
+      },
     );
     if (!canExploreConcepts || generation != _sessionGeneration) {
       throw const AuthenticationException(AuthFailure.cancelled);

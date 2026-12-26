@@ -18,6 +18,7 @@ class _Human extends AuthenticationService {
 
 void main() {
   late AuthenticationService service;
+  bool stale=false;
   final calls = <_Json>[];
   late FutureOr<http.Response> Function(_Json) respond;
   http.Response ok(_Json value) => http.Response.bytes(
@@ -59,9 +60,43 @@ void main() {
 
   setUp(() async {
     calls.clear();
+    stale=false;
     respond = answer;
     service = AuthenticationService(
       client: MockClient((r) async {
+        if (r.url.path.startsWith('/api/v1/registry/providers/')) {
+          const provider = {'providerId': 'assets', 'displayName': 'Asset service'};
+          const tag = '"v1"';
+          const revision = 'urn:offer:1';
+          final route = r.url.path.split('/providers/').last;
+          if (route != 'search-light') expect(r.headers['If-Match'], tag);
+          if (route.endsWith('semantic-mapping-light/search')) {
+            expect(jsonDecode(r.body)['offeringRevisionIri'], revision);
+          }
+          final data = switch (route) {
+            'search-light' => {
+              'items': [provider], 'composition': {'installedSectors': ['manufacturing']},
+            },
+            'assets/summary-light' => {...provider, 'publicationSelector': true},
+            'assets/capabilities-light/search' => {
+              'providerId': 'assets', 'items': [
+                {'name': 'Equipment details', 'capabilityIri': 'urn:detail',
+                 'offeringIri': 'urn:offer', 'offeringRevisionIri': revision},
+              ],
+            },
+            'assets/semantic-mapping-light/search' => {
+              'providerId': 'assets', 'items': [
+                {'offeringRevisionIri': stale ? 'urn:different' : revision,
+                 'category':'PARAMETER', 'edition':'urn:edition', 'evidenceId':'urn:evidence',
+                 'targetSelector':['equipmentId'], 'targetIri':'urn:id',
+                 'conceptLabel':{'value':'Equipment ID'},
+                 'definition':{'value':'Equipment identifier definition'}},
+              ],
+            },
+            _ => throw StateError(route),
+          };
+          return http.Response(jsonEncode(data), 200, headers: {'etag': tag});
+        }
         switch (r.url.path) {
           case '/api/v1/auth/configuration':
             return ok({'bootstrap': true});
@@ -202,6 +237,12 @@ void main() {
     ]);
     expect(calls[1]['limit'], 4);
     expect(calls[0]['limit'], 8);
+    final viewer = t.widget<InteractiveViewer>(find.byType(InteractiveViewer));
+    await t.tap(find.byTooltip('Zoom in'));
+    await t.pumpAndSettle();
+    expect(viewer.transformationController!.value.getMaxScaleOnAxis(), greaterThan(1));
+    await tap(t, 'Reset layout');
+    expect(viewer.transformationController!.value.getMaxScaleOnAxis(), 1);
     final robot = find.text('Robot');
     final point = t.getCenter(robot);
     await t.timedDrag(
@@ -327,4 +368,47 @@ void main() {
     expect(find.text('Robot'), findsNothing);
     expect(calls.length, 2);
   });
+  testWidgets('a property remains visible without inventing class relationships', (t) async {
+    await start(t, width: 320);
+    expect(find.text('Providers'), findsNothing);
+    respond = (m) => ok({
+      'composition': 'v1', 'hasMore': false, 'related': [],
+      'concepts': [{...term('actor'), 'types': ['OBJECT_PROPERTY']}],
+    });
+    await tap(t, 'All types');
+    await tap(t, 'OBJECT_PROPERTY');
+    await search(t, 'actor');
+    await tap(t, 'actor');
+    expect(calls.single['type'], 'OBJECT_PROPERTY');
+    expect(find.text('More specific'), findsNothing);
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+    expect(find.text('Definition of actor'), findsOneWidget);
+    await tap(t, 'Technical details');
+    expect(find.text('urn:actor'), findsOneWidget);
+  });
+
+  for (final mismatch in [false, true]) {
+    testWidgets('provider graph checks the exact published offering (stale: $mismatch)', (t) async {
+      stale=mismatch;
+      service.administratorNavigation.add('registry');
+      await start(t, width: 1150);
+      await tap(t, 'Providers');
+      await search(t, 'assets');
+      await tap(t, 'Asset service');
+      await tap(t, 'Equipment details');
+      if (stale) {
+        expect(find.textContaining('catalog changed'), findsOneWidget);
+        expect(find.text('Equipment ID'), findsNothing);
+        expect(find.text('Equipment details'), findsNothing);
+      } else {
+        await tap(t, 'Equipment ID');
+        expect(find.text('Equipment identifier definition'), findsOneWidget);
+        await tap(t, 'Back');
+        expect(find.text('Equipment ID'), findsOneWidget);
+        service.clear();
+        await t.pumpAndSettle();
+        expect(find.text('Equipment ID'), findsNothing);
+      }
+    });
+  }
 }

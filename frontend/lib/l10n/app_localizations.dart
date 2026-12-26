@@ -374,6 +374,72 @@ abstract class AppLocalizations {
   /// **'Tools'**
   String get tools;
 
+  /// No description provided for @exploreOntology.
+  ///
+  /// In en, this message translates to:
+  /// **'Ontologies'**
+  String get exploreOntology;
+
+  /// No description provided for @exploreRegistryIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for a provider or leave the field empty to browse all. Select a capability to see its published mappings.'**
+  String get exploreRegistryIntro;
+
+  /// No description provided for @exploreClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Class'**
+  String get exploreClass;
+
+  /// No description provided for @exploreProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider'**
+  String get exploreProvider;
+
+  /// No description provided for @exploreDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Node details'**
+  String get exploreDetails;
+
+  /// No description provided for @exploreTechnical.
+  ///
+  /// In en, this message translates to:
+  /// **'Technical details'**
+  String get exploreTechnical;
+
+  /// No description provided for @exploreOffers.
+  ///
+  /// In en, this message translates to:
+  /// **'Offers'**
+  String get exploreOffers;
+
+  /// No description provided for @exploreBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Offered by'**
+  String get exploreBy;
+
+  /// No description provided for @exploreOnlyClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Only class links are available here.'**
+  String get exploreOnlyClass;
+
+  /// No description provided for @exploreZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get exploreZoomIn;
+
+  /// No description provided for @exploreZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get exploreZoomOut;
+
   /// No description provided for @exploreIntro.
   ///
   /// In en, this message translates to:
