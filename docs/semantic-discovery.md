@@ -12,7 +12,7 @@ Enable `karabakom.runtime` and add `discovery: {version: 1, enabled: true}` unde
 
 ## Search statistics
 
-Only the Local Administrator can open Statistics after bootstrap. The [statistics endpoint](discovery-v1.yaml) accepts a JSON object with one numeric field `hours` (1, 24 or 168). The response contains the available range, totals and up to five ranked series. Studio reads on entry, period selection and refresh. Selecting a ranked row filters the chart locally. The table gives the same interval values. The same read limits and session checks apply as for other Discovery administration reads.
+The Local Administrator after bootstrap and [authorized interactive users](provider-security.md#studio-read-permissions) can open installation-wide Statistics. The [statistics endpoint](discovery-v1.yaml) accepts a JSON object with one numeric field `hours` (1, 24 or 168). The response contains the available range, totals and up to five ranked series. Studio reads on entry, period selection and refresh. Selecting a ranked row filters the chart locally. The table gives the same interval values. The same read limits and session checks apply as for other Discovery administration reads.
 
 A successful engine return adds one measurement, including an empty result. Request parsing, HTTP response serialization and service invocation fall outside the timer. Multiple calls for one result count separately even if their input criteria differ. Unresolved requests count only in totals. See [R1.10](analysis/r1-10-search-statistics.md) for grouping, timing precision, memory limits and restart behavior.
 
@@ -271,8 +271,9 @@ Each tool uses read-only and closed-world annotations, the application workload 
 The Local Administrator can use HTTPS JSON POST
 `/api/v1/discovery/concepts` and `/api/v1/discovery/describe` with the same
 arguments and projection rules. These routes share Discovery's workload budget.
-They require a valid Local Administrator session and the browser CSRF token
-when using the session cookie. Registry ownership, publication and business
+Local sessions using a browser cookie require the CSRF token. An active
+Studio user with effective `concepts:read` can also call the concepts route
+using a bearer token. The describe route remains local administrator only. Registry ownership, publication and business
 usage checks still apply to semantic search. [Local Administrator session controls](provider-security.md#independent-local-administrator)
 
 ### Reproduce the protected machine-client workflow

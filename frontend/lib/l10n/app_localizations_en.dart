@@ -1526,7 +1526,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get usersAuditorDescription =>
-      'Audit read is not implemented; this is a reserved future capability.';
+      'Read ontology concepts and installation-wide search statistics.';
 
   @override
   String get usersRoleScope =>

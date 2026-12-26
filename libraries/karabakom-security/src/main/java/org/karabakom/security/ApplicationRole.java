@@ -9,18 +9,18 @@ public enum ApplicationRole {
     ALL(Set.of("registry:read", "registry:validate", "registry:approve", "registry:publish",
             "registry:reject", "registry:withdraw", "registry:declaration", "registry:authority:read",
             "registry:authority:issue", "registry:authority:publish", "registry:authority:invalidate",
-            "discovery:read", "concepts:read", "describe:read", "mapping:review:read",
+            "discovery:read", "concepts:read", "describe:read", "statistics:read", "mapping:review:read",
             "mapping:review:approve", "mapping:review:reject", "mapping:review:revoke")),
     REGISTRY_OPERATOR(Set.of("registry:read", "registry:validate", "registry:reject",
-            "registry:withdraw", "registry:authority:read")),
+            "registry:withdraw", "registry:authority:read", "concepts:read", "statistics:read")),
     SEMANTIC_STEWARD(Set.of("registry:read", "registry:validate", "registry:approve",
             "registry:publish", "registry:reject", "registry:withdraw", "registry:declaration",
             "registry:authority:read", "registry:authority:issue", "registry:authority:publish",
-            "registry:authority:invalidate")),
+            "registry:authority:invalidate", "concepts:read", "statistics:read")),
     SEMANTIC_REVIEWER(Set.of("mapping:review:read", "mapping:review:approve",
-            "mapping:review:reject", "mapping:review:revoke")),
+            "mapping:review:reject", "mapping:review:revoke", "concepts:read", "statistics:read")),
     SEMANTIC_CONSUMER(Set.of("discovery:read", "concepts:read", "describe:read")),
-    AUDITOR(Set.of());
+    AUDITOR(Set.of("concepts:read", "statistics:read"));
 
     private final Set<String> permissions;
     ApplicationRole(Set<String> permissions) { this.permissions = permissions; }

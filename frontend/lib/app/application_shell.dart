@@ -75,9 +75,13 @@ class _ApplicationShellState extends State<ApplicationShell> {
         : widget.authenticationService.accountState == 'ACTIVE' && registryRead;
     final canExplore = widget.authenticationService.canExploreConcepts;
     final canDiscover = widget.authenticationService.canDiscover;
-    final lab = canDiscover &&
-        (selected == 'lab' || !canRegistry && selected == 'registry');
+    final fallback = !canRegistry && selected == 'registry';
+    final lab = canDiscover && (selected == 'lab' || fallback);
     final statistics = widget.authenticationService.canReadStatistics;
+    final explorer =
+        canExplore && (selected == 'explorer' || fallback && !canDiscover);
+    final showStatistics = statistics &&
+        (selected == 'statistics' || fallback && !canDiscover && !canExplore);
     final usersSelected = selected == 'users';
     final destination = selected == 'identity'
         ? s.identityProvider
@@ -85,13 +89,13 @@ class _ApplicationShellState extends State<ApplicationShell> {
         ? s.policies
         : selected == 'users'
         ? s.usersAndRoles
-        : statistics && selected == 'statistics'
+        : showStatistics
         ? s.statsTitle
         : lab
         ? s.discoveryLab
         : canRegistry && selected == 'quality'
         ? s.semanticQuality
-        : canExplore && selected == 'explorer'
+        : explorer
         ? s.semanticExplorer
         : canRegistry && selected == 'editor'
         ? s.semanticEditor
@@ -234,7 +238,7 @@ class _ApplicationShellState extends State<ApplicationShell> {
                   item(
                     s.semanticExplorer,
                     Icons.account_tree_outlined,
-                    selected: selected == 'explorer',
+                    selected: explorer,
                     onSelected: () => _select('explorer'),
                   ),
                 if (canRegistry) ...[
@@ -263,7 +267,7 @@ class _ApplicationShellState extends State<ApplicationShell> {
               item(
                 s.statsTitle,
                 Icons.bar_chart_outlined,
-                selected: selected == 'statistics',
+                selected: showStatistics,
                 onSelected: () => _select('statistics'),
               ),
             if (admin) ...[
@@ -468,7 +472,7 @@ class _ApplicationShellState extends State<ApplicationShell> {
             Expanded(
               child: ColoredBox(
                 color: Colors.white,
-                child: statistics && selected == 'statistics'
+                child: showStatistics
                     ? SearchStatistics(
                         key: ValueKey(widget.authenticationService.sessionGeneration),
                         authentication: widget.authenticationService,
@@ -488,7 +492,7 @@ class _ApplicationShellState extends State<ApplicationShell> {
                         key: ValueKey(widget.authenticationService.sessionGeneration),
                         authentication: widget.authenticationService,
                       )
-                    : canExplore && selected == 'explorer'
+                    : explorer
                     ? SemanticExplorer(
                         key: ValueKey(widget.authenticationService.sessionGeneration),
                         authentication: widget.authenticationService,

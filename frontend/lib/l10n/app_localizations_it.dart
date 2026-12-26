@@ -1540,7 +1540,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get usersAuditorDescription =>
-      'Consultazione degli audit riservata a una versione futura.';
+      'Consultazione dei concetti ontologici e delle statistiche di ricerca dell’intera installazione.';
 
   @override
   String get usersRoleScope =>

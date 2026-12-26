@@ -137,8 +137,9 @@ paths:
     post:
       operationId: searchStatistics
       summary: Read aggregate search durations and the five most frequent resolved searches
-      description: Requires a live local administrator session after bootstrap. Browser sessions also require the CSRF token. Ordinary discovery grants do not authorize this route.
+      description: Requires a live local administrator after bootstrap or an active interactive user with statistics:read in both the signed token and the local role. Results cover the whole installation. Discovery grants alone do not authorize this route.
       security:
+      - bearer: []
       - localSession: []
       - adminCookie: []
         csrf: []

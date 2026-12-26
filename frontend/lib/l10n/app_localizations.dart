@@ -2921,7 +2921,7 @@ abstract class AppLocalizations {
   /// No description provided for @usersAuditorDescription.
   ///
   /// In en, this message translates to:
-  /// **'Audit read is not implemented; this is a reserved future capability.'**
+  /// **'Read ontology concepts and installation-wide search statistics.'**
   String get usersAuditorDescription;
 
   /// No description provided for @usersRoleScope.

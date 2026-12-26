@@ -638,17 +638,21 @@ class AuthenticationService extends ChangeNotifier {
           : accountState == 'ACTIVE' &&
                 effectivePermissions.contains('discovery:read'));
 
-  bool get canReadStatistics => administrator && canDiscover;
+  bool get canReadStatistics => administrator
+      ? canDiscover
+      : authenticated &&
+            accountState == 'ACTIVE' &&
+            effectivePermissions.contains('statistics:read');
 
   Future<http.Response> searchStatistics(int hours) async {
     if (!canReadStatistics || _server == null) {
       throw const AuthenticationException(AuthFailure.forbidden);
     }
     if (!const {1, 24, 168}.contains(hours)) throw ArgumentError.value(hours);
-    final response = await _sendAdministrator(
+    final response = await _registryRead(
       'POST',
       '/api/v1/discovery/statistics',
-      {'hours': hours},
+      body: {'hours': hours},
     );
     if (!canReadStatistics) {
       throw const AuthenticationException(AuthFailure.cancelled);
@@ -669,10 +673,13 @@ class AuthenticationService extends ChangeNotifier {
   });
 
   bool get canExploreConcepts =>
-      administrator &&
-      !administratorBootstrap &&
-      administratorNavigation.contains('discovery') &&
-      administratorPermissions.contains('concepts:read');
+      authenticated &&
+      (administrator
+          ? !administratorBootstrap &&
+                administratorNavigation.contains('discovery') &&
+                administratorPermissions.contains('concepts:read')
+          : accountState == 'ACTIVE' &&
+                effectivePermissions.contains('concepts:read'));
 
   Future<http.Response> conceptRequest(
     int generation,
@@ -696,10 +703,10 @@ class AuthenticationService extends ChangeNotifier {
         (mode == 'EXACT' && offset != 0)) {
       throw ArgumentError('Invalid concept request');
     }
-    final result = await _sendAdministrator(
+    final result = await _registryRead(
       'POST',
       '/api/v1/discovery/concepts',
-      {'mode': mode, 'value': value, 'limit': limits[mode], 'offset': offset},
+      body: {'mode': mode, 'value': value, 'limit': limits[mode], 'offset': offset},
     );
     if (!canExploreConcepts || generation != _sessionGeneration) {
       throw const AuthenticationException(AuthFailure.cancelled);
@@ -890,10 +897,12 @@ class AuthenticationService extends ChangeNotifier {
     Completer<void>? pending,
     String? ifMatch,
   }) async {
-    bool allowed() => path == '/api/v1/discovery/search' ||
-            path == '/api/v1/discovery/choices'
-        ? canDiscover
-        : canReadRegistry;
+    bool allowed() => switch (path) {
+      '/api/v1/discovery/search' || '/api/v1/discovery/choices' => canDiscover,
+      '/api/v1/discovery/concepts' => canExploreConcepts,
+      '/api/v1/discovery/statistics' => canReadStatistics,
+      _ => canReadRegistry,
+    };
     if (_server == null || !allowed()) {
       throw const AuthenticationException(AuthFailure.forbidden);
     }

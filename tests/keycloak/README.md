@@ -187,3 +187,17 @@ The observed 2026-12-14 certificate had SHA-256
 and SHA-1 `D6BCF95E6E7C7259EB16F7DAB6279132C0A8EC5A`; these values are
 evidence for that run only and must not be reused as expectations for a new
 generated certificate.
+
+## Existing Studio realms
+
+For DEMO.6, the sample realm assigns two default OpenID Connect client scopes
+to `karabakom-studio-web` and `karabakom-studio-desktop` only. To update an
+existing installation, keep the current realm and users.
+
+1. Create or reuse `concepts:read` and `statistics:read` with **Include in token scope** enabled.
+2. Assign both as default client scopes to the Studio clients in use. Leave realm defaults and machine clients unchanged.
+3. Deploy matching Server and Studio builds. Sign out and sign in again.
+4. Check the [role matrix](../../docs/provider-security.md#studio-read-permissions)
+   against `effectivePermissions` returned by `GET /api/v1/auth/session`.
+   Confirm that a Consumer alone cannot open Statistics and that an Auditor
+   can read both pages without Registry or Administration.

@@ -477,7 +477,7 @@
   "usersStewardDescription": "Enterprise catalog management and Registry approval.",
   "usersReviewerDescription": "Independent mapping review. Registry approval is separate.",
   "usersConsumerDescription": "Discovery and capability inspection within assigned resources.",
-  "usersAuditorDescription": "Audit read is not implemented; this is a reserved future capability.",
+  "usersAuditorDescription": "Read ontology concepts and installation-wide search statistics.",
   "usersRoleScope": "Search and review also depend on assigned resources and revisions.",
   "usersAdminRole": "Administrator role",
   "usersPermissionLabel": "Permissions",

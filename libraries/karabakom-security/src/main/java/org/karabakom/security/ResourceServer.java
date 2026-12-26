@@ -161,7 +161,8 @@ public final class ResourceServer {
         permissions.retainAll(caller.scopes);
         permissions.removeIf(permission -> permission.startsWith("registry:") && !grant.rolePermission(permission)
                         && grant.registryResources().isEmpty()
-                || ProviderPolicy.CONSUMER_PERMISSIONS.contains(permission) && grant.consumer(permission).resources().isEmpty()
+                || ProviderPolicy.CONSUMER_PERMISSIONS.contains(permission) && !permission.equals("concepts:read")
+                        && grant.consumer(permission).resources().isEmpty()
                 || permission.startsWith("mapping:review:") && grant.reviews(permission).isEmpty());
         return Set.copyOf(permissions);
     }

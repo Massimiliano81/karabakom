@@ -239,7 +239,9 @@
         "registry:read",
         "registry:approve",
         "registry:publish",
-        "discovery:read"
+        "discovery:read",
+        "concepts:read",
+        "statistics:read"
       ]
     },
     {
@@ -319,7 +321,9 @@
         "registry:read",
         "registry:approve",
         "registry:publish",
-        "discovery:read"
+        "discovery:read",
+        "concepts:read",
+        "statistics:read"
       ]
     }
   ],
@@ -355,6 +359,16 @@
     {
       "protocol": "openid-connect",
       "name": "discovery:read"
+    },
+    {
+      "protocol": "openid-connect",
+      "name": "concepts:read",
+      "attributes": {"include.in.token.scope": "true"}
+    },
+    {
+      "protocol": "openid-connect",
+      "name": "statistics:read",
+      "attributes": {"include.in.token.scope": "true"}
     }
   ]
 }

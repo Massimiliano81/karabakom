@@ -475,7 +475,7 @@ public final class AdministrativeHttpTest {
             assertEquals(0, store.migrateHumanGrants(policy));
             var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
             HumanAuthorizationBinding.bind(security, store);
-            var identity = new AuthenticatedIdentityHttp(security, policy, store);
+            var identity = new AuthenticatedIdentityHttp(security, policy, store, true);
             var login = new Fake("GET", "/api/v1/auth/session", null);
             login.request.set("Authorization", "Bearer " + accessToken);
             identity.handle(login);

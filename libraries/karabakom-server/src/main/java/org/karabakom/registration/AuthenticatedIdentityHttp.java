@@ -18,7 +18,10 @@ final class AuthenticatedIdentityHttp implements HttpHandler {
     private final ResourceServer security;
     private final ProviderPolicy policy;
     private final Tdb2KnowledgeStore store;
-    AuthenticatedIdentityHttp(ResourceServer security, ProviderPolicy policy, Tdb2KnowledgeStore store) {
+    private final boolean discoveryEnabled;
+    AuthenticatedIdentityHttp(ResourceServer security, ProviderPolicy policy, Tdb2KnowledgeStore store,
+                              boolean discoveryEnabled) {
+        this.discoveryEnabled = discoveryEnabled;
         this.security = security; this.policy = policy; this.store = store;
     }
 
@@ -58,7 +61,11 @@ final class AuthenticatedIdentityHttp implements HttpHandler {
             var roles = new com.google.gson.JsonArray();
             user.roles().stream().sorted().forEach(roles::add);
             identity.add("roles", roles);
-            var permissions = security.effectiveHumanPermissions(principal);
+            var permissions = new java.util.HashSet<>(security.effectiveHumanPermissions(principal));
+            if (!discoveryEnabled) {
+                permissions.removeAll(ProviderPolicy.CONSUMER_PERMISSIONS);
+                permissions.remove("statistics:read");
+            }
             var effective = new com.google.gson.JsonArray();
             permissions.stream().sorted().forEach(effective::add);
             identity.add("effectivePermissions", effective);

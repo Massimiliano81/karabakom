@@ -48,7 +48,7 @@ final class AdministrativeUsersHttp {
                     entry.addProperty("assignable", role.assignable());
                     entry.addProperty("description", role == ApplicationRole.ALL
                             ? "Reserved installation administrator role; semantic dispatch pending"
-                            : role == ApplicationRole.AUDITOR ? "Audit read is not implemented"
+                            : role == ApplicationRole.AUDITOR ? "Read ontology concepts and aggregate search statistics"
                             : role.name().replace('_', ' '));
                     entry.add("permissions", strings(role.permissions()));
                     roles.add(entry);

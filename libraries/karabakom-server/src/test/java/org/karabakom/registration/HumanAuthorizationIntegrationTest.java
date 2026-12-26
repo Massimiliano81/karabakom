@@ -32,6 +32,15 @@ import static org.junit.jupiter.api.Assertions.*;
 class HumanAuthorizationIntegrationTest {
     @TempDir Path directory;
 
+    @Test void studioReadRolesStaySeparateFromDiscoveryAndAdministration() {
+        for (var role : ApplicationRole.values()) {
+            assertTrue(role.permissions().contains("concepts:read"), role.name());
+            assertEquals(role != ApplicationRole.SEMANTIC_CONSUMER,
+                    role.permissions().contains("statistics:read"), role.name());
+        }
+        assertEquals(Set.of("concepts:read", "statistics:read"), ApplicationRole.AUDITOR.permissions());
+    }
+
     @Test void existingVerifiedSessionUsesCurrentPersistentAssignment() throws Exception {
         var key = new RSAKeyGenerator(2048).keyID("human-test").algorithm(JWSAlgorithm.RS256)
                 .keyUse(KeyUse.SIGNATURE).generate();
@@ -55,10 +64,13 @@ class HumanAuthorizationIntegrationTest {
             HumanAuthorizationBinding.bind(security,store);
             security.installAdministratorSessions(session -> session.equals("live"),Set.of());
             var administrator = security.authenticateAdministrator("live",UUID.randomUUID());
-            var caller = security.authenticate(token(key), UUID.randomUUID());
+            var caller = security.authenticate(token(key, " concepts:read statistics:read"), UUID.randomUUID());
+            var limited = security.authenticate(token(key, ""), UUID.randomUUID());
+            assertTrue(security.effectiveHumanPermissions(administrator).contains("statistics:read"));
             var now = Instant.now();
             var pending = store.registerHuman(caller.issuer(), caller.subject(), null, null, now);
             assertEquals("PENDING", pending.state());
+            assertTrue(security.effectiveHumanPermissions(caller).isEmpty());
             assertThrows(SecurityException.class, () -> security.govern(caller,
                     ResourceServer.Operation.READ, Set.of("urn:test:asset"), UUID.randomUUID()));
             var active = replace(pending, Set.of("REGISTRY_OPERATOR", "SEMANTIC_CONSUMER"), false, 1);
@@ -66,7 +78,9 @@ class HumanAuthorizationIntegrationTest {
             security.govern(caller, ResourceServer.Operation.READ, Set.of("urn:test:asset"), UUID.randomUUID());
             assertEquals(Set.of("urn:test:asset"), security.discoveryResources(caller, UUID.randomUUID()));
             security.govern(caller, ResourceServer.Operation.READ, Set.of("urn:test:other"), UUID.randomUUID());
-            assertTrue(security.effectiveHumanPermissions(caller).contains("registry:read"));
+            assertTrue(security.effectiveHumanPermissions(caller).containsAll(Set.of("registry:read", "statistics:read", "concepts:read")));
+            assertFalse(security.effectiveHumanPermissions(limited).contains("statistics:read"));
+            assertFalse(security.permitsConsumer(limited, "concepts:read"));
             assertThrows(SecurityException.class, () -> security.govern(caller,
                     ResourceServer.Operation.VALIDATE, Set.of("urn:test:other"), UUID.randomUUID()));
             var scope = new ProviderPolicy.Jurisdiction("urn:test:mapping", "urn:test:revision", "owner",
@@ -90,6 +104,8 @@ class HumanAuthorizationIntegrationTest {
                     "mapping:review:approve", scope, caller.issuer(), caller.client(), caller.subject()));
             var revoked = replace(steward, Set.of("SEMANTIC_CONSUMER"), false, 3);
             store.updateHuman(revoked, 2);
+            assertFalse(security.effectiveHumanPermissions(caller).contains("statistics:read"));
+            assertTrue(security.permitsConsumer(caller, "concepts:read"));
             assertEquals("MAPPING_POLICY_BINDING_MISSING", assertThrows(SecurityException.class,
                     () -> security.administratorReviewScope(administrator,"mapping:review:approve",
                             scope.revision(),UUID.randomUUID())).getMessage());
@@ -103,6 +119,15 @@ class HumanAuthorizationIntegrationTest {
                     ResourceServer.Operation.READ, Set.of("urn:test:asset"), UUID.randomUUID()));
             var disabled = replace(revoked, revoked.roles(), true, 4);
             store.updateHuman(disabled, 3);
+            assertTrue(security.effectiveHumanPermissions(caller).isEmpty());
+            assertFalse(security.permitsConsumer(caller, "concepts:read"));
+            var auditor = new HumanUser(active.id(), active.issuer(), active.subject(), null, null, false,
+                    Set.of("AUDITOR"), Set.of(), Set.of(), Set.of(), Map.of(), false, null, null, Set.of(),
+                    active.registeredAt(), active.lastLoginAt(), Instant.now(), "admin", 5);
+            store.updateHuman(auditor, 4);
+            assertEquals(Set.of("concepts:read","statistics:read"), security.effectiveHumanPermissions(caller));
+            assertTrue(security.permitsConsumer(caller, "concepts:read"));
+            assertFalse(caller.administrator());
             assertThrows(SecurityException.class, () -> security.discoveryResources(caller, UUID.randomUUID()));
         }
     }
@@ -115,14 +140,14 @@ class HumanAuthorizationIntegrationTest {
                         Map.of(), false, null, null, Set.of()));
     }
 
-    private static String token(RSAKey key) throws Exception {
+    private static String token(RSAKey key, String extra) throws Exception {
         var now = Instant.now();
         var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256)
                 .type(new JOSEObjectType("at+jwt")).keyID(key.getKeyID()).build(),
                 new JWTClaimsSet.Builder().issuer("https://issuer.example").audience("test")
                         .subject("person-one").claim("client_id", "studio-web").claim("azp", "studio-web")
                         .claim("gty", "authorization_code")
-                        .claim("scope", "openid registry:read discovery:read")
+                        .claim("scope", "openid registry:read discovery:read" + extra)
                         .issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(600))).build());
         jwt.sign(new RSASSASigner(key));
         return jwt.serialize();

@@ -81,6 +81,24 @@ retains its assignments and immediately denies protected operations. The
 Local Administrator ALL integration and protected role-management REST API
 are implemented.
 
+### Studio read permissions
+
+| Application role | Semantic Explorer | Statistics |
+| --- | --- | --- |
+| Local Administrator after bootstrap | Yes | Yes |
+| Registry Operator, Semantic Steward, Semantic Reviewer, Auditor | Yes | Yes |
+| Semantic Consumer alone | Yes | No |
+
+An active interactive user needs the matching signed scope as well as local
+permission. Explorer reads installed ontology concepts with `concepts:read`.
+Statistics grants installation-wide aggregate visibility, including the five
+most frequent resolved search labels, with `statistics:read`. Assign this
+permission only to users entitled to see these aggregates across providers.
+Neither operation requires enterprise resource assignments or grants access
+to provider records, Discovery Lab, audit events or administration.
+Discovery Lab still requires its own permission and resource grants.
+See [existing Keycloak realms](../tests/keycloak/README.md#existing-studio-realms).
+
 `libraries/karabakom-security` is a Java Resource Server library for services accepting machine and configured human identities from one external OAuth issuer. Setup continues to load installations without security configuration. Protected consumers call `ResourceServer.open(pathToYaml)` during startup and treat configuration failure as fatal.
 
 ```mermaid

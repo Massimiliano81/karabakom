@@ -187,7 +187,8 @@ public final class ServerApplication {
             if (admin != null) {
                 var permissions = new java.util.HashSet<>(org.karabakom.security.ApplicationRole.ALL.permissions());
                 if (!(routes instanceof RegistrationService.DiscoveryRoutes))
-                    permissions.removeIf(permission -> org.karabakom.setup.ProviderPolicy.CONSUMER_PERMISSIONS.contains(permission));
+                    permissions.removeIf(permission -> permission.equals("statistics:read")
+                            || org.karabakom.setup.ProviderPolicy.CONSUMER_PERMISSIONS.contains(permission));
                 admin.applicationPermissions(permissions);
             }
             var activeRoutes = routes;
@@ -201,7 +202,7 @@ public final class ServerApplication {
             if (args[2].equals("https")) server.createContext("/api/v1/auth/configuration",
                     new AuthenticationConfigurationHttp(ProviderPolicy.require(Path.of(args[0]).resolve("karabakom.yaml"))));
             if (args[2].equals("https")) server.createContext("/api/v1/auth/session", new AuthenticatedIdentityHttp(
-                    security, humanPolicy, store));
+                    security, humanPolicy, store, routes instanceof RegistrationService.DiscoveryRoutes));
             var studio = args[2].equals("https") ? StudioAssetsHttp.configured() : null;
             if (studio != null) server.createContext("/studio/", studio);
             if (companion != null) stopCompanion = companion.start(identity, service.verifier(), new RegistrationHttp.DiscoverySearch() {

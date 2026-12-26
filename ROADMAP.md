@@ -2,7 +2,7 @@
 
 ## Manufacturing demo before R3
 
-**26 December 2026 · DEMO.4 accepted with documented limitations. DEMO.5 in review.**
+**26 December 2026 · DEMO.4 accepted with documented limitations. DEMO.5 and DEMO.6 in review.**
 
 | Step | Scope | State |
 | --- | --- | --- |
@@ -11,7 +11,8 @@
 | DEMO.3 | [Offline manufacturing scenarios](demo/manufacturing/README.md#explore-the-snapshot) across three plants, six lines and twelve machines | Accepted with limitations |
 | DEMO.4 | [Two pending approvals and three blocked operations](demo/manufacturing/README.md#review-a-maintenance-update) in one proposed maintenance revision | Accepted with limitations |
 | DEMO.5 | [Verify four providers and live discovery over HTTPS](demo/manufacturing/README.md#live-discovery) | In review |
-| DEMO.6 | Verify the integrated demonstration | Next |
+| DEMO.6 | [Open Semantic Explorer and Statistics to authorized Studio users](docs/provider-security.md#studio-read-permissions) | In review |
+| DEMO.7 | Verify the integrated demonstration, including Discovery Lab choices and provider details | Next |
 
 Select the [showcase profile](tests/studio_demo/README.md#showcase) explicitly.
 Historical tests retain their original data. No existing registry is migrated.
@@ -48,8 +49,8 @@ Current in the prototype models the prior hierarchy and inline permission lists.
   link. Preserve audit recording, all working routes and separate checks.
 - In Users and Roles and Identity Provider show the administrator role
   with expandable operations. Keep descriptions and assignment status
-  visible for all six roles. Retain the reserved ALL role and the Auditor
-  role with no current operations. Counts refer to role operations before
+  visible for all six roles. Retain the reserved ALL role. DEMO.6 supersedes the prototype for Auditor,
+  which now reads concepts and aggregate statistics. Counts refer to role operations before
   resource restrictions. An unavailable list must remain distinct from zero.
 - Use the existing [shell](frontend/lib/app/application_shell.dart) and
   [role catalog](frontend/lib/app/users_roles_screen.dart) for the approved interface.

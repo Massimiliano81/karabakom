@@ -552,7 +552,7 @@
   "usersMappingRevisions": "Revisioni delle corrispondenze",
   "usersRolesTab": "Ruoli",
   "usersConsumerDescription": "Discovery e consultazione delle funzionalità sulle risorse assegnate.",
-  "usersAuditorDescription": "Consultazione degli audit riservata a una versione futura.",
+  "usersAuditorDescription": "Consultazione dei concetti ontologici e delle statistiche di ricerca dell’intera installazione.",
   "usersStewardDescription": "Gestione del catalogo enterprise e approvazione nel Registry.",
   "usersReviewerDescription": "Revisione indipendente delle corrispondenze. L’approvazione nel Registry è separata.",
   "usersRegistryOperatorDescription": "Consultazione e gestione del Registry senza approvazione.",

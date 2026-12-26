@@ -272,7 +272,9 @@ public final class RegistrationHttp {
                 };
                 boolean discovery = runtime instanceof RegistrationService.DiscoveryRoutes
                         && (path.equals("/api/v1/discovery/search") || "choices".equals(exploration)
-                                || administrator != null && exploration != null);
+                                || administrator != null && exploration != null
+                                || exchange instanceof com.sun.net.httpserver.HttpsExchange
+                                        && ("concepts".equals(exploration) || "statistics".equals(exploration)));
                 if (!allow(operational,discovery,method)) throw new IllegalArgumentException("RATE_LIMITED");
                 var auth = header(exchange, "Authorization");
                 String cookie = header(exchange, "Cookie");
@@ -325,7 +327,16 @@ public final class RegistrationHttp {
                         replyBytes(exchange,200,response,correlation,"REGISTRY_PROVIDERS",null);
                     } finally { admission.release(); }
                 } else if (discovery) {
-                    if (exploration != null && !"choices".equals(exploration) && !principal.administrator()) throw new NoSuchElementException();
+                    if (exploration != null && !"choices".equals(exploration) && !principal.administrator()) {
+                        if (!principal.human() || "describe".equals(exploration)) throw new NoSuchElementException();
+                        String permission = switch (exploration) {
+                            case "concepts" -> "concepts:read";
+                            case "statistics" -> "statistics:read";
+                            default -> throw new NoSuchElementException();
+                        };
+                        if (!service.verifier().effectiveHumanPermissions(principal).contains(permission))
+                            throw new SecurityException("RESOURCE_DENIED");
+                    }
                     method(exchange,method,"POST");
                     if (!"application/json".equalsIgnoreCase(header(exchange,"Content-Type")) || header(exchange,"Content-Encoding") != null)
                         throw new IllegalArgumentException("UNSUPPORTED_MEDIA_TYPE");

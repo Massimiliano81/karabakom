@@ -353,7 +353,7 @@ void main() {
       tester.view.physicalSize = const Size(900, 900);
       await tester.pumpAndSettle();
       expect(
-        find.textContaining('Audit read is not implemented'),
+        find.textContaining('Read ontology concepts'),
         findsOneWidget,
       );
       expect(find.text('Reserved'), findsOneWidget);

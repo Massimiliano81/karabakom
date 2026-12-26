@@ -79,7 +79,8 @@ public final class DiscoveryHttp extends RuntimeHttp implements RegistrationServ
             default -> throw new IllegalArgumentException("UNSUPPORTED_CRITERION");
         };
         return trustedRelease(descriptions, response, limits.explanationBytes(), () -> {
-            if (operation.equals("statistics") && !caller.administrator()) throw new SecurityException("RESOURCE_DENIED");
+            if (operation.equals("statistics")) discovery.requireStatistics(caller);
+            if (operation.equals("concepts")) discovery.requireConcepts(caller);
         });
     }
 

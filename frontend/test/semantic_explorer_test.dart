@@ -11,6 +11,11 @@ import 'package:karabakom_studio/auth/auth_service.dart';
 import 'package:karabakom_studio/l10n/app_localizations.dart';
 
 typedef _Json = Map<String, dynamic>;
+class _Human extends AuthenticationService {
+  @override
+  bool get authenticated => true;
+}
+
 void main() {
   late AuthenticationService service;
   final calls = <_Json>[];
@@ -121,7 +126,7 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  test('only authorized local sessions can request allowed pages', () async {
+  test('bootstrap and Registry access alone do not authorize concept requests', () async {
     final gen = service.sessionGeneration;
     for (final op in ['POST', 'edit', 'DESCRIBE']) {
       await expectLater(
@@ -147,6 +152,28 @@ void main() {
     );
     expect(calls, isEmpty);
   });
+  testWidgets('human read permissions open tools without Registry or Administration', (t) async {
+    service.dispose();
+    service = _Human()
+      ..accountState = 'ACTIVE'
+      ..effectivePermissions = {'concepts:read', 'statistics:read'};
+    await start(t, shell: true);
+    expect(find.byType(SemanticExplorer), findsOneWidget);
+    expect(find.text('Statistics'), findsOneWidget);
+    expect(find.text('Administration'), findsNothing);
+    expect(find.text('Registry'), findsNothing);
+    expect(service.canDiscover, isFalse);
+    service.effectivePermissions = {'concepts:read', 'discovery:read'};
+    expect(service.canReadStatistics, isFalse);
+    expect(service.canExploreConcepts, isTrue);
+    service.effectivePermissions = {'statistics:read'};
+    expect(service.canReadStatistics, isTrue);
+    expect(service.canExploreConcepts, isFalse);
+    service.accountState = 'DISABLED';
+    expect(service.canReadStatistics, isFalse);
+    expect(service.canExploreConcepts, isFalse);
+  });
+
   testWidgets('standalone admin navigation and logout', (t) async {
     await start(t, shell: true);
     await tap(t, 'Semantic Explorer');

@@ -155,11 +155,16 @@ public final class DiscoveryService {
     }
 
     public Object statistics(ResourceServer.Principal caller,int hours,UUID correlation) {
-        if (caller==null || !caller.administrator()) throw new SecurityException("RESOURCE_DENIED");
-        security.discoveryGrant(caller,false,correlation);
+        requireStatistics(caller);
         var report=statistics.report(hours);
-        if (!caller.administrator()) throw new SecurityException("RESOURCE_DENIED");
+        requireStatistics(caller);
         return report;
+    }
+
+    // Statistics cover this installation. A machine or a discovery grant alone cannot read them.
+    public void requireStatistics(ResourceServer.Principal caller) {
+        if (!security.effectiveHumanPermissions(caller).contains("statistics:read"))
+            throw new SecurityException("RESOURCE_DENIED");
     }
 
     private Response evaluate(ResourceServer.Principal caller,Request request,UUID correlation,
@@ -519,6 +524,11 @@ public final class DiscoveryService {
             membership.requireAvailable();
             return response;
         }
+    }
+
+    /** Recheck a live assignment before releasing a completed Studio lookup. */
+    public void requireConcepts(ResourceServer.Principal caller) {
+        if (!security.permitsConsumer(caller, "concepts:read")) throw new SecurityException("RESOURCE_DENIED");
     }
 
     /** Authorizes ontology lookup independently of enterprise resource grants. */
